@@ -1,0 +1,23 @@
+/* Marimo's outer workspace. The embedded dashboards render their own NASA sky. */
+#App::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 18px 36px, #f4f7ffbd, transparent) 0 0 / 119px 103px,
+    radial-gradient(1.4px 1.4px at 120px 22px, #abc6ff92, transparent) 0 0 / 161px 143px,
+    radial-gradient(1px 1px at 20px 9px, #f0ce9e93, transparent) 0 0 / 63px 83px,
+    radial-gradient(ellipse at 7% 42%, #192235, transparent 58%),
+    radial-gradient(ellipse at 88% 78%, #17182a, transparent 62%),
+    #050811;
+}
+/* Use marimo's native palette for code, output and form controls. */
+#App .marimo-cell {
+  background-color: color-mix(in srgb, var(--background) 96%, transparent);
+}
+#App .marimo-cell.published {
+  margin-block: 3px;
+  border: 1px solid #c7d8ff18;
+}

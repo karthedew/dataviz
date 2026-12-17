@@ -1,0 +1,16 @@
+id = "lightning_energy"
+name = "Median flash energy"
+version = "1.0.0"
+description = "Median radiant energy received by GLM in each three-hour interval. The weekly sample uses brief 20-second observations. It cannot establish continuous flash rates."
+kind = "series"
+pages = ["lightning"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/lightning"
+clock = "orbits"
+
+[parameters]
+hours = 3
+closed = "left"
+statistic = "median"

@@ -1,0 +1,20 @@
+name = "Himawari"
+order = 70
+agency = "JMA"
+color = "#f3e363"
+feed = "GROUP=weather"
+phenomena = ["weather"]
+
+[model]
+depth = 2.55
+primary_radius = 0.62
+
+# https://www.jma.go.jp/jma/jma-eng/satellite/himawari89.html
+[instruments.AHI]
+name = "Advanced Himawari Imager"
+description = "Clouds in 16 spectral bands"
+
+[satellites.41836]
+name = "Himawari-9"
+summary = "Japan’s Himawari-9 scans the Asia-Pacific region every ten minutes, showing how clouds develop as typhoons move across the western Pacific."
+url = "https://www.jma.go.jp/jma/jma-eng/satellite/himawari89.html"

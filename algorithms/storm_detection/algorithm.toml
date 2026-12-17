@@ -1,0 +1,14 @@
+id = "storm_detection"
+name = "Lightning clusters"
+version = "1.0.0"
+kind = "storms"
+pages = ["lightning"]
+description = "Group GLM flashes around fixed seeds within each continuous study window. The four one-hour samples can split moving storms or combine nearby cells. Clusters are exploratory."
+
+[inputs]
+flashes = "storms"
+
+[parameters]
+radius_km = 25
+max_gap_seconds = 120
+min_flashes = 100

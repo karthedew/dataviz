@@ -1,0 +1,16 @@
+id = "space_weather_peak"
+name = "Hourly solar X-ray peak"
+version = "1.0.0"
+description = "Hourly maximum of the available 15-minute GOES peaks in the 0.1–0.8 nm band. Each peak represents a one-minute reading integrated across the solar disk."
+kind = "series"
+pages = ["space_weather"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/space_weather"
+clock = "orbits"
+
+[parameters]
+hours = 1
+closed = "left"
+statistic = "max"

@@ -1,0 +1,95 @@
+"""Exercise the local ASGI mount without starting a server or a Python kernel."""
+
+import asyncio
+import re
+
+from dataviz import cli
+from dataviz.catalog import STUDIES
+
+
+async def get(app, path, query=b""):
+    # The project does not require Starlette TestClient's optional HTTP client.
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "method": "GET",
+        "scheme": "http",
+        "http_version": "1.1",
+        "path": path,
+        "root_path": "",
+        "query_string": query,
+        "headers": [(b"host", b"localhost:8765")],
+        "server": ("localhost", 8765),
+        "client": ("127.0.0.1", 1234),
+    }
+    messages = []
+
+    async def receive():
+        return {"type": "http.request", "body": b""}
+
+    async def send(message):
+        messages.append(message)
+
+    await app(scope, receive, send)
+    assert messages[0]["status"] == 200, path
+    return b"".join(message["body"] for message in messages[1:]).decode()
+
+
+def test_analysis_is_mounted_in_read_mode_with_its_own_assets(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
+    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    app = cli.build_app()
+    html = asyncio.run(get(app, "/analysis/", b"study=storms&storm=chaco&min=10"))
+    assert "<title>Observation analysis · Orbital</title>" in html
+    assert re.search(r'"mode":\s*"read"', html)
+    script = re.search(r'<script[^>]+src="\./(assets/[^"]+\.js)"', html)
+    assert script
+    assert asyncio.run(get(app, "/analysis/" + script[1]))
+    assert "scienceHeading" in asyncio.run(get(app, "/assets/science.js"))
+
+
+def test_only_served_studies_offer_analysis(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
+    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    figures = cli.run_notebooks()
+    monkeypatch.setattr(cli, "run_notebooks", lambda: figures)
+    app = cli.build_app()
+    assert '"analysisUrl"' not in asyncio.run(get(app, "/"))
+    for key in STUDIES:
+        html = asyncio.run(get(app, f"/{key}/"))
+        assert '"analysisUrl":"/analysis/"' in html
+        # Reusing the same figure for a file export must not retain a server URL.
+        assert "analysisUrl" not in figures[key].model
+        assert '"analysisUrl"' not in figures[key].document(assets_url="/assets")
+
+
+def test_dashboard_follows_publication_and_supports_pins(tmp_path, monkeypatch):
+    import json
+
+    import zarr
+
+    from dataviz.store import repository
+
+    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
+    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    app = cli.build_app()
+    before = json.loads(asyncio.run(get(app, "/api/snapshot")))["snapshot"]
+    html = asyncio.run(get(app, "/"))
+    assert before in html and '"snapshotUrl":"/api/snapshot"' in html
+    session = repository().writable_session("main")
+    zarr.open_group(session.store, mode="a").attrs["revision"] = 2
+    after = session.commit("New revision")
+
+    def broken_notebook():
+        raise RuntimeError("render failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cli, "run_notebooks", broken_notebook)
+        assert json.loads(asyncio.run(get(app, "/api/snapshot")))["snapshot"] == before
+        assert before in asyncio.run(get(app, "/weather/"))
+    assert json.loads(asyncio.run(get(app, "/api/snapshot")))["snapshot"] == after
+    assert after in asyncio.run(get(app, "/weather/"))
+    monkeypatch.setenv("DATAVIZ_SNAPSHOT", before)
+    fixed = cli.build_app()
+    html = asyncio.run(get(fixed, "/"))
+    assert before in html and "updates.js" not in html and "snapshotUrl" not in html

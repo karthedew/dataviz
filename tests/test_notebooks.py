@@ -1,0 +1,111 @@
+"""Simulation-free smoke checks for the committed marimo notebooks and exports."""
+
+import json
+import re
+
+import icechunk as ic
+import numpy as np
+import pytest
+
+from dataviz import plots
+from dataviz.catalog import PAGES, STUDIES
+from dataviz.cli import run_notebooks
+from dataviz.store import Atlas
+
+
+def test_all_notebooks_share_a_snapshot_and_use_the_registered_routes(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path / "atlas"))
+    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    figures = run_notebooks()
+    assert set(figures) == {"overview", *PAGES}
+    home = figures["overview"].model
+    for slug, figure in figures.items():
+        assert figure.model["snapshot"] == home["snapshot"]
+        assert figure.model["kind"] == slug
+        if slug in STUDIES:
+            total = sum(v or 0 for v in home["coverage"]["counts"][slug])
+            assert len(figure.model["rows"]) == total
+            assert len(figure.model["story"]["chapters"]) == 3
+    assert {s["name"] for s in home["orbits"]["satellites"]} >= {"GOES-18", "GOES-19"}
+    assert any(s["mission"]["summary"] for s in home["orbits"]["satellites"])
+    html = figures["overview"].document()
+    assert "data:image/webp;base64," in html
+    assert not re.search(r'<script src=|<link rel="stylesheet"', html)
+    assert all(json.dumps(study.title) in html for study in PAGES.values())
+
+
+def test_studio_story_and_dashboard_share_the_selection(atlas):
+    ds = atlas.study("earthquake")
+    selection = ds.isel(obs=ds.value >= 5)
+    dashboard = plots.dashboard(atlas, "earthquake", selection)
+    story = plots.story(dashboard)
+    assert "defaultView" not in dashboard.model
+    assert story.model["defaultView"] == "story"
+    assert story.model["rows"] is dashboard.model["rows"]
+    assert story.model["story"] is dashboard.model["story"]
+    assert story.atlas is atlas
+    assert all("depth_km" in r and r["url"] for r in story.model["rows"])
+    daily = story.model["story"]["chapters"][0]["bins"]
+    assert sum(b["value"] for b in daily) == selection.sizes["obs"]
+    assert "story.js" in story.document(assets_url="/assets")
+    with pytest.raises(ValueError, match="single-feed"):
+        plots.story(plots.earth())
+
+
+@pytest.fixture
+def atlas(monkeypatch):
+    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    return Atlas(ic.Repository.create(ic.in_memory_storage()))
+
+
+def test_instrument_links_do_not_extrapolate_or_misidentify_platforms(atlas):
+    ds = atlas.study("lightning").isel(obs=slice(0, 3)).load()
+    times = ds.time.values.copy()
+    times[0] = np.datetime64("1970-01-01")
+    ds = ds.assign_coords(
+        time=("obs", times), platform=("obs", ["GOES-19", "unknown", "GOES-19"])
+    )
+    assert atlas.link_orbits(ds).replayable.values.tolist() == [False, False, True]
+    assert "replayable" not in atlas.link_orbits(atlas.study("weather"))
+
+
+def test_standalone_figures_use_only_the_required_assets(atlas):
+    points = atlas.study("weather")
+    for figure in [
+        plots.earth(),
+        plots.earth(atlas.read("orbits")),
+        plots.tiles(points),
+    ]:
+        html = figure.document(assets_url="/assets")
+        assert "day.webp" in html
+        assert "sun.webp" not in html
+        assert (
+            html.index("vendor/cesium.js")
+            < html.index("vendor/cesium-assets.js")
+            < html.index("terrain.js")
+            < html.index("cesium-globe.js")
+            < html.index("space.js")
+            < html.index("app.js")
+        )
+    solar = plots.sun().document(assets_url="/assets")
+    assert "cesium.js" not in solar
+    assert "sun.webp" in solar and "leaflet.js" not in solar
+    for pair in (
+        plots.sun_earth(),
+        plots.dashboard(atlas, "space_weather", atlas.study("space_weather")),
+    ):
+        html = pair.document(assets_url="/assets")
+        assert "cesium-globe.js" in html
+        assert "day.webp" in html and "sun.webp" in html and "leaflet.js" not in html
+        assert (
+            html.index("ephemeris.js") < html.index("solar.js") < html.index("app.js")
+        )
+    assert plots.storm_replay(atlas).model["storms"]["speed"] == 60
+    assert plots.storm_replay(atlas, speed=240).model["storms"]["speed"] == 240
+    for kind in ["timeseries", "histogram"]:
+        html = plots.chart(points, kind).document(assets_url="/assets")
+        assert ".webp" not in html
+        assert "cesium.js" not in html
+        assert "charts.js" in html

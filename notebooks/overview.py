@@ -1,0 +1,45 @@
+# /// script
+# requires-python = ">=3.14,<3.15"
+#
+# [tool.marimo-studio]
+# default = "atlas"
+# ///
+
+import marimo
+
+__generated_with = "0.25.2"
+app = marimo.App(
+    css_file="orbital.css", width="full", app_title="Orbital · Earth observatory"
+)
+
+
+@app.cell
+def _():
+    from dataviz import plots
+    from dataviz.live import watch_snapshots
+
+    return watch_snapshots, plots
+
+
+@app.cell
+def _(watch_snapshots):
+    read_snapshot, refresh = watch_snapshots()
+    refresh
+    return read_snapshot, refresh
+
+
+@app.cell
+def _(read_snapshot):
+    atlas = read_snapshot()
+    return (atlas,)
+
+
+@app.cell
+def _(atlas, plots):
+    overview = plots.overview(atlas)
+    overview
+    return (overview,)
+
+
+if __name__ == "__main__":
+    app.run()

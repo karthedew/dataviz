@@ -1,0 +1,456 @@
+{
+  "source_url": "https://service.earthscope.org/fdsnws/station/1/query?net=IU&level=station&format=text&startbefore=2026-12-16&endafter=2026-12-16",
+  "description": "Global Seismograph Network (IRIS/USGS). IU sites listed by EarthScope on 2026-12-16.",
+  "stations": [
+    {
+      "id": "IU.ADK",
+      "name": "Adak, Aleutian Islands, Alaska",
+      "lat": 51.8823,
+      "lon": -176.6842
+    },
+    {
+      "id": "IU.AFI",
+      "name": "Afiamalu, Samoa",
+      "lat": -13.90853,
+      "lon": -171.78265
+    },
+    {
+      "id": "IU.ANMO",
+      "name": "Albuquerque, New Mexico, USA",
+      "lat": 34.94591,
+      "lon": -106.4572
+    },
+    {
+      "id": "IU.ANTO",
+      "name": "Ankara, Turkey",
+      "lat": 39.8681,
+      "lon": 32.79356
+    },
+    {
+      "id": "IU.BBSR",
+      "name": "Bermuda Institute of Ocean Sciences, St George's Bermuda",
+      "lat": 32.371299,
+      "lon": -64.696299
+    },
+    {
+      "id": "IU.BILL",
+      "name": "Bilibino, Russia",
+      "lat": 68.0653,
+      "lon": 166.4531
+    },
+    {
+      "id": "IU.CASY",
+      "name": "Casey, Antarctica",
+      "lat": -66.2792,
+      "lon": 110.5354
+    },
+    {
+      "id": "IU.CCM",
+      "name": "Cathedral Cave, Missouri, USA",
+      "lat": 38.0557,
+      "lon": -91.2446
+    },
+    {
+      "id": "IU.CHTO",
+      "name": "Chiang Mai, Thailand",
+      "lat": 18.81401,
+      "lon": 98.94447
+    },
+    {
+      "id": "IU.COLA",
+      "name": "College Outpost, Alaska, USA",
+      "lat": 64.873566,
+      "lon": -147.861772
+    },
+    {
+      "id": "IU.COR",
+      "name": "Corvallis, Oregon, USA",
+      "lat": 44.5855,
+      "lon": -123.3046
+    },
+    {
+      "id": "IU.CTAO",
+      "name": "Charters Towers, Australia",
+      "lat": -20.08765,
+      "lon": 146.24998
+    },
+    {
+      "id": "IU.DAV",
+      "name": "Davao, Philippines",
+      "lat": 7.0697,
+      "lon": 125.5791
+    },
+    {
+      "id": "IU.DWPF",
+      "name": "Disney Wilderness Preserve, Florida, USA",
+      "lat": 28.1103,
+      "lon": -81.4327
+    },
+    {
+      "id": "IU.FUNA",
+      "name": "Funafuti, Tuvalu",
+      "lat": -8.5259,
+      "lon": 179.1966
+    },
+    {
+      "id": "IU.FURI",
+      "name": "Mt. Furi, Ethiopia",
+      "lat": 8.8952,
+      "lon": 38.6798
+    },
+    {
+      "id": "IU.GNI",
+      "name": "Garni, Armenia",
+      "lat": 40.148,
+      "lon": 44.741
+    },
+    {
+      "id": "IU.GRFO",
+      "name": "Grafenberg, Germany",
+      "lat": 49.6909,
+      "lon": 11.2203
+    },
+    {
+      "id": "IU.GUMO",
+      "name": "Guam, Mariana Islands",
+      "lat": 13.5893,
+      "lon": 144.8684
+    },
+    {
+      "id": "IU.HKT",
+      "name": "Hockley, Texas",
+      "lat": 29.96478,
+      "lon": -95.83812
+    },
+    {
+      "id": "IU.HNR",
+      "name": "Honiara, Solomon Islands",
+      "lat": -9.4387,
+      "lon": 159.9475
+    },
+    {
+      "id": "IU.HRV",
+      "name": "Adam Dziewonski Observatory (Oak Ridge), Massachusetts, USA",
+      "lat": 42.5064,
+      "lon": -71.5583
+    },
+    {
+      "id": "IU.INCN",
+      "name": "Inchon, Republic of Korea",
+      "lat": 37.47768,
+      "lon": 126.62436
+    },
+    {
+      "id": "IU.JOHN",
+      "name": "Johnston Island, USA",
+      "lat": 16.7329,
+      "lon": -169.5292
+    },
+    {
+      "id": "IU.KBS",
+      "name": "Ny-Alesund, Spitzbergen, Norway",
+      "lat": 78.9154,
+      "lon": 11.9385
+    },
+    {
+      "id": "IU.KEV",
+      "name": "Kevo, Finland",
+      "lat": 69.7565,
+      "lon": 27.0035
+    },
+    {
+      "id": "IU.KIEV",
+      "name": "Kiev, Ukraine",
+      "lat": 50.7012,
+      "lon": 29.2242
+    },
+    {
+      "id": "IU.KIP",
+      "name": "Kipapa, Hawaii, USA",
+      "lat": 21.42,
+      "lon": -158.0112
+    },
+    {
+      "id": "IU.KMBO",
+      "name": "Kilima Mbogo, Kenya",
+      "lat": -1.1271,
+      "lon": 37.2525
+    },
+    {
+      "id": "IU.KONO",
+      "name": "Kongsberg, Norway",
+      "lat": 59.6521,
+      "lon": 9.5946
+    },
+    {
+      "id": "IU.LCO",
+      "name": "Las Campanas Astronomical Observatory, Chile",
+      "lat": -29.011,
+      "lon": -70.7005
+    },
+    {
+      "id": "IU.LSZ",
+      "name": "Lusaka, Zambia",
+      "lat": -15.2779,
+      "lon": 28.1882
+    },
+    {
+      "id": "IU.MA2",
+      "name": "Magadan, Russia",
+      "lat": 59.5756,
+      "lon": 150.77
+    },
+    {
+      "id": "IU.MACI",
+      "name": "Morro de la Arena, Canary Islands",
+      "lat": 28.2502,
+      "lon": -16.508199
+    },
+    {
+      "id": "IU.MAJO",
+      "name": "Matsushiro, Japan",
+      "lat": 36.54567,
+      "lon": 138.20406
+    },
+    {
+      "id": "IU.MAKZ",
+      "name": "Makanchi, Kazakhstan",
+      "lat": 46.808,
+      "lon": 81.977
+    },
+    {
+      "id": "IU.MBWA",
+      "name": "Marble Bar, Western Australia",
+      "lat": -21.159,
+      "lon": 119.7313
+    },
+    {
+      "id": "IU.MIDW",
+      "name": "Midway Island, USA",
+      "lat": 28.2154,
+      "lon": -177.3697
+    },
+    {
+      "id": "IU.NWAO",
+      "name": "Narrogin, Australia",
+      "lat": -32.9277,
+      "lon": 117.239
+    },
+    {
+      "id": "IU.OTAV",
+      "name": "Otavalo, Ecuador",
+      "lat": 0.2376,
+      "lon": -78.45076
+    },
+    {
+      "id": "IU.PAB",
+      "name": "San Pablo, Spain",
+      "lat": 39.5446,
+      "lon": -4.3499
+    },
+    {
+      "id": "IU.PAYG",
+      "name": "Puerto Ayora, Galapagos Islands",
+      "lat": -0.6742,
+      "lon": -90.2861
+    },
+    {
+      "id": "IU.PET",
+      "name": "Petropavlovsk, Russia",
+      "lat": 53.0233,
+      "lon": 158.6499
+    },
+    {
+      "id": "IU.PMG",
+      "name": "Port Moresby, New Guinea",
+      "lat": -9.4047,
+      "lon": 147.1597
+    },
+    {
+      "id": "IU.PMSA",
+      "name": "Palmer Station, Antarctica",
+      "lat": -64.7744,
+      "lon": -64.0489
+    },
+    {
+      "id": "IU.POHA",
+      "name": "Pohakuloa, Hawaii, USA",
+      "lat": 19.7573,
+      "lon": -155.5326
+    },
+    {
+      "id": "IU.PTCN",
+      "name": "Pitcairn Island, South Pacific",
+      "lat": -25.0713,
+      "lon": -130.0953
+    },
+    {
+      "id": "IU.QSPA",
+      "name": "South Pole Remote Earth Science Observatory (Quiet Zone)",
+      "lat": -89.9289,
+      "lon": 144.4382
+    },
+    {
+      "id": "IU.RAO",
+      "name": "Raoul, Kermadec Islands",
+      "lat": -29.245,
+      "lon": -177.929
+    },
+    {
+      "id": "IU.RAR",
+      "name": "Rarotonga, Cook Islands",
+      "lat": -21.2125,
+      "lon": -159.7733
+    },
+    {
+      "id": "IU.RCBR",
+      "name": "Riachuelo, Brazil",
+      "lat": -5.8274,
+      "lon": -35.9014
+    },
+    {
+      "id": "IU.RSSD",
+      "name": "Black Hills, South Dakota, USA",
+      "lat": 44.1212,
+      "lon": -104.0359
+    },
+    {
+      "id": "IU.SAML",
+      "name": "Samuel, Brazil",
+      "lat": -8.9489,
+      "lon": -63.1831
+    },
+    {
+      "id": "IU.SBA",
+      "name": "Scott Base, Antarctica",
+      "lat": -77.8492,
+      "lon": 166.7572
+    },
+    {
+      "id": "IU.SDV",
+      "name": "Santo Domingo, Venezuela",
+      "lat": 8.8839,
+      "lon": -70.634
+    },
+    {
+      "id": "IU.SFJD",
+      "name": "Sondre Stromfjord, Greenland",
+      "lat": 66.9961,
+      "lon": -50.62076
+    },
+    {
+      "id": "IU.SJG",
+      "name": "San Juan, Puerto Rico",
+      "lat": 18.1091,
+      "lon": -66.15
+    },
+    {
+      "id": "IU.SLBS",
+      "name": "Sierra la Laguna Baja California Sur, Mexico",
+      "lat": 23.6858,
+      "lon": -109.9443
+    },
+    {
+      "id": "IU.SNZO",
+      "name": "South Karori, New Zealand",
+      "lat": -41.3087,
+      "lon": 174.7043
+    },
+    {
+      "id": "IU.SSPA",
+      "name": "Standing Stone, Pennsylvania",
+      "lat": 40.6358,
+      "lon": -77.8876
+    },
+    {
+      "id": "IU.TARA",
+      "name": "Tarawa Island, Republic of Kiribati",
+      "lat": 1.3549,
+      "lon": 172.9229
+    },
+    {
+      "id": "IU.TATO",
+      "name": "Taipei, Taiwan",
+      "lat": 24.9735,
+      "lon": 121.4971
+    },
+    {
+      "id": "IU.TEIG",
+      "name": "Tepich, Yucatan, Mexico",
+      "lat": 20.22624,
+      "lon": -88.27633
+    },
+    {
+      "id": "IU.TIXI",
+      "name": "Tiksi, Russia",
+      "lat": 71.6341,
+      "lon": 128.8667
+    },
+    {
+      "id": "IU.TRIS",
+      "name": "Tristan da Cunha",
+      "lat": -37.0681,
+      "lon": -12.3152
+    },
+    {
+      "id": "IU.TRQA",
+      "name": "Tornquist, Argentina",
+      "lat": -38.0568,
+      "lon": -61.9787
+    },
+    {
+      "id": "IU.TSUM",
+      "name": "Tsumeb, Namibia",
+      "lat": -19.20227,
+      "lon": 17.58376
+    },
+    {
+      "id": "IU.TUC",
+      "name": "Tucson, Arizona",
+      "lat": 32.3098,
+      "lon": -110.7847
+    },
+    {
+      "id": "IU.ULN",
+      "name": "Ulaanbaatar, Mongolia",
+      "lat": 47.8651,
+      "lon": 107.0532
+    },
+    {
+      "id": "IU.WAKE",
+      "name": "Wake Island",
+      "lat": 19.2834,
+      "lon": 166.652
+    },
+    {
+      "id": "IU.WCI",
+      "name": "Wyandotte Cave, Indiana, USA",
+      "lat": 38.2289,
+      "lon": -86.2939
+    },
+    {
+      "id": "IU.WVT",
+      "name": "Waverly, Tennessee, USA",
+      "lat": 36.1297,
+      "lon": -87.83
+    },
+    {
+      "id": "IU.XMAS",
+      "name": "Kiritimati Island, Republic of Kiribati",
+      "lat": 2.0448,
+      "lon": -157.4457
+    },
+    {
+      "id": "IU.YAK",
+      "name": "Yakutsk, Russia",
+      "lat": 62.031,
+      "lon": 129.6805
+    },
+    {
+      "id": "IU.YSS",
+      "name": "Yuzhno Sakhalinsk, Russia",
+      "lat": 46.9587,
+      "lon": 142.7604
+    }
+  ]
+}

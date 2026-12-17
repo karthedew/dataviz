@@ -1,0 +1,603 @@
+/* Regional volcano replay. The three tracks and the map use the same cursor. */
+.volcanology {
+  --rail: clamp(280px, 27vw, 390px);
+  --event-row: clamp(25px, 3.7vh, 44px);
+  --plot: calc(3 * var(--event-row));
+  font-variant-numeric: tabular-nums;
+}
+.volcanology button:disabled {
+  cursor: default;
+  opacity: 0.53;
+}
+.volcanology .study-heading {
+  gap: 20px;
+}
+.volcanology select:not(#speed) {
+  background: #1b1d22;
+  border: 1px solid #ffffff20;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--fg);
+}
+.summit-picker,
+.volcano-map-controls label,
+.v-report-nav,
+.v-section-title,
+.v-report-links,
+.v-issued,
+.v-readings button > span,
+.v-transport .playback,
+.v-layer-buttons button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.summit-picker {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+  gap: 14px;
+}
+.volcanology #volcano {
+  font-weight: 560;
+  font-size: 14px;
+  padding: 8px 12px;
+  min-width: 190px;
+}
+.volcanology .dashboard-core {
+  min-height: 410px;
+}
+.volcano-map-controls {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.volcano-map-controls label,
+.v-terrain {
+  font-size: 12px;
+  background: var(--panel);
+  border-radius: 9px;
+  padding: 5px 6px 5px 11px;
+}
+#v-terrain {
+  display: contents;
+}
+.v-terrain {
+  padding-inline: 12px;
+  min-height: 36px;
+  font-weight: 560;
+}
+.volcano-map-controls svg {
+  color: var(--gold);
+}
+.volcanology #radius {
+  padding: 5px;
+}
+.region-pin {
+  pointer-events: none;
+}
+.region-pin span {
+  position: absolute;
+  bottom: 29px;
+  right: 27px;
+  border-radius: 6px;
+  font:
+    560 12px/1.4 Inter,
+    sans-serif;
+  white-space: nowrap;
+  background: #101216ee;
+  color: #fff5e1;
+  padding: 4px 8px;
+  box-shadow: 0 1px 6px #0007;
+}
+.region-pin:before,
+.region-pin:after {
+  content: "";
+  position: absolute;
+  display: block;
+}
+.region-pin:before {
+  width: 45px;
+  height: 1px;
+  background: white;
+  right: 0;
+  top: 0;
+  transform: rotate(44deg);
+  transform-origin: right;
+  box-shadow: 0 1px 2px #0009;
+}
+.region-pin:after {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid white;
+  left: -6px;
+  top: -6px;
+  filter: drop-shadow(0 0 2px black);
+}
+.volcano-rail {
+  flex: 0 0 var(--rail);
+  overflow: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  background: #101216;
+}
+.volcano-section,
+.v-reports {
+  padding: var(--inset);
+}
+.volcano-rail h2 {
+  font-size: 15px;
+}
+.v-section-title,
+.v-report-nav,
+.v-report-links {
+  justify-content: space-between;
+}
+.volcanology #v-hours {
+  padding: 5px 4px;
+  font-size: 11px;
+}
+.v-readings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+}
+.v-readings button {
+  flex-direction: column;
+  align-items: start;
+  gap: 1px;
+}
+.v-readings button:last-child {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.v-readings button > span {
+  font-size: 12px;
+  color: var(--tone);
+  font-weight: 540;
+  gap: 5px;
+}
+.v-readings strong {
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 1.4;
+}
+.v-note,
+.v-readings small {
+  font-size: 11px;
+  margin: 0;
+  line-height: 1.45;
+}
+.v-note {
+  margin: 10px 0 0;
+}
+.v-reports {
+  border-top: 1px solid var(--line);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v-reports .v-section-title button,
+.v-report-links,
+.v-external {
+  color: var(--gold);
+  font-size: 12px;
+  gap: 6px;
+}
+#v-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#v-report strong {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  font-weight: 560;
+}
+#v-report p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.v-issued,
+.v-report-nav {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.v-report-nav {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.v-report-nav .icon {
+  width: 26px;
+  height: 26px;
+}
+.v-report-links {
+  margin-top: 3px;
+  gap: 14px;
+  justify-content: start;
+}
+.v-list {
+  max-height: 56vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.v-list article {
+  padding: 14px 6px;
+  border-top: 1px solid var(--line);
+}
+.v-list article button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.v-list strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.v-list article p {
+  margin: 5px 0;
+}
+.volcano-player {
+  margin: var(--gap) var(--page) 0;
+  padding: 17px var(--inset);
+  display: flex;
+  align-items: center;
+  flex: none;
+  background: #101216;
+  gap: clamp(18px, 2.5vw, 50px);
+}
+.v-transport {
+  padding-right: clamp(12px, 1.7vw, 29px);
+  border-right: 1px solid var(--line);
+}
+.v-transport .playback {
+  gap: 4px;
+  margin-top: 9px;
+}
+.v-transport .icon {
+  width: 28px;
+  height: 28px;
+}
+.v-transport #play {
+  height: 37px;
+  width: 37px;
+}
+.v-transport #speed {
+  font-size: 12px;
+  padding: 6px;
+  max-width: 92px;
+}
+.v-date {
+  font-size: 12px;
+  color: var(--dim);
+}
+.v-clock {
+  font-size: 12px;
+  color: var(--gold);
+}
+.v-clock strong {
+  color: var(--fg);
+  font-size: 23px;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
+.v-chart {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.v-layer-buttons,
+.v-plot,
+#v-events {
+  height: var(--plot);
+}
+.v-plot {
+  position: relative;
+  margin-bottom: 23px;
+}
+.v-layer-buttons button {
+  height: var(--event-row);
+  width: 100%;
+  font-size: 12px;
+  justify-content: start;
+  color: var(--fg);
+}
+.v-layer-buttons button::after {
+  content: "";
+  border: 1px solid #ffffff45;
+  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  line-height: 10px;
+  color: #121419;
+  font-size: 10px;
+  font-weight: 750;
+}
+.v-layer-buttons button[aria-checked="true"]::after {
+  content: "✓";
+  background: var(--tone);
+  border-color: var(--tone);
+}
+.v-layer-buttons svg {
+  color: var(--tone);
+}
+.v-layer-buttons small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.v-layer-buttons button[aria-checked="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.v-layer-buttons button:hover {
+  color: var(--tone);
+}
+#v-events {
+  --at: 0%;
+  position: relative;
+  background: repeating-linear-gradient(to right, #ffffff12 0 1px, transparent 1px calc(100% / 7));
+}
+#v-events:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent var(--at), #10121655 var(--at));
+}
+.v-track {
+  position: relative;
+  height: var(--event-row);
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid #ffffff17;
+  padding: 4px 0;
+  gap: 1px;
+}
+.v-track span {
+  flex: 1;
+  min-width: 0;
+  border-radius: 1px;
+  background: var(--tone);
+}
+.v-track.off {
+  opacity: 0;
+}
+.v-track i {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--tone);
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  outline: 1px solid #161416;
+}
+#v-tail,
+#v-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+#v-tail {
+  background: #e2c28d14;
+  border-left: 1px solid #e2c28d45;
+}
+#v-cursor {
+  width: 2px;
+  background: #fff3d8;
+}
+#v-cursor:before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: #fff3d8;
+}
+.volcanology #v-seek {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: crosshair;
+  height: 100%;
+  margin: 0;
+  touch-action: none;
+}
+.v-plot:focus-within:has(:focus-visible) {
+  outline: 1px solid var(--gold);
+}
+#v-hover {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  font-size: 11px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #17181d;
+  pointer-events: none;
+}
+.v-plot .dates {
+  pointer-events: none;
+}
+.missing-volcano {
+  margin: auto;
+  padding: 32px;
+}
+@media (max-height: 810px) {
+  .v-readings {
+    margin-top: 9px;
+  }
+  .volcano-section,
+  .v-reports {
+    padding: 13px var(--inset);
+  }
+  .v-reports {
+    gap: 10px;
+  }
+  .volcano-player {
+    padding-block: 12px;
+  }
+  #v-report {
+    gap: 5px;
+  }
+  #v-report p {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1000px) {
+  #atlas.volcanology {
+    --rail: 287px;
+  }
+  .volcanology .study-heading {
+    gap: 12px;
+  }
+  .summit-picker {
+    padding-left: 12px;
+    gap: 9px;
+  }
+  .v-chart {
+    gap: 10px;
+  }
+  .v-readings small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 800px) {
+  #atlas.volcanology {
+    --rail: 260px;
+  }
+  .volcano-rail h2 {
+    font-size: 14px;
+  }
+  #volcano-region {
+    display: none;
+  }
+  .volcanology #volcano {
+    min-width: 0;
+  }
+  .volcano-map-controls {
+    top: 10px;
+    left: 10px;
+  }
+  .v-track {
+    gap: 0;
+  }
+  .v-track span {
+    border-inline-end: 0.5px solid #10121688;
+  }
+}
+@media (max-width: 690px) {
+  .volcanology .study-heading {
+    flex-wrap: wrap;
+  }
+  .volcanology .date-range {
+    display: none;
+  }
+  .summit-picker {
+    border: none;
+    margin-left: auto;
+    padding-left: 0;
+  }
+  .volcanology #volcano {
+    font-size: 12px;
+  }
+  .volcanology .dashboard-core {
+    display: contents;
+  }
+  .volcanology #scene {
+    flex: auto;
+    min-height: 295px;
+    margin: 0 var(--page);
+    order: 1;
+  }
+  .volcano-player {
+    order: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .v-transport {
+    border: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .v-transport .playback {
+    margin: 0;
+    grid-area: 1/2/3/3;
+    justify-content: end;
+  }
+  .v-clock strong {
+    font-size: 18px;
+  }
+  .v-plot .dates span:nth-child(even):not(:last-child) {
+    display: none;
+  }
+  .v-plot .dates span:nth-last-child(2) {
+    display: none;
+  }
+  .v-plot .dates {
+    font-size: 10px;
+  }
+  .v-layer-buttons button {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .v-layer-buttons small {
+    display: none;
+  }
+  .volcano-rail {
+    order: 3;
+    margin: var(--gap) var(--page) 0;
+    flex: none;
+    overflow: visible;
+  }
+  .v-readings small {
+    font-size: 11px;
+  }
+  .v-reports {
+    gap: 10px;
+  }
+}
+@media (max-width: 415px) {
+  .volcanology .study-title h1 {
+    font-size: 18px;
+  }
+  .volcanology .study-title svg {
+    width: 18px;
+  }
+  .volcanology #volcano {
+    max-width: 42vw;
+    padding: 6px 4px;
+  }
+  .v-transport #speed {
+    max-width: 76px;
+  }
+}

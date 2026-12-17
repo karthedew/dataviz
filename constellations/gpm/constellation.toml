@@ -1,0 +1,26 @@
+name = "GPM"
+order = 60
+agency = "NASA / JAXA"
+color = "#689cff"
+feed = "GROUP=resource"
+phenomena = ["weather"]
+
+[model]
+width = 2.65
+deck = "radar"
+wings = 2
+panels = 3
+
+# https://gpm.nasa.gov/resources/faq/what-instruments-does-gpm-use-observe-precipitation
+[instruments.GMI]
+name = "GPM Microwave Imager"
+description = "Microwave signals from rain and snow"
+
+[instruments.DPR]
+name = "Dual-frequency Precipitation Radar"
+description = "3D structure of precipitation"
+
+[satellites.39574]
+name = "GPM Core"
+summary = "The Global Precipitation Measurement Core Observatory uses radar and microwaves to reveal where rain and snow fall inside storms."
+url = "https://gpm.nasa.gov/resources/faq/what-instruments-does-gpm-use-observe-precipitation"

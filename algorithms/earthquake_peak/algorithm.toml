@@ -1,0 +1,16 @@
+id = "earthquake_peak"
+name = "Largest earthquake magnitude"
+version = "1.0.0"
+description = "Highest reported magnitude every six hours in the global M2.5+ sample. Magnitudes can use different scales and may change after review."
+kind = "series"
+pages = ["earthquake"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/earthquake"
+clock = "orbits"
+
+[parameters]
+hours = 6
+closed = "right"
+statistic = "max"

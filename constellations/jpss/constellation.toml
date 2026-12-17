@@ -1,0 +1,33 @@
+name = "JPSS"
+order = 20
+agency = "NOAA / NASA"
+color = "#b995ff"
+feed = "GROUP=weather"
+phenomena = ["weather", "fire"]
+
+[model]
+height = 2.9
+panel_height = 2.27
+secondary_radius = 0.37
+dish_radius = 0.69
+side_sensor = true
+
+# https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system/jpss-satellite-and-instruments
+[instruments.VIIRS]
+name = "Visible Infrared Imaging Radiometer Suite"
+description = "Clouds, fires and ice"
+
+[instruments.ATMS]
+name = "Advanced Technology Microwave Sounder"
+description = "Air temperature and moisture by altitude"
+
+[satellites.43013]
+name = "NOAA-20"
+related_notebooks = ["weather", "fire", "volcanology"]
+summary = "NOAA-20 scans Earth from a polar orbit. Its infrared images reveal heat from wildfires, lava flows and other sources."
+url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system"
+
+[satellites.54234]
+name = "NOAA-21"
+summary = "NOAA-21 flies about half an orbit ahead of NOAA-20. Their successive passes help forecasters follow changes in storms and wildfires."
+url = "https://www.nesdis.noaa.gov/news/noaa-21-operational"

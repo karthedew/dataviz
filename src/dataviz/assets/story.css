@@ -1,0 +1,351 @@
+/* A scrolling notebook narrative with the map and linked plot held in view. */
+.story-layout {
+  flex: 1;
+  display: grid;
+  min-height: 470px;
+  grid-template-columns: minmax(340px, 36%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 34px);
+  margin-inline: var(--page);
+}
+.story-stage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+#story-scroll {
+  position: relative;
+  overflow: auto;
+  scrollbar-color: #ffffff35 transparent;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--line);
+}
+#story-scroll:focus-visible {
+  outline: 1px solid var(--dim);
+  outline-offset: 2px;
+}
+.chapter {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: clamp(18px, 3vh, 44px) clamp(14px, 1.7vw, 30px) 18px 2px;
+}
+.chapter + .chapter {
+  border-top: 1px solid var(--line);
+}
+.story-index {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 590;
+  letter-spacing: 0.105em;
+  color: var(--accent);
+}
+.story-index i {
+  width: 25px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.chapter h2 {
+  display: block;
+  margin-block: clamp(14px, 2.8vh, 36px) 12px;
+  font:
+    400 clamp(32px, 3.45vw, 64px) / 1.04 Georgia,
+    "Times New Roman",
+    serif;
+  text-wrap: balance;
+  letter-spacing: -0.04em;
+}
+.chapter p {
+  color: #b9bac2;
+  font-size: clamp(13px, 1.07vw, 17px);
+  line-height: 1.58;
+  margin: 0;
+}
+.chapter figure {
+  margin: clamp(18px, 3.3vh, 40px) 0;
+  width: 100%;
+}
+.chapter figcaption {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 9px;
+}
+.story-bars {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  font-variant-numeric: tabular-nums;
+}
+.story-bars button {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1/-1;
+  align-items: center;
+  min-height: clamp(25px, 3.65vh, 38px);
+  font-size: 12px;
+  text-align: left;
+  color: #bcbec7;
+  gap: 11px;
+  border-radius: 3px;
+}
+.story-bars b {
+  color: var(--fg);
+  text-align: right;
+  font-weight: 490;
+}
+.story-bars button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+.story-bars i {
+  position: relative;
+  width: auto;
+  height: 10px;
+  background: #ffffff0b;
+  border-radius: 2px;
+}
+.story-bars i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--fraction);
+  background: var(--accent);
+  opacity: 0.85;
+  border-radius: 2px;
+}
+.story-bars:has([aria-pressed="true"]) button[aria-pressed="false"] i::after {
+  opacity: 0.4;
+}
+.story-bars button:is(:hover:enabled, [aria-pressed="true"]) :is(span, b) {
+  color: var(--gold);
+}
+.story-bars button:is(:hover:enabled, [aria-pressed="true"]) i::after {
+  background: var(--gold);
+  opacity: 1;
+}
+.story-bars.daily {
+  display: flex;
+  gap: clamp(3px, 0.4vw, 9px);
+}
+.story-bars.daily button {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  height: clamp(128px, 22vh, 250px);
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(10px, 0.86vw, 14px);
+  text-align: center;
+  white-space: nowrap;
+}
+.daily button i {
+  height: 100%;
+  grid-row: 2;
+  margin-inline: 3px;
+}
+.daily button i::after {
+  top: auto;
+  width: 100%;
+  height: var(--fraction);
+}
+.daily button b {
+  text-align: center;
+  grid-row: 1;
+}
+.daily button span {
+  grid-row: 3;
+}
+.story-next {
+  margin-top: auto;
+  padding-block: 8px;
+  color: var(--gold);
+  font-size: 12px;
+  text-align: left;
+}
+.story-next svg {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  padding: 4px;
+}
+#comparison {
+  flex: 0 0 clamp(164px, 26.5dvh, 300px);
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 9px;
+}
+.story-status {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  font-size: 13px;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.story-status button {
+  font-size: 12px;
+  color: var(--gold);
+}
+.story-status button:hover {
+  text-decoration: underline;
+}
+#story-scope {
+  color: var(--accent);
+}
+#story-peak {
+  margin-left: auto;
+  gap: 4px;
+  white-space: nowrap;
+}
+#plot-title {
+  margin: 8px 0 3px;
+  font-size: 12px;
+  font-weight: 480;
+}
+#story-plot {
+  position: relative;
+  flex: 1;
+}
+#story-plot canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.comparison-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  pointer-events: none;
+  border: 1.6px solid white;
+}
+#story-plot output {
+  position: absolute;
+  width: max-content;
+  max-width: 100%;
+  background: #14171df7;
+  padding: 5px 9px;
+  pointer-events: none;
+  box-shadow: 0 3px 10px #0006;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+}
+@media (max-width: 1140px) {
+  .story-layout {
+    grid-template-columns: minmax(325px, 38%) minmax(0, 1fr);
+  }
+  .study-heading:has(.study-modes) .provider {
+    display: none;
+  }
+  #comparison {
+    padding-inline: 10px;
+  }
+  .story-status {
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .science .study-heading:has(.study-modes) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .study-heading:has(.study-modes) .date-range {
+    grid-area: 2 / 1;
+    margin-left: 0;
+  }
+  .study-modes {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .study-heading:has(.study-modes) #analyze {
+    justify-self: end;
+  }
+  .story .caption {
+    font-size: 10px;
+  }
+}
+@media (max-width: 745px) {
+  .story-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: auto;
+  }
+  .story-stage {
+    grid-row: 1;
+  }
+  .story #scene {
+    flex: none;
+    height: clamp(235px, 35dvh, 380px);
+  }
+  #story-scroll {
+    max-height: max(435px, 65dvh);
+  }
+  #comparison {
+    flex-basis: 158px;
+  }
+  .chapter {
+    min-height: max(435px, 65dvh);
+    padding-top: 15px;
+    padding-right: 4px;
+  }
+  .story-bars.daily button {
+    height: 135px;
+  }
+  .story .globe-options {
+    top: 8px;
+    left: 8px;
+    right: auto;
+  }
+  .story .globe-options #sunlight {
+    display: none;
+  }
+  .story.solar-system .globe-options {
+    top: 54px;
+  }
+  .story-status {
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+}
+@media (max-width: 550px) {
+  .study-heading:has(.study-modes) .date-range {
+    display: none;
+  }
+  .study-heading:has(.study-modes) .study-modes {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .story .caption {
+    bottom: 12px;
+  }
+}
+@media (max-height: 670px) {
+  .chapter h2 {
+    font-size: clamp(28px, 3.2vw, 38px);
+    margin-block: 10px;
+  }
+  .chapter {
+    padding-block: 12px;
+  }
+  .chapter figure {
+    margin-block: 15px;
+  }
+  .story-bars.daily button {
+    height: 120px;
+  }
+}

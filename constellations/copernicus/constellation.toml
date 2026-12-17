@@ -1,0 +1,29 @@
+name = "Copernicus"
+order = 50
+agency = "ESA / EUMETSAT"
+color = "#ff829e"
+feed = "GROUP=weather"
+phenomena = ["weather", "fire"]
+
+[model]
+height = 2.5
+panels = 3
+dark_body = true
+dish_radius = 0.69
+side_sensor = true
+
+# https://www.esa.int/media/sentinel-3-s-scanning-radiometer
+[instruments.SLSTR]
+name = "Sea and Land Surface Temperature Radiometer"
+description = "Surface temperature and fire radiative power"
+
+[satellites.41335]
+name = "Sentinel-3A"
+summary = "The first Sentinel-3 satellite measures ocean color, sea level and surface temperature. Its thermal channels also detect fires on land."
+url = "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-3"
+
+[satellites.43437]
+name = "Sentinel-3B"
+summary = "Sentinel-3B shares an orbit with its twin, Sentinel-3A. Together they measure sea surface temperatures about once a day."
+url = "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-3"
+# https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-3/Facts_and_figures

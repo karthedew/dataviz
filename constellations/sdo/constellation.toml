@@ -1,0 +1,32 @@
+name = "Solar Dynamics Observatory"
+order = 85
+agency = "NASA"
+color = "#ffb754"
+phenomena = ["space_weather"]
+related_notebooks = [
+    "space_weather",
+    { page = "space_weather", title = "Solar flare replay", params = { view = "flares", play = 1 } },
+]
+
+[model]
+deck = "imager"
+wings = 2
+panels = 3
+
+[instruments.AIA]
+name = "Atmospheric Imaging Assembly"
+description = "Solar atmosphere and corona"
+
+[instruments.HMI]
+name = "Helioseismic and Magnetic Imager"
+description = "Solar oscillations and magnetic fields"
+
+[instruments.EVE]
+name = "Extreme Ultraviolet Variability Experiment"
+description = "Solar extreme ultraviolet irradiance"
+
+[satellites.36395]
+name = "SDO"
+aliases = ["Solar Dynamics Observatory"]
+summary = "NASA’s Solar Dynamics Observatory studies the Sun and its magnetic field. Its inclined geosynchronous orbit traces a figure eight relative to Earth about once a day."
+url = "https://science.nasa.gov/mission/sdo/"

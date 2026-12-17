@@ -1,0 +1,21 @@
+name = "EOS"
+order = 30
+agency = "NASA"
+color = "#ffbd64"
+feed = "GROUP=resource"
+phenomena = ["weather", "fire"]
+
+[model]
+width = 2.65
+panel_height = 2.27
+side_sensor = true
+
+# https://science.nasa.gov/mission/aqua/modis/
+[instruments.MODIS]
+name = "Moderate Resolution Imaging Spectroradiometer"
+description = "Vegetation, clouds, snow and fires"
+
+[satellites.27424]
+name = "Aqua"
+summary = "NASA designed Aqua to study the water cycle, from evaporation over the ocean to clouds, rain, snow and ice."
+url = "https://science.nasa.gov/mission/aqua/"

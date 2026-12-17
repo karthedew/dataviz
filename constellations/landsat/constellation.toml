@@ -1,0 +1,44 @@
+name = "Landsat"
+order = 40
+agency = "NASA / USGS"
+color = "#5be6ae"
+feed = "GROUP=resource"
+phenomena = ["fire"]
+
+[model]
+width = 1.82
+height = 2.9
+panels = 3
+primary_radius = 0.49
+secondary_radius = 0.37
+
+# https://science.nasa.gov/mission/landsat-9/
+[instruments.OLI]
+name = "Operational Land Imager"
+description = "Reflected light from land and water"
+
+[instruments.TIRS]
+name = "Thermal Infrared Sensor"
+description = "Land surface temperature"
+
+[instruments.OLI-2]
+name = "Operational Land Imager 2"
+description = "Reflected light from land and water"
+aliases = ["OLI"]
+
+[instruments.TIRS-2]
+name = "Thermal Infrared Sensor 2"
+description = "Land surface temperature"
+aliases = ["TIRS"]
+
+[satellites.39084]
+name = "Landsat 8"
+summary = "Landsat 8 repeats its ground track every 16 days, pairing detailed images of vegetation and water with measurements of surface heat."
+url = "https://www.usgs.gov/landsat-missions/landsat-8"
+instruments = ["OLI", "TIRS"]
+
+[satellites.49260]
+name = "Landsat 9"
+summary = "Landsat 9 and Landsat 8 revisit the same ground eight days apart. Their images reveal changes in forests, crops and water quality."
+url = "https://science.nasa.gov/mission/landsat-9/"
+instruments = ["OLI-2", "TIRS-2"]

@@ -1,0 +1,37 @@
+[project]
+name = "dataviz"
+version = "0.1.0"
+description = "Notebook atlas for satellite and ground observations"
+readme = "README.md"
+authors = [
+    { name = "karthedew", email = "35015336+karthedew@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "icechunk>=2.4.2",
+    "marimo==0.25.2",
+    "marimo-studio==0.4.2",
+    "numpy>=2.5.5",
+    "pandas>=3",
+    "starlette>=1.10.0",
+    "uvicorn>=0.57.0",
+    "xarray>=2026.12.0",
+    "zarr>=3",
+]
+
+[project.scripts]
+dataviz = "dataviz.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The last expression in each marimo cell is its displayed output.
+"notebooks/*.py" = ["B018"]

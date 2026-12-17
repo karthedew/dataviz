@@ -1,0 +1,70 @@
+/* A single sky behind each notebook. Science canvases clear to transparent. */
+#atlas {
+  --panel: #0d111ce3;
+  --dim: #b5bbca;
+  background-color: #03050c;
+}
+#atlas::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(175deg, #070a1499, #0509104a 42%, #05071199),
+    radial-gradient(ellipse at 18% 40%, #27345152, transparent 67%),
+    var(--star-map, none) center 46% / cover no-repeat;
+  pointer-events: none;
+}
+#atlas > header {
+  background: linear-gradient(#080b13cc, #080b1380);
+  border-color: #d5deff1c;
+}
+#atlas.science #scene, #atlas.science #space {
+  background: none;
+  border-radius: 0;
+}
+.science #tiles {
+  overflow: hidden;
+  border-radius: 14px;
+}
+.science #space .stars { display: none; }
+#atlas.science .sd-map {
+  background: radial-gradient(ellipse closest-side, #e8791515, transparent);
+  border-color: transparent;
+  backdrop-filter: none;
+  padding-block: 6px 0;
+}
+#atlas .panel, #atlas #timeline, #atlas header {
+  border-color: #d9e1f621;
+}
+#atlas #timeline, #atlas .study-charts > section, #atlas #storm-player {
+  background-color: var(--panel);
+}
+#atlas .actions { gap: 3px; }
+#atlas .actions #more-plots { color: var(--gold); }
+#atlas .study-heading { text-shadow: 0 1px 4px #03050c; }
+#atlas.science:not(.story) .dashboard-core {
+  flex: 1 0 auto;
+  height: clamp(430px, 58dvh, 900px);
+}
+#atlas.science .sd-body {
+  flex: 1 0 auto;
+  min-height: max(560px, 100dvh - 171px);
+}
+.study-plots, .solar-plots { order: 10; }
+.solar-plots {
+  margin: calc(1.5 * var(--gap)) var(--page) var(--gap);
+}
+.solar-plots .sp-counts i { background: var(--tone); }
+@media (min-width: 871px) {
+  #atlas.science .sd-body { height: max(560px, 100dvh - 171px); }
+}
+@media (max-width: 870px) {
+  #atlas.science .sd-body { min-height: auto; }
+  #atlas.science .sd-body { grid-template-rows: 330px 260px auto; }
+}
+@media (max-width: 675px) {
+  #atlas.science .sd-body { grid-template-rows: clamp(484px, 137vw, 630px) auto auto auto; }
+  #atlas.science:not(.story) .dashboard-core { height: auto; min-height: max(480px, 60dvh); }
+  .science .sd-map .sd-legend { gap: 4px 10px; }
+}

@@ -1,0 +1,16 @@
+id = "fire_peak"
+name = "Peak radiative power"
+version = "1.0.0"
+description = "Highest power of a single sampled VIIRS pixel every six hours. Detected heat sources can include wildfires, volcanoes and industrial activity."
+kind = "series"
+pages = ["fire"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/fire"
+clock = "orbits"
+
+[parameters]
+hours = 6
+closed = "right"
+statistic = "max"

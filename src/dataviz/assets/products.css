@@ -1,0 +1,250 @@
+/* Shared by the six science dashboards and their named projections. */
+#products {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-right: 5px;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 550;
+  gap: 7px;
+}
+#products svg,
+.product-panel > h3 {
+  color: var(--accent);
+}
+#products:hover {
+  background: #ffffff0b;
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  header:has(#products) {
+    gap: 14px;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 365px), (max-width: 460px) and (max-height: 580px) {
+  #products {
+    margin-right: 0;
+    padding: 8px;
+    border-color: transparent;
+  }
+  #products span {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  header:has(#latest-snapshot) #products span {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  header:has(#latest-snapshot) .brand {
+    font-size: 0;
+  }
+}
+.product-panel {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.product-panel > h3 {
+  margin-top: 10px;
+  font-size: 16px;
+}
+#atlas #product-picker {
+  display: block;
+  margin-block: 13px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 560;
+  background: #1b1d22;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.product-preview {
+  margin-top: 18px;
+}
+.product-legend,
+.product-axis,
+.product-readout,
+.product-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.product-legend h3,
+.product-clusters h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.product-legend a {
+  font-size: 12px;
+  font-weight: 550;
+  gap: 4px;
+}
+.product-graph {
+  position: relative;
+  margin: 12px 4px 0;
+  height: clamp(102px, 20dvh, 172px);
+}
+.product-graph svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.product-graph path {
+  fill: none;
+  stroke-width: 1.6px;
+  vector-effect: non-scaling-stroke;
+}
+.product-graph i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+.product-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #f5e8c999;
+  pointer-events: none;
+}
+.product-marker i {
+  width: 10px;
+  height: 10px;
+  background: #101216;
+  border: 2px solid var(--fg);
+}
+#product-time {
+  position: absolute;
+  inset: 0 auto 0 -7px;
+  width: calc(100% + 14px);
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.product-graph:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.product-axis {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.product-readout {
+  margin-block: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.product-readout b {
+  display: block;
+  font-weight: 540;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  color: var(--accent);
+}
+.product-readout small,
+.product-cluster small {
+  display: block;
+  font-size: 11px;
+}
+.product-extrema {
+  display: flex;
+  gap: 10px;
+}
+.product-extrema button {
+  display: block;
+  text-align: left;
+  width: max-content;
+  min-width: 88px;
+  font-size: 11px;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+.product-extrema b {
+  font-size: 15px;
+  color: var(--fg);
+}
+.product-extrema button:hover,
+.product-cluster:hover {
+  background: #ffffff09;
+}
+.product-extrema button:hover b,
+.product-details summary:hover {
+  color: var(--accent);
+}
+.product-preview .product-coverage {
+  font-size: 12px;
+  color: var(--fg);
+  margin-bottom: 0;
+}
+.product-details {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.product-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 540;
+}
+.product-details dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) 1fr;
+  gap: 6px 18px;
+  margin-bottom: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.product-details dt {
+  color: var(--dim);
+}
+.product-details dt::first-letter {
+  text-transform: uppercase;
+}
+.product-details dd {
+  margin: 0;
+}
+.product-cluster-list {
+  max-height: 39dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.product-cluster {
+  padding: 10px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--fg);
+}
+.product-cluster span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  dialog:has(.product-panel) {
+    padding: 14px;
+  }
+  .product-axis {
+    font-size: 10px;
+  }
+  .product-readout output {
+    width: 100%;
+  }
+  .product-extrema {
+    flex: 1;
+  }
+  .product-extrema button {
+    flex: 1;
+  }
+}

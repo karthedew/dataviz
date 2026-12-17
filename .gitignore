@@ -1,0 +1,16 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local snapshots, notebook caches and build products
+.local/
+__marimo__/
+.pytest_cache/
+.ruff_cache/

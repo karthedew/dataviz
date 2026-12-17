@@ -1,0 +1,16 @@
+id = "volcano_notices"
+name = "Observatory publications"
+version = "1.0.0"
+description = "Distinct USGS notices per 24 hours across all catalog sites. A bulletin covering several summits counts once. Routine updates are included, so these counts cannot measure eruption frequency."
+kind = "series"
+pages = ["volcanology"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "volcanology/reports"
+clock = "orbits"
+
+[parameters]
+hours = 24
+closed = "left"
+statistic = "unique_notices"

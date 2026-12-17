@@ -1,0 +1,81 @@
+import marimo
+
+__generated_with = "0.25.2"
+app = marimo.App(
+    css_file="orbital.css", width="full", app_title="Volcanology · Orbital"
+)
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    from dataviz import plots, volcanology
+    from dataviz.live import watch_snapshots
+
+    return watch_snapshots, mo, plots, volcanology
+
+
+@app.cell
+def _(watch_snapshots):
+    read_snapshot, refresh = watch_snapshots()
+    refresh
+    return read_snapshot, refresh
+
+
+@app.cell
+def _(read_snapshot):
+    atlas = read_snapshot()
+    return (atlas,)
+
+
+@app.cell
+def _(atlas, mo, volcanology):
+    catalog = volcanology.sites(atlas)
+    _names = {s["name"]: s["id"] for s in catalog}
+    volcano = mo.ui.dropdown(
+        _names or {"No volcano catalog": None},
+        value=next(
+            (k for k, v in _names.items() if v == "kilauea"),
+            next(iter(_names), "No volcano catalog"),
+        ),
+        label="Initial volcano",
+    )
+    radius = mo.ui.dropdown([5, 10, 25, 50], value=25, label="Radius (km)")
+    mo.hstack([volcano, radius], justify="start")
+    return catalog, radius, volcano
+
+
+@app.cell
+def _(atlas, plots, radius, volcano):
+    dashboard = plots.volcanology(atlas, volcano.value, radius_km=radius.value)
+    dashboard
+    return (dashboard,)
+
+
+@app.cell
+def _(atlas, catalog, mo, radius, volcano, volcanology):
+    # Ready for further analysis in the editor, independent of the browser clock.
+    mo.stop(not catalog)
+    summit = next(s for s in catalog if s["id"] == volcano.value)
+    thermal = volcanology.nearby(
+        atlas.volcano_observations("fire"), summit, radius.value
+    )
+    earthquakes = volcanology.nearby(
+        atlas.volcano_observations("earthquake"), summit, radius.value
+    )
+    _notices = atlas.volcano_reports()
+    reports = _notices.isel(report=_notices.volcano == volcano.value)
+    _times = atlas.read("orbits").time.values
+
+    def _week(ds):
+        return ds.isel(
+            {ds.time.dims[0]: (ds.time >= _times[0]) & (ds.time <= _times[-1])}
+        )
+
+    thermal, earthquakes, reports = map(_week, (thermal, earthquakes, reports))
+    return earthquakes, reports, summit, thermal
+
+
+if __name__ == "__main__":
+    app.run()

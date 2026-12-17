@@ -1,0 +1,4274 @@
+{
+  "start": "2026-12-09T04:00:00Z",
+  "end": "2026-12-16T04:00:00Z",
+  "fire": {
+    "title": "Regional thermal anomalies",
+    "agency": "NASA FIRMS",
+    "source_url": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_7d.csv",
+    "description": "NOAA-20 VIIRS pixels within 50 km of a catalog volcano. Includes nominal and high-confidence detections with positive power. Heat sources can include wildfires and industrial activity.",
+    "variable": "Fire radiative power",
+    "unit": "MW",
+    "records": [
+      {
+        "time": "2026-12-09T09:30:00.000Z",
+        "lat": 46.48026,
+        "lon": -122.05054,
+        "value": 0.43,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-09T09:30:00.000Z",
+        "lat": 46.46751,
+        "lon": -122.00184,
+        "value": 1.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-09T09:30:00.000Z",
+        "lat": 46.46771,
+        "lon": -122.00578,
+        "value": 1.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-09T09:30:00.000Z",
+        "lat": 46.44777,
+        "lon": -122.22629,
+        "value": 0.54,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-09T09:30:00.000Z",
+        "lat": 46.44323,
+        "lon": -122.23958,
+        "value": 0.81,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-09T20:53:00.000Z",
+        "lat": 40.1517,
+        "lon": -121.24504,
+        "value": 5.78,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.40194,
+        "lon": -155.28558,
+        "value": 89.03,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.40713,
+        "lon": -155.28104,
+        "value": 66.37,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41116,
+        "lon": -155.28696,
+        "value": 317.76,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41232,
+        "lon": -155.27654,
+        "value": 66.37,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41174,
+        "lon": -155.28171,
+        "value": 66.37,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41057,
+        "lon": -155.2923,
+        "value": 317.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41694,
+        "lon": -155.27713,
+        "value": 4.85,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41635,
+        "lon": -155.28249,
+        "value": 4.85,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T00:09:00.000Z",
+        "lat": 19.41574,
+        "lon": -155.2879,
+        "value": 7.04,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.41538,
+        "lon": -155.27893,
+        "value": 0.97,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.41472,
+        "lon": -155.27582,
+        "value": 1.19,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.41532,
+        "lon": -155.28001,
+        "value": 0.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.41467,
+        "lon": -155.27687,
+        "value": 1.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.411,
+        "lon": -155.28424,
+        "value": 0.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.41036,
+        "lon": -155.28108,
+        "value": 0.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.40972,
+        "lon": -155.27798,
+        "value": 1.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.40668,
+        "lon": -155.28838,
+        "value": 1.03,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.40603,
+        "lon": -155.28522,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.4054,
+        "lon": -155.28214,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.40477,
+        "lon": -155.2791,
+        "value": 0.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.4011,
+        "lon": -155.28641,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T12:40:00.000Z",
+        "lat": 19.40047,
+        "lon": -155.28339,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T20:36:00.000Z",
+        "lat": 40.7845,
+        "lon": -121.82841,
+        "value": 8.88,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T23:52:00.000Z",
+        "lat": 19.40435,
+        "lon": -155.28577,
+        "value": 7.91,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T23:52:00.000Z",
+        "lat": 19.40783,
+        "lon": -155.28636,
+        "value": 6.21,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T23:52:00.000Z",
+        "lat": 19.41246,
+        "lon": -155.27864,
+        "value": 16.72,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T23:52:00.000Z",
+        "lat": 19.41189,
+        "lon": -155.28279,
+        "value": 6.21,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-10T23:52:00.000Z",
+        "lat": 19.41131,
+        "lon": -155.28693,
+        "value": 6.21,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T20:16:00.000Z",
+        "lat": 40.7873,
+        "lon": -121.82783,
+        "value": 4.43,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T20:16:00.000Z",
+        "lat": 40.79245,
+        "lon": -121.83096,
+        "value": 5.1,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T20:16:00.000Z",
+        "lat": 40.79106,
+        "lon": -121.83595,
+        "value": 6.02,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T21:59:00.000Z",
+        "lat": 40.76992,
+        "lon": -121.82502,
+        "value": 2.53,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T21:59:00.000Z",
+        "lat": 40.78589,
+        "lon": -121.82924,
+        "value": 4.36,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T21:59:00.000Z",
+        "lat": 40.79108,
+        "lon": -121.83351,
+        "value": 4.36,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40137,
+        "lon": -155.28275,
+        "value": 5.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40073,
+        "lon": -155.28664,
+        "value": 5.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40009,
+        "lon": -155.29053,
+        "value": 3.29,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40413,
+        "lon": -155.28728,
+        "value": 142.16,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.4035,
+        "lon": -155.29112,
+        "value": 136.95,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40478,
+        "lon": -155.28337,
+        "value": 142.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40286,
+        "lon": -155.29501,
+        "value": 136.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40755,
+        "lon": -155.28784,
+        "value": 142.16,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40819,
+        "lon": -155.28397,
+        "value": 142.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.40628,
+        "lon": -155.29558,
+        "value": 136.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.4116,
+        "lon": -155.28456,
+        "value": 22.98,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.41224,
+        "lon": -155.28065,
+        "value": 17.58,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.41096,
+        "lon": -155.28844,
+        "value": 22.98,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-11T23:33:00.000Z",
+        "lat": 19.41033,
+        "lon": -155.2923,
+        "value": 9.92,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T10:13:00.000Z",
+        "lat": 46.97565,
+        "lon": -122.29085,
+        "value": 0.84,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T10:13:00.000Z",
+        "lat": 46.777,
+        "lon": -122.35527,
+        "value": 1.28,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T10:13:00.000Z",
+        "lat": 46.77371,
+        "lon": -122.35629,
+        "value": 1.28,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T10:13:00.000Z",
+        "lat": 46.0943,
+        "lon": -122.30719,
+        "value": 1.7,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T10:15:00.000Z",
+        "lat": 40.79571,
+        "lon": -121.83816,
+        "value": 0.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.42343,
+        "lon": -155.28659,
+        "value": 0.71,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.42124,
+        "lon": -155.29446,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.42068,
+        "lon": -155.29082,
+        "value": 0.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.42012,
+        "lon": -155.28717,
+        "value": 0.71,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41957,
+        "lon": -155.28354,
+        "value": 0.71,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41682,
+        "lon": -155.28773,
+        "value": 17.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41571,
+        "lon": -155.28049,
+        "value": 1.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.4185,
+        "lon": -155.29871,
+        "value": 0.73,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41794,
+        "lon": -155.29503,
+        "value": 2.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41738,
+        "lon": -155.29138,
+        "value": 2.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41627,
+        "lon": -155.28412,
+        "value": 17.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41515,
+        "lon": -155.27684,
+        "value": 1.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41463,
+        "lon": -155.29562,
+        "value": 2.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41408,
+        "lon": -155.29198,
+        "value": 2.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41352,
+        "lon": -155.28835,
+        "value": 17.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41297,
+        "lon": -155.2847,
+        "value": 17.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41241,
+        "lon": -155.28105,
+        "value": 1.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41519,
+        "lon": -155.29929,
+        "value": 0.73,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41185,
+        "lon": -155.2774,
+        "value": 1.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41133,
+        "lon": -155.29619,
+        "value": 20.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41078,
+        "lon": -155.29254,
+        "value": 20.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41022,
+        "lon": -155.28891,
+        "value": 127.08,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40966,
+        "lon": -155.28526,
+        "value": 127.08,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40911,
+        "lon": -155.28162,
+        "value": 1.25,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.41189,
+        "lon": -155.29985,
+        "value": 0.98,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40855,
+        "lon": -155.27797,
+        "value": 1.25,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40803,
+        "lon": -155.29677,
+        "value": 20.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40747,
+        "lon": -155.29314,
+        "value": 20.63,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40636,
+        "lon": -155.28586,
+        "value": 127.08,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40915,
+        "lon": -155.30409,
+        "value": 0.98,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40859,
+        "lon": -155.30043,
+        "value": 0.98,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.4058,
+        "lon": -155.28218,
+        "value": 1.25,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40524,
+        "lon": -155.27853,
+        "value": 1.25,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40473,
+        "lon": -155.29733,
+        "value": 5.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40417,
+        "lon": -155.2937,
+        "value": 5.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40361,
+        "lon": -155.29005,
+        "value": 13.92,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40306,
+        "lon": -155.28641,
+        "value": 13.92,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40584,
+        "lon": -155.30466,
+        "value": 0.55,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40528,
+        "lon": -155.30101,
+        "value": 0.55,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.4025,
+        "lon": -155.28275,
+        "value": 1.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40087,
+        "lon": -155.29425,
+        "value": 5.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40031,
+        "lon": -155.29062,
+        "value": 13.92,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40198,
+        "lon": -155.30157,
+        "value": 0.55,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.40142,
+        "lon": -155.2979,
+        "value": 5.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39975,
+        "lon": -155.28696,
+        "value": 13.92,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39919,
+        "lon": -155.28331,
+        "value": 1.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39791,
+        "lon": -155.29811,
+        "value": 0.73,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39735,
+        "lon": -155.29445,
+        "value": 0.73,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39679,
+        "lon": -155.2908,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-12T12:01:00.000Z",
+        "lat": 19.39623,
+        "lon": -155.28714,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41496,
+        "lon": -155.28406,
+        "value": 3.97,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.4145,
+        "lon": -155.28036,
+        "value": 2.58,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41134,
+        "lon": -155.28848,
+        "value": 3.97,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41179,
+        "lon": -155.29218,
+        "value": 4.02,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41088,
+        "lon": -155.28476,
+        "value": 3.97,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41519,
+        "lon": -155.28264,
+        "value": 2.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41471,
+        "lon": -155.27896,
+        "value": 1.84,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41208,
+        "lon": -155.29074,
+        "value": 5.31,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.4116,
+        "lon": -155.28705,
+        "value": 2.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.41112,
+        "lon": -155.28334,
+        "value": 2.8,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40801,
+        "lon": -155.29143,
+        "value": 5.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40753,
+        "lon": -155.28775,
+        "value": 3.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40705,
+        "lon": -155.284,
+        "value": 3.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40393,
+        "lon": -155.29207,
+        "value": 5.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40345,
+        "lon": -155.28839,
+        "value": 3.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40441,
+        "lon": -155.29579,
+        "value": 5.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-13T11:44:00.000Z",
+        "lat": 19.40296,
+        "lon": -155.28459,
+        "value": 3.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.44459,
+        "lon": -155.28389,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43939,
+        "lon": -155.28859,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.439,
+        "lon": -155.28462,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43861,
+        "lon": -155.28065,
+        "value": 1.5,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43342,
+        "lon": -155.28543,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43305,
+        "lon": -155.28163,
+        "value": 4.78,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43268,
+        "lon": -155.27788,
+        "value": 4.78,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43232,
+        "lon": -155.27414,
+        "value": 3.5,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43419,
+        "lon": -155.29332,
+        "value": 1.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4338,
+        "lon": -155.28932,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.43195,
+        "lon": -155.27036,
+        "value": 3.5,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42861,
+        "lon": -155.29411,
+        "value": 1.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42821,
+        "lon": -155.29005,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42784,
+        "lon": -155.28624,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42749,
+        "lon": -155.28262,
+        "value": 4.78,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42714,
+        "lon": -155.27908,
+        "value": 4.78,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42679,
+        "lon": -155.27548,
+        "value": 3.5,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42643,
+        "lon": -155.27174,
+        "value": 3.5,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.429,
+        "lon": -155.2982,
+        "value": 1.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42604,
+        "lon": -155.26784,
+        "value": 1.71,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42565,
+        "lon": -155.26375,
+        "value": 1.71,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42524,
+        "lon": -155.25951,
+        "value": 1.16,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42342,
+        "lon": -155.29897,
+        "value": 7.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42302,
+        "lon": -155.29488,
+        "value": 7.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42263,
+        "lon": -155.29089,
+        "value": 219.54,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42227,
+        "lon": -155.28717,
+        "value": 219.54,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42193,
+        "lon": -155.28371,
+        "value": 893.31,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42161,
+        "lon": -155.28033,
+        "value": 893.31,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42126,
+        "lon": -155.27676,
+        "value": 212.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42089,
+        "lon": -155.27296,
+        "value": 212.17,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42052,
+        "lon": -155.2691,
+        "value": 13.23,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42013,
+        "lon": -155.26514,
+        "value": 13.23,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42421,
+        "lon": -155.30722,
+        "value": 2.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42381,
+        "lon": -155.3031,
+        "value": 2.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41972,
+        "lon": -155.26093,
+        "value": 3.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41929,
+        "lon": -155.25645,
+        "value": 3.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41823,
+        "lon": -155.304,
+        "value": 2.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41784,
+        "lon": -155.29985,
+        "value": 7.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41745,
+        "lon": -155.29584,
+        "value": 7.68,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41708,
+        "lon": -155.29199,
+        "value": 219.54,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4153,
+        "lon": -155.27368,
+        "value": 212.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41493,
+        "lon": -155.26978,
+        "value": 13.23,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41455,
+        "lon": -155.26585,
+        "value": 13.23,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41416,
+        "lon": -155.26181,
+        "value": 3.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41375,
+        "lon": -155.25757,
+        "value": 3.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41941,
+        "lon": -155.31624,
+        "value": 1.28,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41902,
+        "lon": -155.31221,
+        "value": 1.28,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41863,
+        "lon": -155.30812,
+        "value": 2.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41335,
+        "lon": -155.25342,
+        "value": 1.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41298,
+        "lon": -155.24954,
+        "value": 1.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41259,
+        "lon": -155.24561,
+        "value": 1.58,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41216,
+        "lon": -155.2411,
+        "value": 1.58,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41305,
+        "lon": -155.30904,
+        "value": 18.12,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41266,
+        "lon": -155.30492,
+        "value": 18.12,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41227,
+        "lon": -155.30083,
+        "value": 211.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41188,
+        "lon": -155.29686,
+        "value": 211.51,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40895,
+        "lon": -155.26642,
+        "value": 240.57,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40856,
+        "lon": -155.26236,
+        "value": 19.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40816,
+        "lon": -155.25815,
+        "value": 19.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41461,
+        "lon": -155.32529,
+        "value": 0.13,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41422,
+        "lon": -155.32126,
+        "value": 0.13,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41384,
+        "lon": -155.31721,
+        "value": 2.3,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41345,
+        "lon": -155.31314,
+        "value": 2.3,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40776,
+        "lon": -155.25401,
+        "value": 3.79,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40738,
+        "lon": -155.25002,
+        "value": 3.79,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40699,
+        "lon": -155.246,
+        "value": 2.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40659,
+        "lon": -155.24182,
+        "value": 2.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40619,
+        "lon": -155.2377,
+        "value": 2.48,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40582,
+        "lon": -155.23384,
+        "value": 2.48,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40546,
+        "lon": -155.23013,
+        "value": 2.99,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40787,
+        "lon": -155.31407,
+        "value": 2.3,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40747,
+        "lon": -155.30995,
+        "value": 18.12,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40708,
+        "lon": -155.30582,
+        "value": 18.12,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40669,
+        "lon": -155.30174,
+        "value": 211.51,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40631,
+        "lon": -155.29781,
+        "value": 211.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40374,
+        "lon": -155.27101,
+        "value": 240.57,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40335,
+        "lon": -155.26692,
+        "value": 240.57,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40296,
+        "lon": -155.26282,
+        "value": 19.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40257,
+        "lon": -155.25871,
+        "value": 19.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40903,
+        "lon": -155.32631,
+        "value": 0.13,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40865,
+        "lon": -155.32227,
+        "value": 0.13,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40826,
+        "lon": -155.31821,
+        "value": 2.3,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40217,
+        "lon": -155.25464,
+        "value": 3.79,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40179,
+        "lon": -155.25066,
+        "value": 3.79,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40141,
+        "lon": -155.2467,
+        "value": 2.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40103,
+        "lon": -155.24269,
+        "value": 2.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40065,
+        "lon": -155.23869,
+        "value": 2.48,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40027,
+        "lon": -155.23485,
+        "value": 2.48,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39991,
+        "lon": -155.23109,
+        "value": 2.99,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39956,
+        "lon": -155.22737,
+        "value": 2.99,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42955,
+        "lon": -155.28955,
+        "value": 5.01,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42916,
+        "lon": -155.28575,
+        "value": 5.01,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42878,
+        "lon": -155.2821,
+        "value": 9.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4284,
+        "lon": -155.27853,
+        "value": 9.17,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42802,
+        "lon": -155.27492,
+        "value": 8.75,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42763,
+        "lon": -155.27118,
+        "value": 8.75,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42998,
+        "lon": -155.29358,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42722,
+        "lon": -155.26723,
+        "value": 3.69,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42679,
+        "lon": -155.26312,
+        "value": 3.69,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42634,
+        "lon": -155.25887,
+        "value": 2.29,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4259,
+        "lon": -155.25461,
+        "value": 2.29,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42549,
+        "lon": -155.25066,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42439,
+        "lon": -155.29436,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42398,
+        "lon": -155.29036,
+        "value": 5.01,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42359,
+        "lon": -155.28665,
+        "value": 5.01,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42323,
+        "lon": -155.2832,
+        "value": 9.17,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42287,
+        "lon": -155.27977,
+        "value": 9.17,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4225,
+        "lon": -155.2762,
+        "value": 8.75,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42211,
+        "lon": -155.27245,
+        "value": 8.75,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42171,
+        "lon": -155.26857,
+        "value": 3.69,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42129,
+        "lon": -155.26456,
+        "value": 3.69,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42525,
+        "lon": -155.30255,
+        "value": 2.65,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42482,
+        "lon": -155.29843,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42085,
+        "lon": -155.26035,
+        "value": 2.29,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42038,
+        "lon": -155.25587,
+        "value": 2.29,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41995,
+        "lon": -155.25168,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41953,
+        "lon": -155.24774,
+        "value": 3.22,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41912,
+        "lon": -155.24377,
+        "value": 5.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4187,
+        "lon": -155.23975,
+        "value": 5.49,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41967,
+        "lon": -155.30339,
+        "value": 7.12,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41924,
+        "lon": -155.29926,
+        "value": 28.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41882,
+        "lon": -155.29521,
+        "value": 28.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41653,
+        "lon": -155.27322,
+        "value": 1650.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41613,
+        "lon": -155.26932,
+        "value": 124.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41572,
+        "lon": -155.26538,
+        "value": 124.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4153,
+        "lon": -155.26132,
+        "value": 12.41,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41485,
+        "lon": -155.25703,
+        "value": 12.41,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42052,
+        "lon": -155.3116,
+        "value": 0.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.42009,
+        "lon": -155.30751,
+        "value": 7.12,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41443,
+        "lon": -155.25291,
+        "value": 2.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41402,
+        "lon": -155.24902,
+        "value": 2.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41361,
+        "lon": -155.24506,
+        "value": 2.0,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41315,
+        "lon": -155.2406,
+        "value": 2.0,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41271,
+        "lon": -155.2364,
+        "value": 2.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41231,
+        "lon": -155.23257,
+        "value": 2.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41452,
+        "lon": -155.30841,
+        "value": 7.12,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41409,
+        "lon": -155.30429,
+        "value": 7.12,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41367,
+        "lon": -155.30022,
+        "value": 28.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41326,
+        "lon": -155.29625,
+        "value": 28.62,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41013,
+        "lon": -155.26598,
+        "value": 124.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40971,
+        "lon": -155.26192,
+        "value": 12.41,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40928,
+        "lon": -155.25771,
+        "value": 12.41,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41536,
+        "lon": -155.31659,
+        "value": 0.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41494,
+        "lon": -155.31253,
+        "value": 0.62,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40885,
+        "lon": -155.25359,
+        "value": 2.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40844,
+        "lon": -155.24962,
+        "value": 2.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40802,
+        "lon": -155.24561,
+        "value": 2.0,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40758,
+        "lon": -155.24138,
+        "value": 2.0,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40715,
+        "lon": -155.23724,
+        "value": 2.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40676,
+        "lon": -155.23341,
+        "value": 2.26,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40638,
+        "lon": -155.22972,
+        "value": 7.85,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40937,
+        "lon": -155.31343,
+        "value": 4.4,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40894,
+        "lon": -155.30931,
+        "value": 17.2,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40852,
+        "lon": -155.30518,
+        "value": 17.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4081,
+        "lon": -155.30113,
+        "value": 206.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4077,
+        "lon": -155.2972,
+        "value": 206.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40453,
+        "lon": -155.26645,
+        "value": 110.86,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.4041,
+        "lon": -155.26233,
+        "value": 7.07,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40368,
+        "lon": -155.25822,
+        "value": 7.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41062,
+        "lon": -155.32565,
+        "value": 0.66,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.41021,
+        "lon": -155.32161,
+        "value": 0.66,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40979,
+        "lon": -155.31755,
+        "value": 4.4,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40326,
+        "lon": -155.25414,
+        "value": 3.05,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40285,
+        "lon": -155.25015,
+        "value": 3.05,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40244,
+        "lon": -155.24619,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40202,
+        "lon": -155.24217,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40161,
+        "lon": -155.23819,
+        "value": 2.72,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40121,
+        "lon": -155.23438,
+        "value": 2.72,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40379,
+        "lon": -155.31435,
+        "value": 4.4,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40337,
+        "lon": -155.31018,
+        "value": 17.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40294,
+        "lon": -155.30606,
+        "value": 17.2,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40253,
+        "lon": -155.30202,
+        "value": 206.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40212,
+        "lon": -155.29808,
+        "value": 206.17,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39934,
+        "lon": -155.27095,
+        "value": 110.86,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39893,
+        "lon": -155.26694,
+        "value": 110.86,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39851,
+        "lon": -155.26292,
+        "value": 7.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39811,
+        "lon": -155.25896,
+        "value": 7.07,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40505,
+        "lon": -155.32661,
+        "value": 0.66,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40464,
+        "lon": -155.32259,
+        "value": 0.66,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.40422,
+        "lon": -155.3185,
+        "value": 4.4,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.3977,
+        "lon": -155.255,
+        "value": 3.05,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39729,
+        "lon": -155.25108,
+        "value": 3.05,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39689,
+        "lon": -155.24715,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39648,
+        "lon": -155.24319,
+        "value": 2.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39696,
+        "lon": -155.30293,
+        "value": 5.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39655,
+        "lon": -155.29892,
+        "value": 5.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39614,
+        "lon": -155.29495,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39575,
+        "lon": -155.29109,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39535,
+        "lon": -155.28725,
+        "value": 16.19,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39496,
+        "lon": -155.28337,
+        "value": 16.19,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39456,
+        "lon": -155.27945,
+        "value": 6.6,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39415,
+        "lon": -155.27548,
+        "value": 6.6,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39375,
+        "lon": -155.27153,
+        "value": 2.1,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39334,
+        "lon": -155.26758,
+        "value": 2.1,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39294,
+        "lon": -155.26367,
+        "value": 2.42,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39906,
+        "lon": -155.32355,
+        "value": 0.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39865,
+        "lon": -155.31946,
+        "value": 0.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39822,
+        "lon": -155.31529,
+        "value": 0.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39779,
+        "lon": -155.31111,
+        "value": 1.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39737,
+        "lon": -155.30701,
+        "value": 1.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39254,
+        "lon": -155.25977,
+        "value": 2.42,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39214,
+        "lon": -155.25589,
+        "value": 1.78,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39098,
+        "lon": -155.29984,
+        "value": 5.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39057,
+        "lon": -155.29587,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39017,
+        "lon": -155.29196,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38978,
+        "lon": -155.2881,
+        "value": 16.19,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38939,
+        "lon": -155.28419,
+        "value": 16.19,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.3943,
+        "lon": -155.33252,
+        "value": 0.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.3939,
+        "lon": -155.32854,
+        "value": 0.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39349,
+        "lon": -155.32448,
+        "value": 0.35,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39307,
+        "lon": -155.32037,
+        "value": 0.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39264,
+        "lon": -155.31621,
+        "value": 0.74,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39222,
+        "lon": -155.31204,
+        "value": 1.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.3918,
+        "lon": -155.30792,
+        "value": 1.17,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.39139,
+        "lon": -155.30388,
+        "value": 5.32,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38899,
+        "lon": -155.28029,
+        "value": 6.6,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38858,
+        "lon": -155.27637,
+        "value": 6.6,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38818,
+        "lon": -155.27242,
+        "value": 2.1,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38778,
+        "lon": -155.26848,
+        "value": 2.1,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38872,
+        "lon": -155.33345,
+        "value": 0.79,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38832,
+        "lon": -155.32947,
+        "value": 1.27,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38791,
+        "lon": -155.32539,
+        "value": 1.27,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38749,
+        "lon": -155.32127,
+        "value": 0.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38707,
+        "lon": -155.31712,
+        "value": 0.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38624,
+        "lon": -155.30891,
+        "value": 1.42,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38583,
+        "lon": -155.30489,
+        "value": 1.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38542,
+        "lon": -155.30087,
+        "value": 1.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38501,
+        "lon": -155.29686,
+        "value": 1.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38461,
+        "lon": -155.29292,
+        "value": 1.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38422,
+        "lon": -155.28905,
+        "value": 0.91,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38382,
+        "lon": -155.28513,
+        "value": 0.91,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38342,
+        "lon": -155.28123,
+        "value": 0.89,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38232,
+        "lon": -155.32626,
+        "value": 1.27,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38191,
+        "lon": -155.32217,
+        "value": 0.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.3815,
+        "lon": -155.31812,
+        "value": 0.95,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38109,
+        "lon": -155.31409,
+        "value": 1.42,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38069,
+        "lon": -155.31006,
+        "value": 1.42,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.38028,
+        "lon": -155.30602,
+        "value": 1.33,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.37633,
+        "lon": -155.32309,
+        "value": 0.38,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.37593,
+        "lon": -155.31909,
+        "value": 0.38,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.37553,
+        "lon": -155.31512,
+        "value": 0.37,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.37513,
+        "lon": -155.31114,
+        "value": 0.37,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T11:25:00.000Z",
+        "lat": 19.37075,
+        "lon": -155.32399,
+        "value": 0.38,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-14T20:59:00.000Z",
+        "lat": 40.4094,
+        "lon": -121.0558,
+        "value": 19.68,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.39825,
+        "lon": -155.27592,
+        "value": 32.78,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.39792,
+        "lon": -155.27913,
+        "value": 32.78,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.39758,
+        "lon": -155.28236,
+        "value": 32.6,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.39725,
+        "lon": -155.28561,
+        "value": 32.6,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40439,
+        "lon": -155.26674,
+        "value": 26.55,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40341,
+        "lon": -155.27628,
+        "value": 32.78,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40308,
+        "lon": -155.2795,
+        "value": 32.78,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.4024,
+        "lon": -155.28601,
+        "value": 32.6,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40955,
+        "lon": -155.26718,
+        "value": 35.69,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40922,
+        "lon": -155.27039,
+        "value": 49.21,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40855,
+        "lon": -155.27686,
+        "value": 61.06,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40821,
+        "lon": -155.28011,
+        "value": 61.06,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40787,
+        "lon": -155.28337,
+        "value": 49.0,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40753,
+        "lon": -155.28668,
+        "value": 49.0,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.40717,
+        "lon": -155.2901,
+        "value": 31.84,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.41403,
+        "lon": -155.27419,
+        "value": 49.21,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.41368,
+        "lon": -155.27748,
+        "value": 61.06,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.41334,
+        "lon": -155.28079,
+        "value": 61.06,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.4147,
+        "lon": -155.26768,
+        "value": 35.69,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T00:15:00.000Z",
+        "lat": 19.41227,
+        "lon": -155.29103,
+        "value": 31.84,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T09:17:00.000Z",
+        "lat": 40.40881,
+        "lon": -121.05945,
+        "value": 2.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41926,
+        "lon": -155.28648,
+        "value": 12.64,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41827,
+        "lon": -155.28197,
+        "value": 12.64,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41735,
+        "lon": -155.27771,
+        "value": 22.09,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41649,
+        "lon": -155.27382,
+        "value": 22.09,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41565,
+        "lon": -155.26996,
+        "value": 14.93,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41461,
+        "lon": -155.29143,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41369,
+        "lon": -155.28723,
+        "value": 23.22,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41278,
+        "lon": -155.28305,
+        "value": 23.22,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41189,
+        "lon": -155.27901,
+        "value": 16.61,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.41104,
+        "lon": -155.27515,
+        "value": 16.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.4102,
+        "lon": -155.2713,
+        "value": 7.89,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40938,
+        "lon": -155.26753,
+        "value": 7.89,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40856,
+        "lon": -155.26381,
+        "value": 1.76,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.4091,
+        "lon": -155.29243,
+        "value": 15.39,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40817,
+        "lon": -155.28821,
+        "value": 23.22,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40729,
+        "lon": -155.28416,
+        "value": 23.22,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40643,
+        "lon": -155.28026,
+        "value": 16.61,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40559,
+        "lon": -155.27643,
+        "value": 16.61,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40476,
+        "lon": -155.27264,
+        "value": 7.89,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.4027,
+        "lon": -155.2894,
+        "value": 11.56,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40184,
+        "lon": -155.28546,
+        "value": 11.56,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.401,
+        "lon": -155.28166,
+        "value": 5.85,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40362,
+        "lon": -155.29356,
+        "value": 5.15,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T12:46:00.000Z",
+        "lat": 19.40017,
+        "lon": -155.27789,
+        "value": 5.85,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T20:42:00.000Z",
+        "lat": 40.22038,
+        "lon": -121.29941,
+        "value": 23.52,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T20:42:00.000Z",
+        "lat": 40.66877,
+        "lon": -121.03461,
+        "value": 4.98,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T20:44:00.000Z",
+        "lat": 45.9609,
+        "lon": -122.65366,
+        "value": 14.86,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T20:44:00.000Z",
+        "lat": 47.0025,
+        "lon": -122.19863,
+        "value": 6.44,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.40041,
+        "lon": -155.28024,
+        "value": 19.82,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.39978,
+        "lon": -155.28511,
+        "value": 23.36,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.40482,
+        "lon": -155.27586,
+        "value": 34.52,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.40922,
+        "lon": -155.27155,
+        "value": 26.51,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.40985,
+        "lon": -155.26671,
+        "value": 26.51,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.413,
+        "lon": -155.27208,
+        "value": 31.87,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.41173,
+        "lon": -155.28186,
+        "value": 28.44,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.41108,
+        "lon": -155.2868,
+        "value": 43.51,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.41614,
+        "lon": -155.2775,
+        "value": 28.44,
+        "label": "NOAA-20 VIIRS · high confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.41678,
+        "lon": -155.27261,
+        "value": 31.87,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      },
+      {
+        "time": "2026-12-15T23:58:00.000Z",
+        "lat": 19.41549,
+        "lon": -155.28249,
+        "value": 28.44,
+        "label": "NOAA-20 VIIRS · nominal confidence",
+        "platform": "NOAA-20"
+      }
+    ]
+  },
+  "earthquake": {
+    "title": "Regional earthquakes",
+    "agency": "USGS",
+    "source_url": "https://earthquake.usgs.gov/fdsnws/event/1/",
+    "description": "Earthquake epicenters within 50 km of a catalog volcano, with no minimum magnitude. Proximity alone does not establish a volcanic cause.",
+    "variable": "Magnitude",
+    "unit": "M",
+    "records": [
+      {
+        "time": "2026-12-09T05:14:58.870Z",
+        "lat": 37.4833335876465,
+        "lon": -118.822998046875,
+        "value": 1.28,
+        "label": "15 km SW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75475701",
+        "depth_km": 10.6999998092651
+      },
+      {
+        "time": "2026-12-09T05:31:35.620Z",
+        "lat": 19.4118328094482,
+        "lon": -155.476669311523,
+        "value": 1.79,
+        "label": "23 km N of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082572",
+        "depth_km": 4.03000020980835
+      },
+      {
+        "time": "2026-12-09T12:30:31.190Z",
+        "lat": 19.1968333333333,
+        "lon": -155.3915,
+        "value": 1.96,
+        "label": "9 km E of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082642",
+        "depth_km": 34.55
+      },
+      {
+        "time": "2026-12-09T12:55:15.430Z",
+        "lat": 19.3361663818359,
+        "lon": -155.205505371094,
+        "value": 1.71,
+        "label": "12 km SSE of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082647",
+        "depth_km": 4.01000022888184
+      },
+      {
+        "time": "2026-12-09T13:08:44.220Z",
+        "lat": 37.4668350219727,
+        "lon": -118.762832641602,
+        "value": 1.96,
+        "label": "13 km SW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75475886",
+        "depth_km": 10.4499998092651
+      },
+      {
+        "time": "2026-12-09T13:45:12.500Z",
+        "lat": 19.1841666666667,
+        "lon": -155.499833333333,
+        "value": 1.57,
+        "label": "3 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082672",
+        "depth_km": 30.94
+      },
+      {
+        "time": "2026-12-09T16:37:05.870Z",
+        "lat": 52.0893333333333,
+        "lon": -176.6515,
+        "value": 0.76,
+        "label": "23 km N of Adak, Alaska",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/av94541683",
+        "depth_km": 22.27
+      },
+      {
+        "time": "2026-12-09T16:40:23.640Z",
+        "lat": 19.1753330230713,
+        "lon": -155.510330200195,
+        "value": 1.75,
+        "label": "4 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082707",
+        "depth_km": 26.6299991607666
+      },
+      {
+        "time": "2026-12-09T16:44:56.611Z",
+        "lat": 52.406,
+        "lon": -175.917,
+        "value": 2.5,
+        "label": "76 km NE of Adak, Alaska",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026yiyzsu",
+        "depth_km": 151.6
+      },
+      {
+        "time": "2026-12-09T17:17:08.310Z",
+        "lat": 19.3616666666667,
+        "lon": -155.471666666667,
+        "value": 2.06,
+        "label": "17 km N of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082722",
+        "depth_km": 8
+      },
+      {
+        "time": "2026-12-09T18:56:15.440Z",
+        "lat": 19.3723333333333,
+        "lon": -155.493833333333,
+        "value": 2.03,
+        "label": "18 km N of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082737",
+        "depth_km": 7.34
+      },
+      {
+        "time": "2026-12-09T22:10:06.620Z",
+        "lat": 46.8506666666667,
+        "lon": -121.936833333333,
+        "value": 0.49,
+        "label": "12 km NE of Ashford, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714146242",
+        "depth_km": 10.48
+      },
+      {
+        "time": "2026-12-09T22:55:55.980Z",
+        "lat": 19.39,
+        "lon": -155.279,
+        "value": 2.15,
+        "label": "7 km SW of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082817",
+        "depth_km": 1.76
+      },
+      {
+        "time": "2026-12-10T00:01:15.120Z",
+        "lat": 46.1815,
+        "lon": -122.309666666667,
+        "value": 1.03,
+        "label": "31 km NNE of Amboy, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714146272",
+        "depth_km": 11.41
+      },
+      {
+        "time": "2026-12-10T00:23:27.400Z",
+        "lat": 37.280834197998,
+        "lon": -118.79133605957,
+        "value": 2.21,
+        "label": "23 km SW of Round Valley, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75476121",
+        "depth_km": 23.3600006103516
+      },
+      {
+        "time": "2026-12-10T03:23:56.300Z",
+        "lat": 19.1818332672119,
+        "lon": -155.404830932617,
+        "value": 1.75,
+        "label": "8 km ESE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082877",
+        "depth_km": 34.8899993896484
+      },
+      {
+        "time": "2026-12-10T08:04:40.880Z",
+        "lat": 19.2310009002686,
+        "lon": -155.438171386719,
+        "value": 2.16,
+        "label": "5 km NE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082902",
+        "depth_km": 9.71000003814697
+      },
+      {
+        "time": "2026-12-10T08:25:46.390Z",
+        "lat": 19.1340007781982,
+        "lon": -155.508499145508,
+        "value": 1.76,
+        "label": "8 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082907",
+        "depth_km": 29.4500007629395
+      },
+      {
+        "time": "2026-12-10T09:08:11.570Z",
+        "lat": 19.1591663360596,
+        "lon": -155.518005371094,
+        "value": 2,
+        "label": "6 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082917",
+        "depth_km": 29.1499996185303
+      },
+      {
+        "time": "2026-12-10T09:28:02.220Z",
+        "lat": 19.1816666666667,
+        "lon": -155.508666666667,
+        "value": 1.93,
+        "label": "3 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082932",
+        "depth_km": 30.59
+      },
+      {
+        "time": "2026-12-10T10:13:22.620Z",
+        "lat": 19.1956666666667,
+        "lon": -155.514833333333,
+        "value": 2.06,
+        "label": "3 km WSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082957",
+        "depth_km": 30.46
+      },
+      {
+        "time": "2026-12-10T10:24:02.860Z",
+        "lat": 19.4516666666667,
+        "lon": -155.444333333333,
+        "value": 1.4,
+        "label": "22 km W of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082962",
+        "depth_km": 3.91
+      },
+      {
+        "time": "2026-12-10T12:33:01.300Z",
+        "lat": 19.1599998474121,
+        "lon": -155.497329711914,
+        "value": 2.1,
+        "label": "5 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75082997",
+        "depth_km": 30.2800006866455
+      },
+      {
+        "time": "2026-12-10T13:04:49.210Z",
+        "lat": 19.3063335418701,
+        "lon": -155.230163574219,
+        "value": 1.81,
+        "label": "15 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083007",
+        "depth_km": -0.439999997615814
+      },
+      {
+        "time": "2026-12-10T14:29:02.660Z",
+        "lat": 19.3101666666667,
+        "lon": -155.229333333333,
+        "value": 2.48,
+        "label": "14 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083037",
+        "depth_km": 0.89
+      },
+      {
+        "time": "2026-12-10T15:40:05.320Z",
+        "lat": 19.3088333333333,
+        "lon": -155.229333333333,
+        "value": 2.31,
+        "label": "14 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083067",
+        "depth_km": 0.05
+      },
+      {
+        "time": "2026-12-10T16:36:57.430Z",
+        "lat": 46.2586666666667,
+        "lon": -122.426666666667,
+        "value": 1.51,
+        "label": "30 km S of Mossyrock, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714146322",
+        "depth_km": 11.88
+      },
+      {
+        "time": "2026-12-10T16:57:27.860Z",
+        "lat": 19.3053333333333,
+        "lon": -155.223166666667,
+        "value": 2.12,
+        "label": "15 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083092",
+        "depth_km": 0.21
+      },
+      {
+        "time": "2026-12-10T17:58:31.060Z",
+        "lat": 19.183500289917,
+        "lon": -155.483169555664,
+        "value": 1.97,
+        "label": "2 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083107",
+        "depth_km": 30.8400001525879
+      },
+      {
+        "time": "2026-12-10T18:10:37.120Z",
+        "lat": 19.3006666666667,
+        "lon": -155.213333333333,
+        "value": 1.9,
+        "label": "15 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083117",
+        "depth_km": 0.08
+      },
+      {
+        "time": "2026-12-10T20:56:45.980Z",
+        "lat": 19.2393333333333,
+        "lon": -155.371833333333,
+        "value": 1.63,
+        "label": "11 km ENE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083177",
+        "depth_km": 32.6
+      },
+      {
+        "time": "2026-12-10T21:30:04.050Z",
+        "lat": 19.1725,
+        "lon": -155.574666666667,
+        "value": 2.09,
+        "label": "10 km WSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083192",
+        "depth_km": -0.2
+      },
+      {
+        "time": "2026-12-11T01:43:36.810Z",
+        "lat": 19.0146666666667,
+        "lon": -155.410833333333,
+        "value": 2.54,
+        "label": "18 km ESE of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083302",
+        "depth_km": 37.07
+      },
+      {
+        "time": "2026-12-11T04:01:27.770Z",
+        "lat": 19.3613333333333,
+        "lon": -155.8515,
+        "value": 2.67,
+        "label": "10 km S of Honaunau-Napoopoo, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083397",
+        "depth_km": 14.42
+      },
+      {
+        "time": "2026-12-11T04:13:41.610Z",
+        "lat": 19.1041660308838,
+        "lon": -155.498992919922,
+        "value": 1.72,
+        "label": "9 km ENE of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083407",
+        "depth_km": 31.9599990844727
+      },
+      {
+        "time": "2026-12-11T04:32:33.060Z",
+        "lat": 19.3763333333333,
+        "lon": -155.499833333333,
+        "value": 1.71,
+        "label": "19 km N of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083412",
+        "depth_km": 8.53
+      },
+      {
+        "time": "2026-12-11T08:02:29.130Z",
+        "lat": 19.1944999694824,
+        "lon": -155.394668579102,
+        "value": 2.23,
+        "label": "8 km E of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083482",
+        "depth_km": 35.4599990844727
+      },
+      {
+        "time": "2026-12-11T12:51:43.670Z",
+        "lat": 19.4463333333333,
+        "lon": -155.238666666667,
+        "value": 1.52,
+        "label": "0 km NW of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083522",
+        "depth_km": 27.31
+      },
+      {
+        "time": "2026-12-11T15:14:14.290Z",
+        "lat": 19.0709991455078,
+        "lon": -155.38200378418,
+        "value": 1.99,
+        "label": "17 km SE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083557",
+        "depth_km": 34.9500007629395
+      },
+      {
+        "time": "2026-12-12T01:32:44.740Z",
+        "lat": 19.1778335571289,
+        "lon": -155.401168823242,
+        "value": 2.04,
+        "label": "8 km ESE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083752",
+        "depth_km": 36.9500007629395
+      },
+      {
+        "time": "2026-12-12T04:12:47.180Z",
+        "lat": 19.3490009307861,
+        "lon": -155.148666381836,
+        "value": 2.01,
+        "label": "12 km S of Fern Forest, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083777",
+        "depth_km": 3.90000009536743
+      },
+      {
+        "time": "2026-12-12T04:13:23.010Z",
+        "lat": 19.3421666666667,
+        "lon": -155.145833333333,
+        "value": 1.75,
+        "label": "13 km S of Fern Forest, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083782",
+        "depth_km": 6.32
+      },
+      {
+        "time": "2026-12-12T08:04:46.940Z",
+        "lat": 19.1860008239746,
+        "lon": -155.393005371094,
+        "value": 1.81,
+        "label": "9 km ESE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083827",
+        "depth_km": 35.560001373291
+      },
+      {
+        "time": "2026-12-12T08:42:04.250Z",
+        "lat": 46.8633333333333,
+        "lon": -121.902,
+        "value": 0.97,
+        "label": "15 km NE of Ashford, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148412",
+        "depth_km": 9.78
+      },
+      {
+        "time": "2026-12-12T13:41:43.030Z",
+        "lat": 46.8661666666667,
+        "lon": -121.721,
+        "value": 0.44,
+        "label": "26 km ENE of Ashford, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148442",
+        "depth_km": -0.69
+      },
+      {
+        "time": "2026-12-12T16:14:26.970Z",
+        "lat": 19.3381666666667,
+        "lon": -155.056666666667,
+        "value": 1.96,
+        "label": "16 km SSE of Fern Forest, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083907",
+        "depth_km": -0.27
+      },
+      {
+        "time": "2026-12-12T18:52:55.760Z",
+        "lat": 19.0230007171631,
+        "lon": -155.375,
+        "value": 2.18,
+        "label": "22 km ESE of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75083927",
+        "depth_km": 30.0400009155273
+      },
+      {
+        "time": "2026-12-12T19:50:09.640Z",
+        "lat": 37.9318351745605,
+        "lon": -118.65983581543,
+        "value": 1.91,
+        "label": "40 km E of Lee Vining, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75477436",
+        "depth_km": 13.7799997329712
+      },
+      {
+        "time": "2026-12-12T20:43:51.810Z",
+        "lat": 46.2021666666667,
+        "lon": -122.184333333333,
+        "value": 0.13,
+        "label": "38 km NNE of Amboy, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148502",
+        "depth_km": 5.43
+      },
+      {
+        "time": "2026-12-12T21:49:02.500Z",
+        "lat": 38.0625,
+        "lon": -119.204330444336,
+        "value": 2.9,
+        "label": "14 km NNW of Lee Vining, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75477451",
+        "depth_km": 10.8199996948242
+      },
+      {
+        "time": "2026-12-12T22:19:18.560Z",
+        "lat": 46.1988333333333,
+        "lon": -122.189166666667,
+        "value": 0.25,
+        "label": "37 km NNE of Amboy, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148512",
+        "depth_km": -1.81
+      },
+      {
+        "time": "2026-12-13T00:14:26.590Z",
+        "lat": 19.1916675567627,
+        "lon": -155.481506347656,
+        "value": 1.77,
+        "label": "1 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084012",
+        "depth_km": 30.5599994659424
+      },
+      {
+        "time": "2026-12-13T01:35:55.680Z",
+        "lat": 19.031665802002,
+        "lon": -155.373001098633,
+        "value": 1.8,
+        "label": "21 km SSE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084032",
+        "depth_km": 29
+      },
+      {
+        "time": "2026-12-13T07:15:31.020Z",
+        "lat": 46.3981666666667,
+        "lon": -121.869166666667,
+        "value": 1.03,
+        "label": "27 km SSW of Packwood, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148532",
+        "depth_km": 9.2
+      },
+      {
+        "time": "2026-12-13T08:40:12.020Z",
+        "lat": 19.0340003967285,
+        "lon": -155.373336791992,
+        "value": 1.88,
+        "label": "21 km SSE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084122",
+        "depth_km": 29.2099990844727
+      },
+      {
+        "time": "2026-12-13T09:17:49.450Z",
+        "lat": 19.1478328704834,
+        "lon": -155.494003295898,
+        "value": 1.93,
+        "label": "6 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084137",
+        "depth_km": 30.9400005340576
+      },
+      {
+        "time": "2026-12-13T11:11:37.920Z",
+        "lat": 19.2076666666667,
+        "lon": -155.374666666667,
+        "value": 2.31,
+        "label": "10 km E of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084167",
+        "depth_km": 30.4
+      },
+      {
+        "time": "2026-12-13T12:29:07.650Z",
+        "lat": 52.075,
+        "lon": -176.149833333333,
+        "value": 0.53,
+        "label": "40 km ENE of Adak, Alaska",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/av94547773",
+        "depth_km": -1.76
+      },
+      {
+        "time": "2026-12-13T12:51:00.370Z",
+        "lat": 19.1233329772949,
+        "lon": -155.380004882812,
+        "value": 1.97,
+        "label": "13 km SE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084217",
+        "depth_km": 30.0900001525879
+      },
+      {
+        "time": "2026-12-13T17:52:04.890Z",
+        "lat": 19.4128333333333,
+        "lon": -154.909833333333,
+        "value": 2.27,
+        "label": "6 km S of Leilani Estates, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084267",
+        "depth_km": 2.44
+      },
+      {
+        "time": "2026-12-13T18:34:20.590Z",
+        "lat": 19.0524997711182,
+        "lon": -155.36116027832,
+        "value": 2.04,
+        "label": "20 km SE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084272",
+        "depth_km": 34.060001373291
+      },
+      {
+        "time": "2026-12-13T21:39:34.940Z",
+        "lat": 19.3314990997314,
+        "lon": -155.188507080078,
+        "value": 1.7,
+        "label": "13 km SSE of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084297",
+        "depth_km": 4.09000015258789
+      },
+      {
+        "time": "2026-12-13T22:10:01.560Z",
+        "lat": 19.3215007781982,
+        "lon": -155.218994140625,
+        "value": 1.79,
+        "label": "13 km S of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084307",
+        "depth_km": 3.58999991416931
+      },
+      {
+        "time": "2026-12-13T22:24:12.330Z",
+        "lat": 37.5245018005371,
+        "lon": -118.831832885742,
+        "value": 1.51,
+        "label": "14 km WSW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75477871",
+        "depth_km": 3.70000004768372
+      },
+      {
+        "time": "2026-12-13T23:02:48.080Z",
+        "lat": 19.1568333333333,
+        "lon": -155.5475,
+        "value": 2.04,
+        "label": "8 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084332",
+        "depth_km": 5.82
+      },
+      {
+        "time": "2026-12-13T23:08:23.290Z",
+        "lat": 19.3561668395996,
+        "lon": -155.323837280273,
+        "value": 2.08,
+        "label": "13 km SW of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084342",
+        "depth_km": 25.3600006103516
+      },
+      {
+        "time": "2026-12-14T01:05:20.700Z",
+        "lat": 46.2045,
+        "lon": -122.188833333333,
+        "value": 2.5,
+        "label": "38 km NNE of Amboy, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148682",
+        "depth_km": -1.82
+      },
+      {
+        "time": "2026-12-14T02:31:35.850Z",
+        "lat": 19.429,
+        "lon": -154.911666666667,
+        "value": 2.04,
+        "label": "4 km S of Leilani Estates, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084412",
+        "depth_km": 6.3
+      },
+      {
+        "time": "2026-12-14T07:35:31.300Z",
+        "lat": 19.0459995269775,
+        "lon": -155.40266418457,
+        "value": 1.79,
+        "label": "18 km E of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084452",
+        "depth_km": 29.2700004577637
+      },
+      {
+        "time": "2026-12-14T19:08:27.040Z",
+        "lat": 19.2136666666667,
+        "lon": -155.379333333333,
+        "value": 2.23,
+        "label": "10 km E of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084587",
+        "depth_km": 29.43
+      },
+      {
+        "time": "2026-12-14T21:36:52.990Z",
+        "lat": 19.1646671295166,
+        "lon": -155.391998291016,
+        "value": 2,
+        "label": "10 km ESE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084737",
+        "depth_km": 31.8400001525879
+      },
+      {
+        "time": "2026-12-14T22:08:07.960Z",
+        "lat": 46.301,
+        "lon": -122.326166666667,
+        "value": 0.53,
+        "label": "28 km SSE of Mossyrock, Washington",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714148802",
+        "depth_km": 8.92
+      },
+      {
+        "time": "2026-12-14T22:10:23.550Z",
+        "lat": 19.1988333333333,
+        "lon": -155.552,
+        "value": 2.25,
+        "label": "7 km W of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084752",
+        "depth_km": 0.23
+      },
+      {
+        "time": "2026-12-14T23:55:45.070Z",
+        "lat": 19.3341666666667,
+        "lon": -155.146,
+        "value": 1.88,
+        "label": "14 km S of Fern Forest, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084787",
+        "depth_km": 2.02
+      },
+      {
+        "time": "2026-12-15T01:35:09.190Z",
+        "lat": 19.422,
+        "lon": -155.407166666667,
+        "value": 1.72,
+        "label": "18 km W of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084837",
+        "depth_km": 7.6
+      },
+      {
+        "time": "2026-12-15T02:34:35.200Z",
+        "lat": 19.2878341674805,
+        "lon": -155.42366027832,
+        "value": 1.84,
+        "label": "11 km NNE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084892",
+        "depth_km": 29.6100006103516
+      },
+      {
+        "time": "2026-12-15T03:33:11.860Z",
+        "lat": 19.0176666666667,
+        "lon": -155.406166666667,
+        "value": 2.33,
+        "label": "19 km ESE of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084917",
+        "depth_km": 37.89
+      },
+      {
+        "time": "2026-12-15T05:16:37.230Z",
+        "lat": 19.3068332672119,
+        "lon": -155.408996582031,
+        "value": 2.15,
+        "label": "13 km NNE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084942",
+        "depth_km": 28.6700000762939
+      },
+      {
+        "time": "2026-12-15T05:30:25.910Z",
+        "lat": 19.5300006866455,
+        "lon": -155.365661621094,
+        "value": 1.7,
+        "label": "16 km NW of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084952",
+        "depth_km": 43.2599983215332
+      },
+      {
+        "time": "2026-12-15T07:59:37.150Z",
+        "lat": 19.425666809082,
+        "lon": -155.452667236328,
+        "value": 1.88,
+        "label": "23 km W of Volcano, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75084982",
+        "depth_km": 1.35000002384186
+      },
+      {
+        "time": "2026-12-15T10:13:38.200Z",
+        "lat": 37.5246658325195,
+        "lon": -118.833335876465,
+        "value": 2.04,
+        "label": "14 km WSW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75478546",
+        "depth_km": 3.73000001907349
+      },
+      {
+        "time": "2026-12-15T10:25:23.520Z",
+        "lat": 37.525333404541,
+        "lon": -118.831832885742,
+        "value": 1.75,
+        "label": "14 km WSW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75478551",
+        "depth_km": 3.65000009536743
+      },
+      {
+        "time": "2026-12-15T10:47:55.780Z",
+        "lat": 19.2185001373291,
+        "lon": -155.478668212891,
+        "value": 1.9,
+        "label": "1 km N of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085032",
+        "depth_km": 33.75
+      },
+      {
+        "time": "2026-12-15T19:55:58.450Z",
+        "lat": 19.2013339996338,
+        "lon": -155.400161743164,
+        "value": 1.71,
+        "label": "8 km E of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085177",
+        "depth_km": 31.6100006103516
+      },
+      {
+        "time": "2026-12-15T20:10:43.460Z",
+        "lat": 19.0766658782959,
+        "lon": -155.530670166016,
+        "value": 2.27,
+        "label": "5 km E of Naalehu, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085182",
+        "depth_km": 32.2299995422363
+      },
+      {
+        "time": "2026-12-15T21:10:23.290Z",
+        "lat": 19.0501670837402,
+        "lon": -155.376495361328,
+        "value": 2.29,
+        "label": "20 km SSE of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085232",
+        "depth_km": 32.7599983215332
+      },
+      {
+        "time": "2026-12-15T22:24:53.860Z",
+        "lat": 19.551,
+        "lon": -156.016,
+        "value": 3.91,
+        "label": "6 km WSW of Kahaluu-Keauhou, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085267",
+        "depth_km": 22.01
+      },
+      {
+        "time": "2026-12-15T22:52:11.880Z",
+        "lat": 19.1695003509521,
+        "lon": -155.499160766602,
+        "value": 2.26,
+        "label": "4 km SSW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085287",
+        "depth_km": 29.1900005340576
+      },
+      {
+        "time": "2026-12-15T23:51:53.150Z",
+        "lat": 37.5261650085449,
+        "lon": -118.831001281738,
+        "value": 1.26,
+        "label": "14 km WSW of Toms Place, CA",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75478826",
+        "depth_km": 3.90000009536743
+      },
+      {
+        "time": "2026-12-16T00:42:54.300Z",
+        "lat": 19.1791667938232,
+        "lon": -155.508499145508,
+        "value": 2.42,
+        "label": "4 km SW of Pāhala, Hawaii",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085357",
+        "depth_km": 31.4400005340576
+      }
+    ]
+  }
+}
