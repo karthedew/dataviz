@@ -1,0 +1,18 @@
+id = "space_weather_proton_peak"
+name = "Highest proton flux"
+version = "1.1.0"
+description = "Highest flux of protons of 10 MeV and more at GOES-19 in each hour. NOAA calls 10 pfu and more a radiation storm. The flux is measured in geostationary orbit and is not a dose on the ground or on a flight. Hours with less than half of their readings stay blank."
+kind = "series"
+pages = ["space_weather"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/protons"
+clock = "orbits"
+
+[parameters]
+hours = 1
+closed = "left"
+statistic = "max"
+platform = "GOES-19"
+fewest = 6

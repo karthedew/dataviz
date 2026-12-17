@@ -1,0 +1,4 @@
+latitude,longitude,brightness,scan,track,acq_date,acq_time,satellite,confidence,version,bright_t31,frp,daynight
+38.10006,-119.98506,311.08,3.02,1.65,2026-12-16,0007,A,82,6.1NRT,280.24,70.59,D
+38.09806,-120.01631,304.46,3,1.65,2026-12-16,0007,A,60,6.1NRT,280.38,47.43,D
+4.95378,32.34037,302.67,1.01,1.01,2026-12-15,0145,A,29,6.1NRT,290.84,5.32,N

@@ -1,0 +1,65 @@
+title = "CelesTrak orbital elements"
+agency = "CelesTrak"
+access = "open"
+license = "Free public data from CelesTrak and U.S. Space Force tracking"
+url = "https://celestrak.org/NORAD/elements/"
+hosts = ["celestrak.org"]
+# CelesTrak blocks addresses that ask too often.
+every = "6h"
+timeout = "60s"
+max_mb_per_run = 1
+max_mb_per_day = 4
+discards = "The angles that place the orbit and the satellite on it, after the positions are computed."
+adapter = "adapter.py"
+context = ["celestrak_gp/elements"]
+
+# One query per satellite, and none for those that constellations/ switches off. A
+# group query would return them too. A new satellite needs its number here, and
+# `dataviz validate` says so.
+[[request]]
+format = "json"
+urls = ["https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=json"]
+each = { norad = ["60133", "51850", "43013", "54234", "37849", "27424", "39084", "49260", "39574", "36395", "41836", "54743", "41335", "43437"] }
+
+[[dataset]]
+id = "elements"
+title = "Orbital elements"
+frame = "space"
+key = ["platform", "time"]
+primary = "mean_motion"
+partition = "month"
+keep = "forever"
+cadence = "1d"
+health = "modelled"
+sampling = { design = "partial", note = "The newest set at each request. Sets replaced in between are not seen." }
+
+[dataset.columns]
+time = {}
+platform = { from = "norad", map = { 60133 = "GOES-19", 51850 = "GOES-18", 43013 = "NOAA-20", 54234 = "NOAA-21", 37849 = "Suomi NPP", 27424 = "Aqua", 39084 = "Landsat 8", 49260 = "Landsat 9", 39574 = "GPM Core", 36395 = "SDO" } }
+norad = { type = "string", name = "NORAD number" }
+object_id = { type = "string", name = "International designator" }
+mean_motion = { units = "1/day", name = "Orbits per day" }
+inclination = { units = "degrees", name = "Inclination" }
+eccentricity = { units = "1", name = "Eccentricity" }
+bstar = { units = "1/earth_radius", name = "Drag term B*" }
+perigee = { units = "km", name = "Lowest altitude" }
+apogee = { units = "km", name = "Highest altitude" }
+
+[[dataset]]
+id = "ephemeris"
+title = "Satellite positions"
+frame = "earth"
+key = ["platform", "time"]
+primary = "elevation"
+keep = "30d"
+cadence = "1m"
+health = "modelled"
+sampling = { design = "complete", note = "Computed with SGP4 from tracking data, not reported by the satellite." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { datum = "WGS84" }
+platform = { from = "norad", map = { 60133 = "GOES-19", 51850 = "GOES-18", 43013 = "NOAA-20", 54234 = "NOAA-21", 37849 = "Suomi NPP", 27424 = "Aqua", 39084 = "Landsat 8", 49260 = "Landsat 9", 39574 = "GPM Core", 36395 = "SDO" } }
+predicted = { type = "bool", name = "Ahead of the last update" }

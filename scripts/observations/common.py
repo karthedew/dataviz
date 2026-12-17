@@ -4,7 +4,7 @@ from urllib.request import Request, urlopen
 
 
 def fetch(url):
-    request = Request(url, headers={"User-Agent": "dataviz-science-notebooks/0.1"})
+    request = Request(url, headers={"User-Agent": "orbital-notebooks/0.1"})
     with urlopen(request, timeout=45) as response:
         return response.read()
 

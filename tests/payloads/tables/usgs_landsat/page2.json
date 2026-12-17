@@ -1,0 +1,88 @@
+{
+ "type": "FeatureCollection",
+ "numberMatched": 461,
+ "numberReturned": 1,
+ "features": [
+  {
+   "stac_version": "1.0.0",
+   "bbox": [
+    -119.69676193349736,
+    -82.64922911457028,
+    -106.11970368339662,
+    -80.93510785712803
+   ],
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       -106.11970368339662,
+       -82.64812915573494
+      ],
+      [
+       -107.37392493894362,
+       -80.93662492354511
+      ],
+      [
+       -118.42190302584179,
+       -80.93510785712803
+      ],
+      [
+       -119.69676193349736,
+       -82.64922911457028
+      ],
+      [
+       -106.11970368339662,
+       -82.64812915573494
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "LC08_L1GT_203122_20261210_20261210_02_T2",
+   "collection": "landsat-c2l1",
+   "type": "Feature",
+   "properties": {
+    "landsat:scene_id": "LC82031222026344LGN00",
+    "landsat:wrs_row": "122",
+    "landsat:wrs_type": "2",
+    "created": "2026-12-10T18:49:44.069Z",
+    "landsat:cloud_cover_land": 18.91,
+    "view:sun_azimuth": 117.89965594,
+    "view:off_nadir": 0,
+    "platform": "LANDSAT_8",
+    "landsat:wrs_path": "203",
+    "landsat:collection_number": "02",
+    "proj:epsg": 3031,
+    "view:sun_elevation": 19.28759448,
+    "datetime": "2026-12-10T11:43:59.666340Z",
+    "instruments": [
+     "OLI",
+     "TIRS"
+    ],
+    "proj:shape": [
+     8341,
+     8401
+    ],
+    "proj:transform": [
+     30,
+     0,
+     -943515,
+     0,
+     -30,
+     -220485
+    ],
+    "eo:cloud_cover": 18.91,
+    "updated": "2026-12-10T18:49:44.069Z",
+    "landsat:correction": "L1GT",
+    "landsat:collection_category": "T2"
+   }
+  }
+ ],
+ "links": [
+  {
+   "rel": "root",
+   "type": "application/json",
+   "href": "https://landsatlook.usgs.gov/stac-server"
+  }
+ ]
+}

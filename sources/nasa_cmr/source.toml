@@ -1,0 +1,55 @@
+# The public catalog only. The files themselves need an Earthdata login, so nothing
+# here asks for them.
+title = "NASA granule catalog"
+agency = "NASA"
+access = "open"
+license = "NASA open data policy"
+url = "https://cmr.earthdata.nasa.gov/search/"
+hosts = ["cmr.earthdata.nasa.gov"]
+every = "1h"
+timeout = "60s"
+max_mb_per_run = 10
+max_mb_per_day = 25
+adapter = "adapter.py"
+discards = "Granule outlines, links and the files themselves."
+
+# Asked by the time of the catalog entry. The precipitation products appear about a day
+# after the observation, so asking by observation time would miss them.
+[[request]]
+format = "json"
+urls = ["https://cmr.earthdata.nasa.gov/search/granules.json?short_name=GPM_2ADPR&provider=GES_DISC&revision_date[]={since},{until}&sort_key=-start_date&page_size=2000&page_num=1"]
+set = { platform = "GPM Core", instrument = "DPR", product = "GPM_2ADPR" }
+
+[[request]]
+format = "json"
+urls = ["https://cmr.earthdata.nasa.gov/search/granules.json?short_name=GPM_2AGPROFGPMGMI&provider=GES_DISC&revision_date[]={since},{until}&sort_key=-start_date&page_size=2000&page_num=1"]
+set = { platform = "GPM Core", instrument = "GMI", product = "GPM_2AGPROFGPMGMI" }
+
+# LANCEMODIS issues the near real time version. The archive repeats it days later.
+[[request]]
+format = "json"
+urls = ["https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MYD14&provider=LANCEMODIS&revision_date[]={since},{until}&sort_key=-start_date&page_size=2000&page_num=1"]
+set = { platform = "Aqua", instrument = "MODIS", product = "MYD14" }
+
+[[dataset]]
+id = "granules"
+title = "Granules catalogued"
+frame = "space"
+key = ["platform", "product", "object"]
+version = "received"
+primary = "latency_s"
+partition = "month"
+keep = "365d"
+health = "metadata"
+sampling = { design = "complete", note = "The delay ends when the provider last changed its record of the file. The catalog listed some files up to an hour later." }
+
+[dataset.columns]
+time = {}
+end = {}
+received = { type = "time", name = "Record last changed by the provider" }
+platform = {}
+instrument = {}
+product = { name = "Product" }
+object = { name = "Granule" }
+size = { units = "MB", name = "File size" }
+latency_s = { units = "s", name = "Processing delay" }

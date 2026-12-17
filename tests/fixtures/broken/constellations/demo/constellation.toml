@@ -1,0 +1,21 @@
+name = "Demo fleet"
+agency = "NOAA"
+colour = "#54deff"                    # unknown key
+
+[instruments.GLM]
+name = "Geostationary Lightning Mapper"
+description = "Flashes"
+
+[satellites.60133]
+name = "GOES-19"
+instruments = ["GML"]                 # undeclared
+model = { panels = 40 }               # out of range
+
+[satellites.51850]
+name = "GOES-18"
+aliases = ["GOES-19"]                 # used above
+feed = "CATNR=60133"                  # another satellite
+
+[platforms.solar-1]
+name = "SOLAR-1"
+feed = "GROUP=weather"                # not in Earth orbit. location is missing too

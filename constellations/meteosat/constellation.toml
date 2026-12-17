@@ -1,5 +1,7 @@
 name = "Meteosat"
 order = 80
+# Orbital collects from U.S. spacecraft only. Set to true to bring this group back.
+enabled = false
 agency = "EUMETSAT"
 color = "#ff9372"
 feed = "GROUP=weather"

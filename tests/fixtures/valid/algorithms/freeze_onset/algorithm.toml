@@ -1,0 +1,17 @@
+name = "Freeze onset"
+version = "1.0.0"
+description = "First report below 0 degC after one at or above it, to the last consecutive one."
+kind = "events"
+every = "1h"
+
+[inputs]
+reports = ["iem_metar/reports", "iem_metar/reports_3h"]
+
+[rule]
+column = "temperature"
+op = "<"
+value = 0
+by = "station"
+min_reports = 2
+max_gap = "6h"
+extreme = "lowest"

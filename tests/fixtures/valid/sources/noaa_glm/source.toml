@@ -1,0 +1,85 @@
+title = "GOES lightning mapper"
+agency = "NOAA"
+access = "open"
+license = "NOAA open data"
+url = "https://registry.opendata.aws/noaa-goes/"
+hosts = ["noaa-goes19.s3.amazonaws.com"]
+every = "10m"
+timeout = "60s"
+max_mb_per_run = 60
+max_mb_per_day = 700
+adapter = "adapter.py"
+context = ["celestrak_gp/elements"]
+parameters = { quality = 0 }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "GLM", product = "GLM-L2-LCFA" }
+minutes = ["45", "05"]
+limit = { count = 60, per = "10m" }
+
+[[request]]
+format = "listing"
+dataset = "delivery"
+bucket = "noaa-goes19"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "GLM", product = "GLM-L2-LCFA" }
+
+[[dataset]]
+id = "flashes"
+title = "Lightning flashes"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "energy"
+keep = "14d"
+cadence = "1h"
+sampling = { design = "windows", ledger = "granules" }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true }
+platform = {}
+energy = { units = "fJ", scale = 1e15, name = "Radiant energy" }
+
+# A ledger has its standard columns without declaring them.
+[[dataset]]
+id = "granules"
+title = "Files read"
+frame = "space"
+key = ["platform", "product", "object"]
+version = "created"
+primary = "latency_s"
+keep = "14d"
+sampling = { design = "complete" }
+
+[[dataset]]
+id = "delivery"
+title = "Files published"
+frame = "space"
+key = ["platform", "product", "object"]
+primary = "latency_s"
+partition = "month"
+keep = "90d"
+health = "self-measured"
+sampling = { design = "complete" }
+
+[[dataset]]
+id = "density"
+title = "Flashes per cell"
+shape = "grid"
+grid = { bounds = [-180, -60, 180, 60], shape = [12, 36] }
+frame = "earth"
+primary = "value"
+keep = "90d"
+sampling = { design = "partial" }
+
+[dataset.columns]
+time = {}
+platform = {}
+value = { units = "1", name = "Flashes" }

@@ -150,7 +150,9 @@ def _ground(doc):
 
 
 def _compile(doc):
-    _fields(doc, _SHARED | {"order", "color", "satellites"})
+    _fields(doc, _SHARED | {"order", "color", "satellites", "platforms", "enabled"})
+    if not isinstance(doc.get("enabled", True), bool):
+        raise TypeError("enabled must be boolean")
     group = _text(doc.get("name"), "name")
     agency = _text(doc.get("agency"), "agency")
     if type(doc.get("order", 0)) is not int:
@@ -237,13 +239,21 @@ class Registry(Mapping[str, dict]):
         return len(self.satellites)
 
 
-def load_registry(path: Path = REGISTRY) -> Registry:
-    """Discover packages in a deterministic order and reject ambiguous joins."""
+def load_registry(path: Path = REGISTRY, *, enabled: bool = True) -> Registry:
+    """Discover packages in a deterministic order and reject ambiguous joins.
+
+    Packages with `enabled = false` are still validated. They are neither
+    collected nor shown, and `enabled=False` returns only those.
+    """
     groups, names, ids = set(), set(), set()
     packages, fixed, sources = [], [], set()
+    found = False
     for file in sorted(path.glob("*/constellation.toml")):
         try:
             doc = tomllib.loads(file.read_text(encoding="utf-8"))
+            # L1 craft and ground networks have no track. declare.py reads them.
+            if "platforms" in doc and not doc.keys() & {"satellites", "ground"}:
+                continue
             group = _text(doc.get("name"), "name").casefold()
             if group in groups:
                 raise ValueError(f"duplicate group {group}")
@@ -267,11 +277,15 @@ def load_registry(path: Path = REGISTRY) -> Registry:
                     if name.casefold() in names:
                         raise ValueError(f"duplicate name or alias {name}")
                     names.add(name.casefold())
-            packages.append((doc.get("order", 1000), group, members))
+            found = True
+            if doc.get("enabled", True) is enabled:
+                packages.append((doc.get("order", 1000), group, members))
         except (TypeError, ValueError) as exc:
             raise ValueError(f"{file}: {exc}") from exc
-    if not packages:
+    if not found:
         raise ValueError(f"No */constellation.toml under {path}")
+    if enabled and not packages:
+        raise ValueError(f"Every constellation under {path} is disabled")
     if ambiguous := names & ids:
         raise ValueError(f"Name or alias conflicts with NORAD ID {sorted(ambiguous)}")
     return Registry(
@@ -281,17 +295,18 @@ def load_registry(path: Path = REGISTRY) -> Registry:
 
 
 def apply_registry(doc: dict, registry: Mapping[str, dict]) -> dict:
-    """Rebind archived tracks by NORAD ID. Never guess a missing trajectory."""
+    """Rebind archived tracks by NORAD ID. A satellite without one is left out."""
     tracks = {sat["id"]: sat for sat in doc["satellites"]}
     if len(tracks) != len(doc["satellites"]):
         raise ValueError("Duplicate satellite ID")
-    if missing := registry.keys() - tracks.keys():
+    if not registry.keys() & tracks.keys():
         raise ValueError(
-            f"Missing tracks {sorted(missing)}. Refresh the orbit feed first."
+            f"Missing tracks {sorted(registry)}. Refresh the orbit feed first."
         )
     members = []
     for key, entry in registry.items():
-        track = tracks[key]
+        if not (track := tracks.get(key)):
+            continue
         if str(track["elements"]["NORAD_CAT_ID"]) != key:
             raise ValueError(f"Orbit elements disagree with NORAD ID {key}")
         members.append(

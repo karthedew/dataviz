@@ -21,6 +21,14 @@ description = "Clouds, fires and ice"
 name = "Advanced Technology Microwave Sounder"
 description = "Air temperature and moisture by altitude"
 
+[instruments.CrIS]
+name = "Cross-track Infrared Sounder"
+description = "Air temperature and moisture in fine layers"
+
+[instruments.OMPS]
+name = "Ozone Mapping and Profiler Suite"
+description = "Ozone amount and its height"
+
 [satellites.43013]
 name = "NOAA-20"
 related_notebooks = ["weather", "fire", "volcanology"]
@@ -31,3 +39,10 @@ url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-s
 name = "NOAA-21"
 summary = "NOAA-21 flies about half an orbit ahead of NOAA-20. Their successive passes help forecasters follow changes in storms and wildfires."
 url = "https://www.nesdis.noaa.gov/news/noaa-21-operational"
+
+[satellites.37849]
+name = "Suomi NPP"
+aliases = ["SNPP"]
+feed = "CATNR=37849"
+summary = "Launched in 2011, Suomi NPP was the first satellite to carry VIIRS and ATMS. NOAA ended its data on November 2, 2026 and planned to bring it down in December. The track follows its last public orbital elements."
+url = "https://www.nesdis.noaa.gov/news/noaa-deorbit-the-suomi-npp-satellite-after-more-15-years-service"

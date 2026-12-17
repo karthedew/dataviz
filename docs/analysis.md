@@ -80,3 +80,56 @@ opens the declared inputs. `atlas.read("orbits")` returns the full satellite
 tracks. `atlas.health("60133")` and `atlas.calibration("60133", "GLM")`
 return operational readings when published. The bundled sample contains no
 operational telemetry.
+
+## Query the full archive
+
+The pages and the cells above read one weekly snapshot. **Full archive**, at the
+end of the notebook, reads everything `dataviz pipeline run` has collected from
+all constellations and ground networks, for any window the rows cover. Some
+datasets drop their oldest rows: `keep` in `sources/*/source.toml` says after how
+long. Without collected data it
+shows how to start the pipeline, and the rest of the notebook works as before.
+
+1. Choose one or more datasets. **What the datasets cover** lists the agency,
+   first and last row, number of rows, satellites, main measurement and sampling
+   of each. Datasets described as samples come from before continuous collection.
+2. Set the window in UTC. It includes the start and excludes the end. A latitude,
+   a longitude and a distance limit the query to a box around a place. Datasets
+   without a place on Earth, such as X-ray flux, ignore the box and say so.
+3. Choose satellites or networks, and columns. The table shows the exact number
+   of rows and the approximate size before anything is loaded. A query above
+   200 MB is refused, never thinned.
+4. Press **Load**. Choose a measurement, a series, an interval and a statistic for
+   the plot. Bars show how many rows each interval holds, so gaps stay visible.
+
+A storm, a flare, a volcano or a single reading chosen on a page presets the
+datasets, the window and the box. A storm opens with the flashes from one hour
+before to one hour after it. An earthquake opens with one day before and three
+days after, within 100 km. If the archive does not reach back to the event, the
+note beside the row count says when its rows begin.
+
+The next cells can use the result as xarray datasets by plain name, for example
+`loaded["flashes"]`. The last cell counts all of them on one UTC clock and is a
+place to start your own. **Code for this query** repeats the query in any notebook
+or script of the project:
+
+```python
+from dataviz import archive
+from dataviz.lake import Lake
+
+lake = Lake()
+flashes = archive.load(
+    lake,
+    "noaa_glm/flashes",
+    start="2026-12-17T12:00",
+    end="2026-12-17T15:00",
+    around=(-21.4, -60.1, 100),  # latitude, longitude, km to each side
+    columns=["energy", "lat", "lon"],
+)
+```
+
+`archive.catalog(lake)` lists what is stored, and `archive.estimate` takes the same
+arguments as `archive.load`. Only the days or months that a window touches are
+read. The archive is in `.local/lake`. Set the same `DATAVIZ_LAKE` for the
+pipeline, the editor and the server if you keep it elsewhere. All of these
+functions only read.

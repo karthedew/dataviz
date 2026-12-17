@@ -1,0 +1,223 @@
+# What each satellite delivered and how late, read from public bucket listings. No
+# file is downloaded. An instrument that falls silent shows as a gap.
+title = "NOAA satellite file deliveries"
+agency = "NOAA"
+access = "open"
+license = "NOAA open data, no restrictions on use"
+url = "https://registry.opendata.aws/collab/noaa/"
+hosts = [
+    "noaa-goes19.s3.amazonaws.com",
+    "noaa-goes18.s3.amazonaws.com",
+    "noaa-nesdis-n20-pds.s3.amazonaws.com",
+    "noaa-nesdis-n21-pds.s3.amazonaws.com",
+    "noaa-nesdis-snpp-pds.s3.amazonaws.com",
+]
+every = "30m"
+timeout = "60s"
+max_mb_per_run = 25
+max_mb_per_day = 150
+discards = "The files themselves. Only their names, sizes and times are read."
+
+[[dataset]]
+id = "granules"
+title = "Files delivered"
+frame = "space"
+key = ["platform", "product", "object"]
+version = "created"
+primary = "latency_s"
+keep = "90d"
+cadence = "1h"
+health = "self-measured"
+sampling = { design = "complete", note = "The latency covers the satellite, the ground system and the upload. One product stands for each instrument, and a file issued twice is listed twice." }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "ABI-L2-FDCF/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "ABI", product = "ABI-L2-FDCF" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "GLM", product = "GLM-L2-LCFA" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "SUVI-L1b-Fe195/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "SUVI", product = "SUVI-L1b-Fe195" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "EXIS-L1b-SFXR/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "EXIS", product = "EXIS-L1b-SFXR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "SEIS-L1b-SGPS/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "SEISS", product = "SEIS-L1b-SGPS" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes19"
+prefix = "MAG-L1b-GEOF/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "MAG", product = "MAG-L1b-GEOF" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "ABI-L2-FDCF/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "ABI", product = "ABI-L2-FDCF" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "GLM", product = "GLM-L2-LCFA" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "SUVI-L1b-Fe195/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "SUVI", product = "SUVI-L1b-Fe195" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "EXIS-L1b-SFXR/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "EXIS", product = "EXIS-L1b-SFXR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "SEIS-L1b-SGPS/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "SEISS", product = "SEIS-L1b-SGPS" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-goes18"
+prefix = "MAG-L1b-GEOF/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "MAG", product = "MAG-L1b-GEOF" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n20-pds"
+prefix = "ATMS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-20", instrument = "ATMS", product = "ATMS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n20-pds"
+prefix = "CrIS-FS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-20", instrument = "CrIS", product = "CrIS-FS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n20-pds"
+prefix = "VIIRS_EFIRE_VIIRSI_EDR/{day:%Y/%m/%d}/"
+names = "jpss_l2"
+set = { platform = "NOAA-20", instrument = "VIIRS", product = "VIIRS_EFIRE_VIIRSI_EDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n20-pds"
+prefix = "OMPS-NP-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-20", instrument = "OMPS", product = "OMPS-NP-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n21-pds"
+prefix = "ATMS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-21", instrument = "ATMS", product = "ATMS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n21-pds"
+prefix = "CrIS-FS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-21", instrument = "CrIS", product = "CrIS-FS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n21-pds"
+prefix = "VIIRS_EFIRE_VIIRSI_EDR/{day:%Y/%m/%d}/"
+names = "jpss_l2"
+set = { platform = "NOAA-21", instrument = "VIIRS", product = "VIIRS_EFIRE_VIIRSI_EDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-n21-pds"
+prefix = "OMPS-NP-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "NOAA-21", instrument = "OMPS", product = "OMPS-NP-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-snpp-pds"
+prefix = "ATMS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "Suomi NPP", instrument = "ATMS", product = "ATMS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-snpp-pds"
+prefix = "CrIS-FS-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "Suomi NPP", instrument = "CrIS", product = "CrIS-FS-SDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-snpp-pds"
+prefix = "VIIRS_EFIRE_VIIRSI_EDR/{day:%Y/%m/%d}/"
+names = "jpss_l2"
+set = { platform = "Suomi NPP", instrument = "VIIRS", product = "VIIRS_EFIRE_VIIRSI_EDR" }
+
+[[request]]
+format = "listing"
+dataset = "granules"
+bucket = "noaa-nesdis-snpp-pds"
+prefix = "OMPS-NP-SDR/{day:%Y/%m/%d}/"
+names = "jpss_sdr"
+set = { platform = "Suomi NPP", instrument = "OMPS", product = "OMPS-NP-SDR" }

@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "nodes": [
+    {
+      "key": "c/goes-r",
+      "kind": "constellation",
+      "id": "goes-r",
+      "title": "GOES-R",
+      "href": "/#goes-r",
+      "state": "ok",
+      "age_s": 420,
+      "children": ["s/60133"],
+      "why": []
+    },
+    {
+      "key": "s/60133",
+      "kind": "satellite",
+      "id": "60133",
+      "title": "GOES-19",
+      "href": "/s/60133/",
+      "state": "ok",
+      "age_s": 420,
+      "children": ["s/60133/health", "d/noaa_glm/flashes", "p/lightning", "n/glm_quality"],
+      "why": ["noaa_glm/flashes"]
+    },
+    {
+      "key": "s/60133/health",
+      "kind": "health",
+      "id": "60133",
+      "title": "State of health",
+      "href": "/s/60133/health/",
+      "state": "ok",
+      "age_s": 420,
+      "children": [],
+      "why": []
+    },
+    {
+      "key": "c/jpss",
+      "kind": "constellation",
+      "id": "jpss",
+      "title": "JPSS",
+      "href": "/#jpss",
+      "state": "stale",
+      "age_s": 90000,
+      "children": ["s/43013"],
+      "why": []
+    },
+    {
+      "key": "s/43013",
+      "kind": "satellite",
+      "id": "43013",
+      "title": "NOAA-20",
+      "href": "/s/43013/",
+      "state": "stale",
+      "age_s": 90000,
+      "children": ["s/43013/health"],
+      "why": []
+    },
+    {
+      "key": "s/43013/health",
+      "kind": "health",
+      "id": "43013",
+      "title": "State of health",
+      "href": "/s/43013/health/",
+      "state": "stale",
+      "age_s": 90000,
+      "children": [],
+      "why": []
+    },
+    {
+      "key": "c/l1",
+      "kind": "constellation",
+      "id": "l1",
+      "title": "L1 craft",
+      "href": "/#l1",
+      "state": "empty",
+      "age_s": null,
+      "children": ["s/solar-1"],
+      "why": []
+    },
+    {
+      "key": "s/solar-1",
+      "kind": "platform",
+      "id": "solar-1",
+      "title": "SOLAR-1",
+      "href": "/s/solar-1/",
+      "state": "empty",
+      "age_s": null,
+      "children": [],
+      "why": []
+    },
+    {
+      "key": "c/ground",
+      "kind": "constellation",
+      "id": "ground",
+      "title": "Ground networks",
+      "href": "/#ground",
+      "state": "ok",
+      "age_s": 420,
+      "children": ["s/usgs-seismic", "s/airports"],
+      "why": []
+    },
+    {
+      "key": "s/usgs-seismic",
+      "kind": "platform",
+      "id": "usgs-seismic",
+      "title": "USGS seismic network",
+      "href": "/s/usgs-seismic/",
+      "state": "ok",
+      "age_s": 46800,
+      "children": ["d/usgs_quakes/events", "p/earthquake"],
+      "why": ["usgs_quakes/events"]
+    },
+    {
+      "key": "s/airports",
+      "kind": "platform",
+      "id": "airports",
+      "title": "METAR airports",
+      "href": "/s/airports/",
+      "state": "ok",
+      "age_s": 3600,
+      "children": ["d/derived/freeze_onset"],
+      "why": ["derived/freeze_onset"]
+    },
+    {
+      "key": "d/noaa_glm/flashes",
+      "kind": "dataset",
+      "id": "noaa_glm/flashes",
+      "title": "Lightning flashes",
+      "href": "/d/noaa_glm/flashes/",
+      "state": "ok",
+      "age_s": 420,
+      "children": [],
+      "why": ["noaa_glm/flashes"]
+    },
+    {
+      "key": "d/usgs_quakes/events",
+      "kind": "dataset",
+      "id": "usgs_quakes/events",
+      "title": "Earthquakes",
+      "href": "/d/usgs_quakes/events/",
+      "state": "ok",
+      "age_s": 46800,
+      "children": [],
+      "why": ["usgs_quakes/events"]
+    },
+    {
+      "key": "d/derived/freeze_onset",
+      "kind": "product",
+      "id": "derived/freeze_onset",
+      "title": "Freeze onset",
+      "href": "/d/derived/freeze_onset/",
+      "state": "ok",
+      "age_s": 3600,
+      "children": [],
+      "why": ["iem_metar/reports"]
+    },
+    {
+      "key": "p/lightning",
+      "kind": "phenomenon",
+      "id": "lightning",
+      "title": "Lightning",
+      "href": "/p/lightning/",
+      "state": "ok",
+      "age_s": 420,
+      "children": [],
+      "why": ["noaa_glm/flashes"]
+    },
+    {
+      "key": "p/earthquake",
+      "kind": "phenomenon",
+      "id": "earthquake",
+      "title": "Earthquakes",
+      "href": "/p/earthquake/",
+      "state": "ok",
+      "age_s": 46800,
+      "children": [],
+      "why": ["usgs_quakes/events"]
+    },
+    {
+      "key": "n/glm_quality",
+      "kind": "notebook",
+      "id": "glm_quality",
+      "title": "GLM flash quality",
+      "href": "/n/glm_quality/",
+      "state": "ok",
+      "age_s": 420,
+      "children": [],
+      "why": ["noaa_glm/flashes"]
+    }
+  ],
+  "roots": ["c/goes-r", "c/jpss", "c/l1", "c/ground"]
+}

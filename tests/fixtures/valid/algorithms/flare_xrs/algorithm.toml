@@ -1,0 +1,15 @@
+name = "Flares against X-ray flux"
+version = "1.0.0"
+description = "The largest X-ray reading near each reported flare."
+kind = "fusion"
+
+[inputs]
+left = "noaa_swpc/flares"
+right = "noaa_swpc/xrs"
+
+[match]
+time = "20m"
+same_platform = true
+pick = "nearest"
+take = ["flux"]
+ratio = { name = "peak_ratio", of = ["left.peak_flux", "right.flux"] }

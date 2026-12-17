@@ -1,0 +1,36 @@
+title = "IU seismograph stations"
+agency = "EarthScope"
+access = "open"
+license = "Open access, cite https://doi.org/10.7914/SN/IU"
+url = "https://service.earthscope.org/fdsnws/station/1/"
+hosts = ["service.earthscope.org"]
+every = "1d"
+timeout = "60s"
+max_mb_per_run = 1
+max_mb_per_day = 1
+discards = "Channels and instrument responses."
+
+[[request]]
+format = "text"
+dataset = "stations"
+urls = ["https://service.earthscope.org/fdsnws/station/1/query?net=IU&level=station&format=text"]
+
+[[dataset]]
+id = "stations"
+title = "Stations and the time each has operated"
+frame = "earth"
+key = ["station", "time"]
+primary = "elevation"
+partition = "month"
+keep = "forever"
+sampling = { design = "complete", note = "One row per operating period. A row without an end is a station still listed as open, which does not say it is sending data." }
+
+[dataset.columns]
+station = { from = "Station", name = "Station" }
+time = { from = "StartTime" }
+end = { from = "EndTime" }
+lat = { from = "Latitude" }
+lon = { from = "Longitude" }
+elevation = { from = "Elevation", datum = "unspecified" }
+platform = { const = "IU seismographs" }
+label = { from = "SiteName", name = "Site" }

@@ -1,0 +1,7 @@
+name = "Onset"
+version = "1.0"                       # not major.minor.patch
+description = "Broken on purpose."
+kind = "event"                        # misspelled
+
+[inputs]
+reports = "iem_metar"                 # not <source>/<dataset>

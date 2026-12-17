@@ -39,6 +39,8 @@ After the server picks up the new snapshot, open **Products** and select **Peak 
 - Choose one or more pages from `weather`, `lightning`, `fire`, `earthquake`, `space_weather` and `volcanology`. Each input maps an argument name to a [source group](../README.md#read-and-combine-data). Products with missing inputs are omitted from the publication.
 - The [shared aggregation](../src/dataviz/aggregations.py) uses bins aligned to the start of the orbital clock. Choose a positive integer number of hours that divides 168. Use `closed = "left"` for [start, end) or `"right"` for (start, end]. Match the observation feed's cutoff convention.
 - Supported statistics include `min`, `max`, `mean` and `median`. [Below](weather_freezing/algorithm.toml) uses a numeric threshold and reports a percentage. [Unique notices](volcano_notices/algorithm.toml) counts distinct report URLs across volcanoes.
+- Set `platform = "GOES-19"` in the parameters to use the readings of one platform. A feed can hold two satellites that see different ground or measure a different field, and one number across both would describe neither. The name has to match the label in the records. Intervals without that platform stay empty. [Flash rate](lightning_rate/algorithm.toml) is an example. Copy it for another satellite.
+- Set `fewest = 30` to leave an interval blank when it holds fewer readings. [Solar wind speed](space_weather_wind/algorithm.toml) asks for half of the 60 minutes in an hour.
 
 ## Add a storm detector or a custom series
 
@@ -51,7 +53,7 @@ Omit `entrypoint` to load the local `compute.py`. Implement `compute(inputs, par
 | `series` | Ordered, regularly spaced UTC `datetime64` interval starts on `time`, with numeric `value` and nonnegative integer `count` along that axis. Retain empty bins with zero count and NaN value. Include `source`, `variable` and `unit` attributes. Set `parameters.hours` to the bin width so replay reveals values at the close of each interval. |
 | `storms` | Include `lightning` in `pages` and `flashes = "storms"` in `inputs`. Return selected flashes along `obs` with unique zero-based `source_obs` indices into the input, unchanged time, value, label, latitude and longitude, and a `storm` ID per flash. Preserve the source attributes. Replace `attrs["storms"]` with the matching group catalog as in the example. Each entry has an ID, title, center and offset-aware start and exclusive end. |
 
-The sample detector uses four one-hour regional cases. It can split a moving storm or group distinct nearby cells. Validate any new method against suitable continuous observations before interpreting these groups as storm tracks.
+The sample detector uses the regions of the storm replay: four saved cases of one hour and, in a live publication, recent ones of 20 minutes or less. It can split a moving storm or group distinct nearby cells. Validate any new method against suitable continuous observations before interpreting these groups as storm tracks.
 
 ## Use products in any notebook
 

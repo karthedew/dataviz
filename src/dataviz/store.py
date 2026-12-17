@@ -1,10 +1,12 @@
 """Ingest demonstration cuts together, then query immutable Icechunk snapshots."""
 
+import fcntl
 import hashlib
 import json
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from functools import cached_property
 from pathlib import Path
@@ -23,8 +25,21 @@ from .registry import Registry, apply_registry, load_registry
 SAMPLES = ROOT / "data"
 
 
+def _path() -> Path:
+    return Path(os.environ.get("DATAVIZ_STORE", ROOT / ".local/atlas")).resolve()
+
+
+@contextmanager
+def writing(path: Path) -> Iterator[None]:
+    """One process at a time may commit to a local repository."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_name(path.name + ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def repository(path: Path | None = None) -> ic.Repository:
-    path = path or Path(os.environ.get("DATAVIZ_STORE", ROOT / ".local/atlas"))
+    path = path or _path()
     path.mkdir(parents=True, exist_ok=True)
     return ic.Repository.open_or_create(
         ic.local_filesystem_storage(str(path.resolve()))
@@ -276,7 +291,7 @@ def _operations(doc: dict, payloads: dict[str, bytes]) -> xr.Dataset:
     records = doc.get("records")
     if not isinstance(records, list) or not records:
         raise ValueError("Expected operational records")
-    fields = ("body", "instrument", "metric", "unit", "register")
+    fields = ("body", "instrument", "metric", "unit", "register", "text")
     seen = set()
     for row in records:
         _fields(row, {"time", "value", *fields})
@@ -291,10 +306,16 @@ def _operations(doc: dict, payloads: dict[str, bytes]) -> xr.Dataset:
             raise ValueError("Register readback requires an instrument")
         if "register" in row:
             _text(row["register"], "register")
-        for key in ("metric", "unit", "time"):
+        # A word such as "Operational" has no unit, so only a number needs one.
+        worded = "text" in row
+        if worded == ("value" in row):
+            raise ValueError("An operational record needs either a value or a text")
+        for key in ("metric", "time", "text" if worded else "unit"):
             _text(row.get(key), key)
         row["time"] = _utc(row["time"])
-        if type(row.get("value")) not in (int, float) or not np.isfinite(row["value"]):
+        if not worded and (
+            type(row["value"]) not in (int, float) or not np.isfinite(row["value"])
+        ):
             raise ValueError("Operational values must be finite numbers")
         identity = (
             body,
@@ -306,20 +327,31 @@ def _operations(doc: dict, payloads: dict[str, bytes]) -> xr.Dataset:
         if identity in seen:
             raise ValueError("Duplicate operational record")
         seen.add(identity)
+    words = {
+        field: np.array([r.get(field, "") for r in records], dtype="T")
+        for field in fields
+    }
     return xr.Dataset(
-        data_vars={"value": ("obs", [r["value"] for r in records])},
+        data_vars={
+            "value": ("obs", [float(r.get("value", np.nan)) for r in records]),
+            "text": ("obs", words.pop("text")),
+        },
         coords={
             "time": (
                 "obs",
                 np.array([r["time"] for r in records], dtype="datetime64[us]"),
             ),
-            **{
-                field: ("obs", np.array([r.get(field, "") for r in records], dtype="T"))
-                for field in fields
-            },
+            **{field: ("obs", values) for field, values in words.items()},
         },
         attrs={"source_url": doc["source_url"]},
     ).sortby("time")
+
+
+def primary_observations() -> set[str]:
+    """Feeds a notebook cannot open without. Supplemental ones may be missing."""
+    return {
+        study.sources[0].removeprefix("observations/") for study in STUDIES.values()
+    }
 
 
 def ingest(
@@ -328,13 +360,15 @@ def ingest(
     *,
     registry: dict | None = None,
     algorithms: Path = ALGORITHMS,
+    branch: str = "main",
 ) -> str:
     """Publish only complete batches. Identical inputs reuse the current version."""
-    files = {
-        "orbits": source / "orbits.json",
-        "stations": source / "stations.json",
-        **{f"observations/{s}": source / "samples" / f"{s}.json" for s in OBSERVATIONS},
-    }
+    files = {"orbits": source / "orbits.json", "stations": source / "stations.json"}
+    needed = primary_observations()
+    for key in OBSERVATIONS:
+        file = source / "samples" / f"{key}.json"
+        if key in needed or file.exists():
+            files[f"observations/{key}"] = file
     if (source / "operations.json").is_file():
         files["operations"] = source / "operations.json"
     if (source / "storms.json").exists():
@@ -372,7 +406,7 @@ def ingest(
         else None
     )
     hashes = {key: hashlib.sha256(buf).hexdigest() for key, buf in payloads.items()}
-    session = repo.writable_session("main")
+    session = repo.writable_session(branch)
     group = zarr.open_group(session.store, mode="a", zarr_format=3)
     previous = group.attrs.get("inputs", {})
     optional = {
@@ -429,12 +463,17 @@ class Atlas:
     """Pin one consistent snapshot across notebook cells and joins."""
 
     def __init__(self, repo: ic.Repository | None = None, snapshot: str | None = None):
+        shared = repo is None
         repo = repo or repository()
         snapshot = snapshot or os.environ.get("DATAVIZ_SNAPSHOT")
         if not snapshot:
             snapshot = repo.lookup_branch("main")
             if repo.lookup_snapshot(snapshot).parent_id is None:
-                snapshot = ingest(repo)
+                # The first publication may be under way. It has better data.
+                with writing(_path()) if shared else nullcontext():
+                    snapshot = repo.lookup_branch("main")
+                    if repo.lookup_snapshot(snapshot).parent_id is None:
+                        snapshot = ingest(repo)
         self.snapshot = snapshot
         self.session = repo.readonly_session(snapshot_id=snapshot)
 

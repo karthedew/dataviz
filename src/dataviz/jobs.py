@@ -1,4 +1,4 @@
-"""One scheduler run. Collect into a private directory, publish once, then exit."""
+"""One publication. Collect or cut a week into a private directory, then commit once."""
 
 import json
 import os
@@ -14,9 +14,18 @@ import icechunk as ic
 import numpy as np
 
 from .catalog import OBSERVATIONS, ROOT
+from .lake import KEEP_OVERWRITTEN, KEEP_SNAPSHOTS, Lake
 from .products import ALGORITHMS, load_algorithms, materialize
 from .registry import REGISTRY, load_registry
-from .store import SAMPLES, Atlas, ingest, repository
+from .store import (
+    SAMPLES,
+    Atlas,
+    _path,
+    ingest,
+    primary_observations,
+    repository,
+    writing,
+)
 
 
 def cutoff(value: datetime | None = None) -> datetime:
@@ -83,7 +92,10 @@ def collect(folder: Path, end: datetime, registry: Path = REGISTRY):
 
 def validate_window(folder: Path, requested: datetime | None) -> datetime:
     def read(name):
-        return json.loads((folder / name).read_bytes())
+        file = folder / name
+        if not file.is_file():
+            raise ValueError(f"The batch has no {name}")
+        return json.loads(file.read_bytes())
 
     tracks = read("orbits.json")
     start = datetime.fromisoformat(tracks["start"])
@@ -92,16 +104,19 @@ def validate_window(folder: Path, requested: datetime | None) -> datetime:
         raise ValueError("Orbit window does not match requested cutoff")
     for name in ("volcanoes.json", "volcano_events.json"):
         data = read(name)
-        if (
-            datetime.fromisoformat(data["start"]) != start
-            or datetime.fromisoformat(data["end"]) != end
-        ):
+        since, until = (datetime.fromisoformat(data[k]) for k in ("start", "end"))
+        # The volcano page says so when the notices stop before the week does.
+        stops = name == "volcanoes.json" and since < until < end
+        if since != start or (until != end and not stops):
             raise ValueError(f"Mismatched window in {name}")
         if name == "volcano_events.json":
             for layer in ("fire", "earthquake"):
                 if not isinstance(data.get(layer, {}).get("records"), list):
                     raise TypeError(f"Missing regional observations for {layer}")
+    needed = primary_observations()
     for key in OBSERVATIONS:
+        if key not in needed and not (folder / f"samples/{key}.json").is_file():
+            continue
         rows = read(f"samples/{key}.json")["records"]
         if not rows or any(
             not start <= datetime.fromisoformat(r["time"]) <= end for r in rows
@@ -115,13 +130,8 @@ def validate_window(folder: Path, requested: datetime | None) -> datetime:
 @contextmanager
 def local_writer():
     """Serialize publishers that use the same local filesystem repository."""
-    import fcntl
-
-    path = Path(os.environ.get("DATAVIZ_STORE", ROOT / ".local/atlas")).resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.with_name(path.name + ".lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield repository(path)
+    with writing(_path()):
+        yield repository(_path())
 
 
 def derive(*, algorithms: Path = ALGORITHMS, dry_run: bool = False) -> dict:
@@ -151,19 +161,114 @@ def derive(*, algorithms: Path = ALGORITHMS, dry_run: bool = False) -> dict:
 
 
 def publish(
-    repo, folder: Path, registry: dict, end: datetime, *, algorithms: Path = ALGORITHMS
+    repo,
+    folder: Path,
+    registry: dict,
+    end: datetime,
+    *,
+    algorithms: Path = ALGORITHMS,
+    branch: str = "main",
 ) -> dict:
-    previous = repo.lookup_branch("main")
-    if repo.lookup_snapshot(previous).parent_id is not None:
+    previous = repo.lookup_branch(branch)
+    if branch == "main" and repo.lookup_snapshot(previous).parent_id is not None:
         old = Atlas(repo, snapshot=previous).read("orbits").time.values[-1]
         if np.datetime64(end.replace(tzinfo=None)) < old:
             raise ValueError("Refusing to replace a newer replay with a delayed batch")
-    snapshot = ingest(repo, folder, registry=registry, algorithms=algorithms)
+    snapshot = ingest(
+        repo, folder, registry=registry, algorithms=algorithms, branch=branch
+    )
     return {
         "snapshot": snapshot,
         "changed": snapshot != previous,
         "end": end.isoformat(),
     }
+
+
+def publish_week(
+    end: datetime | None = None,
+    *,
+    registry: Path = REGISTRY,
+    algorithms: Path = ALGORITHMS,
+    dry_run: bool = False,
+) -> dict:
+    """Publish the seven days before `end` from what the lake holds, without network.
+
+    The week that ends with the current hour becomes the one the pages follow. Any
+    earlier week gets a branch of its own, to be opened by its snapshot id.
+    """
+    from .weekly import build
+
+    current = cutoff()
+    end = current if end is None else cutoff(end)
+    if end > current:
+        raise ValueError("The week must end by the current hour")
+    branch = "main" if end == current else f"week-{end:%Y-%m-%dT%HZ}"
+    fleet = load_registry(registry)
+    # A collector that is started again removes folders with this prefix.
+    with TemporaryDirectory(prefix=f"orbital-{os.getpid()}-") as work:
+        folder = Path(work)
+        missing = build(Lake(), end, folder, fleet)
+        if gone := [name for name in _needed() if name in missing]:
+            why = "; ".join(f"{name}: {missing[name]}" for name in gone)
+            raise ValueError(f"The lake cannot fill this week. {why}")
+        validate_window(folder, end)
+        facts = {"branch": branch, "missing": missing}
+        if dry_run:
+            return _rehearse(folder, fleet, end, algorithms) | facts
+        with local_writer() as repo:
+            with _branch(repo, branch):
+                result = publish(
+                    repo, folder, fleet, end, algorithms=algorithms, branch=branch
+                )
+            _thin(repo)
+    return result | facts
+
+
+def _needed() -> list[str]:
+    """The parts of a batch that the pages cannot open without."""
+    samples = [f"samples/{key}" for key in sorted(primary_observations())]
+    return ["orbits", "stations", *samples, "volcanoes", "volcano_events"]
+
+
+@contextmanager
+def _branch(repo, name: str):
+    """Start a week from main, so that what both hold is stored once."""
+    if new := name not in repo.list_branches():
+        repo.create_branch(name, repo.lookup_branch("main"))
+    try:
+        yield
+    except Exception:
+        # Left behind, it would pass for a published week and keep its snapshot.
+        if new:
+            repo.delete_branch(name)
+        raise
+
+
+def _thin(repo) -> None:
+    """Forget old publications, or one an hour would fill the disk.
+
+    Pages that are still open can read on for two days after a newer one has replaced
+    theirs. The newest snapshot of every branch and all tags stay.
+    """
+    now = datetime.now(UTC)
+    limit = now - KEEP_SNAPSHOTS
+    # The newest one from before the limit was in use until some time after it.
+    in_use = (s.written_at for s in repo.ancestry(branch="main"))
+    limit = next((time for time in in_use if time <= limit), limit)
+    repo.expire_snapshots(older_than=limit)
+    repo.garbage_collect(limit)
+    # Icechunk moves a copy of its repo file here on every commit and never reads it.
+    limit = (now - KEEP_OVERWRITTEN).timestamp()
+    for path in (_path() / "overwritten").glob("*"):
+        if path.stat().st_mtime < limit:
+            path.unlink()
+
+
+def _rehearse(folder: Path, fleet, end: datetime, algorithms: Path) -> dict:
+    """Do everything but the commit to the store."""
+    repo = ic.Repository.create(ic.in_memory_storage())
+    ingest(repo, folder, registry=fleet, algorithms=algorithms)
+    return {"dry_run": True, "end": end.isoformat(), "satellites": len(fleet)}
 
 
 def refresh(
@@ -197,8 +302,6 @@ def refresh(
             shutil.copyfile(SAMPLES / "storms.json", source / "storms.json")
         end = validate_window(source, end)
         if dry_run:
-            test_repo = ic.Repository.create(ic.in_memory_storage())
-            ingest(test_repo, source, registry=fleet, algorithms=algorithms)
-            return {"dry_run": True, "end": end.isoformat(), "satellites": len(fleet)}
+            return _rehearse(source, fleet, end, algorithms)
         with local_writer() as repo:
             return publish(repo, source, fleet, end, algorithms=algorithms)

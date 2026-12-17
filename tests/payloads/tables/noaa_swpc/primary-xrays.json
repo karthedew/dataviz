@@ -1,0 +1,6 @@
+[
+{"time_tag": "2026-12-17T05:37:00Z", "satellite": 18, "flux": 7.36619254482207e-09, "observed_flux": 2.5783235102494473e-08, "electron_correction": 1.8417043889940032e-08, "electron_contaminaton": true, "energy": "0.05-0.4nm"},
+{"time_tag": "2026-12-17T05:37:00Z", "satellite": 18, "flux": 2.7255757117927715e-07, "observed_flux": 2.797173408453091e-07, "electron_correction": 7.159763892872206e-09, "electron_contaminaton": false, "energy": "0.1-0.8nm"},
+{"time_tag": "2026-12-17T05:38:00Z", "satellite": 18, "flux": 8.45463521415013e-09, "observed_flux": 2.6534554109503006e-08, "electron_correction": 1.8079918007174456e-08, "electron_contaminaton": true, "energy": "0.05-0.4nm"},
+{"time_tag": "2026-12-17T05:38:00Z", "satellite": 18, "flux": 2.72524346200953e-07, "observed_flux": 2.8002000362903345e-07, "electron_correction": 7.495664533507806e-09, "electron_contaminaton": false, "energy": "0.1-0.8nm"}
+]

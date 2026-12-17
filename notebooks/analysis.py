@@ -11,11 +11,24 @@ def _():
     import numpy as np
     import pandas as pd
 
-    from dataviz import analysis, plots, volcanology
+    from dataviz import analysis, archive, plots, volcanology
     from dataviz.catalog import STUDIES
+    from dataviz.lake import Lake
     from dataviz.store import Atlas
 
-    return Atlas, STUDIES, analysis, ic, mo, np, pd, plots, volcanology
+    return (
+        Atlas,
+        Lake,
+        STUDIES,
+        analysis,
+        archive,
+        ic,
+        mo,
+        np,
+        pd,
+        plots,
+        volcanology,
+    )
 
 
 @app.cell(hide_code=True)
@@ -43,6 +56,10 @@ def _(mo, params):
 
         Choose a primary measurement or event. Add data from other bodies on the
         same UTC timeline, then edit the Python to test your own model.
+
+        This snapshot covers one week and samples some feeds. The
+        [Full archive](#full-archive) below holds the collected rows themselves, for any
+        window they cover.
         """),
             mo.accordion({"Change snapshot": version}),
         ]
@@ -825,6 +842,461 @@ def _(
         ]
     )
     return intervals, records
+
+
+@app.cell(hide_code=True)
+def _(Lake, archive, mo):
+    lake = Lake()
+    archive_sets = archive.catalog(lake)
+    archive_heading = mo.md("""
+    ## Full archive
+
+    The pages show one weekly snapshot. The archive keeps what the pipeline has
+    collected from every constellation and ground network, at the resolution stated
+    for each dataset. Some datasets drop their oldest rows, such as flashes after 14
+    days, so check where the rows begin. Nothing is loaded until you press the button. Reload the page
+    to include rows collected since you opened it.
+    """)
+    mo.stop(
+        not archive_sets,
+        mo.vstack(
+            [
+                archive_heading,
+                mo.callout(
+                    mo.md("""
+    **The archive is empty.** Start the pipeline from the project folder, then reload
+    this page. The first rows arrive within minutes.
+
+    ```sh
+    uv run --locked dataviz pipeline run
+    ```
+    """),
+                    kind="warn",
+                ),
+            ]
+        ),
+    )
+    return archive_heading, archive_sets, lake
+
+
+@app.cell(hide_code=True)
+def _(
+    archive,
+    archive_sets,
+    atlas,
+    flare,
+    location,
+    observations,
+    original,
+    radius,
+    row,
+    source,
+    study,
+    summit,
+):
+    # The event on this page sets the first datasets, window and box of the archive.
+    _subject, _times, _title = study, None, None
+    archive_place = None
+    if study == "storms":
+        _case = next(s for s in source["storms"] if s["id"] == location.value)
+        _title, _times = _case["title"], (_case["start"], _case["end"])
+        _center = [round(degrees, 3) for degrees in _case["center"]]
+        archive_place = (
+            *_center,
+            archive.reach(*_center, observations.lat, observations.lon),
+        )
+    elif summit is not None:
+        _title = f"{summit['name']} during this snapshot"
+        _times = atlas.read("orbits").time.values[[0, -1]]
+        archive_place = (summit["lat"], summit["lon"], int(radius.value))
+    elif row is not None:
+        _reading = original.isel(obs=row)
+        _title, _times = str(_reading.label.item()), [_reading.time.values] * 2
+        if "lat" in _reading.coords and study in archive.NEARBY_KM:
+            archive_place = (
+                float(_reading.lat),
+                float(_reading.lon),
+                archive.NEARBY_KM[study],
+            )
+    elif flare is not None and flare.value:
+        _events = atlas.read("solar/flares")
+        _event = _events.isel(flare=_events.id.values == flare.value).isel(flare=0)
+        _title = f"{_event['class'].item()} flare"
+        _times = [_event.start.values, _event.end.values]
+    elif study == "products":
+        _subject = next(iter(source["product"]["inputs"].values())).split("/")[-1]
+    archive_first = archive.opening(archive_sets, _subject, _times)
+    archive_event = _title
+    return archive_event, archive_first, archive_place
+
+
+@app.cell(hide_code=True)
+def _(archive, archive_event, archive_first, archive_heading, archive_sets, mo):
+    _labels = {
+        f"{_info.attrs['title']} · {_info.attrs['attribution']} ({_id})": _id
+        for _id, _info in archive_sets.items()
+    }
+    archive_choice = mo.ui.multiselect(
+        _labels,
+        value=[_label for _label, _id in _labels.items() if _id in archive_first[0]],
+        label="Datasets",
+        full_width=True,
+    )
+    mo.vstack(
+        [
+            archive_heading,
+            mo.md(f"Window and place preset from **{archive_event}**.")
+            if archive_event
+            else mo.md(""),
+            archive_choice,
+            mo.accordion(
+                {
+                    f"What the {len(archive_sets)} datasets cover": mo.ui.table(
+                        archive.describe(archive_sets),
+                        selection=None,
+                        page_size=10,
+                        wrapped_columns=["Satellites and networks", "Sampling"],
+                        show_column_summaries=False,
+                        show_data_types=False,
+                        show_download=False,
+                    )
+                }
+            ),
+        ]
+    )
+    return (archive_choice,)
+
+
+@app.cell(hide_code=True)
+def _(archive, archive_first, archive_place, archive_sets, mo):
+    # These do not depend on the chosen datasets, so adding one keeps the window.
+    _first, _last = archive.span(archive_sets)
+    archive_start = mo.ui.datetime(
+        _first, _last, value=archive_first[1], label="From UTC"
+    )
+    archive_end = mo.ui.datetime(
+        _first, _last, value=archive_first[2], label="Before UTC"
+    )
+    _lat, _lon, _km = archive_place or (None, None, 100)
+    archive_lat = mo.ui.number(value=_lat, label="Latitude", debounce=True)
+    archive_lon = mo.ui.number(value=_lon, label="Longitude", debounce=True)
+    archive_km = mo.ui.number(
+        1, 5000, value=_km, label="Distance to each side (km)", debounce=True
+    )
+    mo.vstack(
+        [
+            mo.hstack([archive_start, archive_end], justify="start", gap=1, wrap=True),
+            mo.hstack(
+                [archive_lat, archive_lon, archive_km],
+                justify="start",
+                gap=1,
+                wrap=True,
+            ),
+            mo.md(
+                "The place is optional. Clear the latitude and longitude to search everywhere."
+            ),
+        ]
+    )
+    return archive_end, archive_km, archive_lat, archive_lon, archive_start
+
+
+@app.cell(hide_code=True)
+def _(archive, archive_choice, archive_sets, mo):
+    mo.stop(not archive_choice.value, mo.md("Choose at least one dataset."))
+    _groups = archive.constellations()
+    _bodies = sorted(
+        {p for _id in archive_choice.value for p in archive_sets[_id].platforms},
+        key=lambda p: (_groups.get(p, ""), p),
+    )
+    _bodies = {f"{_groups.get(p, 'Other')} · {p}": p for p in _bodies}
+    archive_bodies = mo.ui.multiselect(
+        _bodies,
+        value=list(_bodies),
+        label="Satellites and ground networks",
+        full_width=True,
+    )
+    _fields = {}
+    for _id in archive_choice.value:
+        _info = archive_sets[_id]
+        _fixed = {"platform", *archive.identity(_info)}
+        _offered = {
+            f"{c} · {title}": c
+            for c, title in archive.columns(_info).items()
+            if c not in _fixed
+        }
+        _fields[_id] = mo.ui.multiselect(
+            _offered,
+            value=list(_offered),
+            label=_info.attrs["title"],
+            full_width=True,
+        )
+    archive_columns = mo.ui.dictionary(_fields)
+    mo.vstack(
+        [
+            archive_bodies,
+            mo.accordion(
+                {
+                    "Columns": mo.vstack(
+                        [
+                            mo.md(
+                                "Time, platform and the columns that identify a row are always included."
+                            ),
+                            *archive_columns.elements.values(),
+                        ]
+                    )
+                }
+            ),
+        ]
+    )
+    return archive_bodies, archive_columns
+
+
+@app.cell(hide_code=True)
+def _(
+    archive,
+    archive_bodies,
+    archive_choice,
+    archive_columns,
+    archive_end,
+    archive_km,
+    archive_lat,
+    archive_lon,
+    archive_sets,
+    archive_start,
+    lake,
+    mo,
+    pd,
+):
+    _from, _to = archive_start.value, archive_end.value
+    mo.stop(
+        not _from or not _to or _from >= _to,
+        mo.callout("Choose an end time later than the start.", kind="warn"),
+    )
+    _place = (archive_lat.value, archive_lon.value)
+    if _place == (None, None):
+        _around = None
+    else:
+        mo.stop(
+            None in _place or abs(_place[0]) > 90 or abs(_place[1]) > 180,
+            mo.callout(
+                "A place needs a latitude from -90 to 90 and a longitude from -180 to 180.",
+                kind="warn",
+            ),
+        )
+        mo.stop(
+            archive_km.value is None,
+            mo.callout("A place needs a distance in kilometers.", kind="warn"),
+        )
+        _around = (*_place, archive_km.value)
+
+    archive_queries, _rows, archive_mb = {}, [], 0
+    for _id, _name in archive.names(archive_choice.value).items():
+        _info = archive_sets[_id]
+        _kept = [p for p in _info.platforms if p in archive_bodies.value]
+        _mapped = "lat" in archive.columns(_info)
+        _offered = archive_columns.elements[_id].options
+        _left_out = len(archive_columns.value[_id]) < len(_offered)
+        _query = {
+            "id": _id,
+            "start": _from.isoformat(),
+            "end": _to.isoformat(),
+            "platforms": None if len(_kept) == len(_info.platforms) else _kept,
+            "around": _around if _mapped else None,
+            "columns": archive_columns.value[_id] if _left_out else None,
+        }
+        _count, _mb = archive.estimate(lake, **_query)
+        _notes = [archive.gap(_info, _from, _to)]
+        if not _kept:
+            _notes.append("None of its platforms is selected.")
+        if _around and not _mapped:
+            _notes.append("It has no places on Earth, so the box does not apply.")
+        archive_queries[_name] = _query
+        archive_mb += _mb
+        _rows.append(
+            {
+                "Dataset": _info.attrs["title"],
+                "Rows": _count,
+                "About MB": round(_mb, 2),
+                "Sampling": _info.sampling.get("note", ""),
+                "Note": " ".join(filter(None, _notes)),
+            }
+        )
+    archive_rows = sum(r["Rows"] for r in _rows)
+    archive_fits = 0 < archive_rows and archive_mb <= archive.LIMIT_MB
+    mo.vstack(
+        [
+            mo.md("### What this query returns"),
+            mo.ui.table(
+                pd.DataFrame(_rows),
+                selection=None,
+                wrapped_columns=["Sampling", "Note"],
+                show_column_summaries=False,
+                show_data_types=False,
+                show_download=False,
+            ),
+            mo.callout(
+                f"This is about {archive_mb:,.0f} MB. The notebook loads at most {archive.LIMIT_MB} MB at once and never drops rows to fit. Choose a shorter window, a place, fewer satellites or fewer columns. The code below has no limit when you run it yourself.",
+                kind="danger",
+            )
+            if archive_mb > archive.LIMIT_MB
+            else mo.md(""),
+        ]
+    )
+    return archive_fits, archive_mb, archive_queries, archive_rows
+
+
+@app.cell(hide_code=True)
+def _(archive_fits, archive_mb, archive_rows, mo):
+    _size = f"about {archive_mb:,.1f}" if archive_mb >= 0.1 else "under 0.1"
+    archive_load = mo.ui.run_button(
+        label=f"Load {archive_rows:,} rows · {_size} MB",
+        disabled=not archive_fits,
+    )
+    archive_load
+    return (archive_load,)
+
+
+@app.cell(hide_code=True)
+def _(archive, archive_queries, lake, mo):
+    archive_code = archive.code(archive_queries, lake.pins)
+    mo.accordion(
+        {
+            "Code for this query": mo.vstack(
+                [
+                    mo.md(
+                        "Copy this into a cell of any notebook in the project. Each dataset becomes one xarray variable."
+                    ),
+                    mo.ui.code_editor(archive_code, disabled=True),
+                ]
+            )
+        }
+    )
+    return (archive_code,)
+
+
+@app.cell
+def _(archive, archive_fits, archive_load, archive_queries, lake, mo):
+    mo.stop(not (archive_fits and archive_load.value))
+    # One xarray dataset by plain name, for example loaded["flashes"].
+    loaded = {
+        name: archive.load(lake, **query) for name, query in archive_queries.items()
+    }
+    return (loaded,)
+
+
+@app.cell(hide_code=True)
+def _(loaded, mo):
+    _names = {f"{_ds.attrs['title']} · {_n}": _n for _n, _ds in loaded.items()}
+    archive_shown = mo.ui.dropdown(_names, value=next(iter(_names)), label="Show")
+    mo.vstack(
+        [
+            mo.md(
+                "### Loaded rows\nUse them in your own cells as "
+                + ", ".join(f'`loaded["{_n}"]`' for _n in loaded)
+                + "."
+            ),
+            archive_shown,
+        ]
+    )
+    return (archive_shown,)
+
+
+@app.cell(hide_code=True)
+def _(analysis, archive, archive_end, archive_shown, archive_start, loaded, mo):
+    _ds = loaded[archive_shown.value]
+    _measures = archive.measurements(_ds)
+    archive_column = mo.ui.dropdown(
+        _measures, value=next(iter(_measures)), label="Measurement"
+    )
+    _series = {"All rows": {}, **archive.series(_ds)}
+    archive_series = mo.ui.dropdown(
+        _series,
+        value=list(_series)[1] if archive.mixes(_ds) else "All rows",
+        label="Series",
+        searchable=True,
+    )
+    _intervals, _best = archive.intervals(archive_start.value, archive_end.value)
+    archive_interval = mo.ui.dropdown(_intervals, value=_best, label="Interval")
+    archive_statistic = mo.ui.dropdown(
+        analysis.STATISTICS, value="Median", label="Statistic"
+    )
+    mo.hstack(
+        [archive_column, archive_series, archive_interval, archive_statistic],
+        justify="start",
+        gap=1,
+        wrap=True,
+    )
+    return archive_column, archive_interval, archive_series, archive_statistic
+
+
+@app.cell(hide_code=True)
+def _(
+    analysis,
+    archive,
+    archive_column,
+    archive_end,
+    archive_interval,
+    archive_series,
+    archive_shown,
+    archive_start,
+    archive_statistic,
+    loaded,
+    mo,
+):
+    _ds = loaded[archive_shown.value]
+    archive_timeline, _label = archive.timeline(
+        _ds,
+        archive_start.value,
+        archive_end.value,
+        archive_interval.value,
+        archive_statistic.value,
+        archive_column.value,
+        archive_series.value,
+    )
+    _title = f"{_label} · {archive_series.selected_key}"
+    if archive_column.value:
+        _title = f"{archive_statistic.selected_key} · {_title}"
+    mo.vstack(
+        [
+            mo.Html(analysis.chart_svg(archive_timeline, _title))
+            if _ds.sizes["obs"]
+            else mo.md("This dataset has no rows in the query."),
+            mo.download(
+                data=lambda ds=_ds: ds.to_dataframe().to_csv(index=False).encode(),
+                filename=f"{archive_shown.value}.csv",
+                mimetype="text/csv",
+                label=f"Download all {_ds.sizes['obs']:,} rows as CSV",
+            ),
+            mo.ui.table(
+                _ds.isel(obs=slice(100)).to_dataframe(),
+                selection=None,
+                page_size=8,
+                show_download=False,
+                show_column_summaries=False,
+                show_data_types=False,
+            ),
+            mo.md(
+                f"Preview of the first 100 rows. Times are UTC. Source: [{_ds.attrs['attribution']}]({_ds.attrs['url']})"
+            ),
+        ]
+    )
+    return (archive_timeline,)
+
+
+@app.cell
+def _(archive_interval, loaded, pd):
+    # Edit this cell to combine the datasets. It starts by counting their rows on one
+    # UTC clock. Rows in the same interval did not have to happen in the same place.
+    together = pd.DataFrame(
+        {
+            name: pd.Series(ds.time.values)
+            .dt.floor(archive_interval.value)
+            .value_counts()
+            for name, ds in loaded.items()
+        }
+    ).sort_index()
+    together
+    return (together,)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,261 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1797519688000,
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson",
+  "title": "USGS All Earthquakes, Past Week",
+  "status": 200,
+  "api": "2.8.2",
+  "count": 6
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 0.77,
+    "place": "2 km ESE of The Geysers, CA",
+    "time": 1797514172050,
+    "updated": 1797514270252,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75479656",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/nc75479656.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 9,
+    "net": "nc",
+    "code": "75479656",
+    "ids": ",nc75479656,",
+    "sources": ",nc,",
+    "types": ",nearby-cities,origin,phase-data,",
+    "nst": 8,
+    "dmin": 0.01134,
+    "rms": 0.04,
+    "gap": 89,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 0.8 - 2 km ESE of The Geysers, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.738830566406,
+     38.7719993591309,
+     -0.0199999995529652
+    ]
+   },
+   "id": "nc75479656"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.8,
+    "place": "167 km SSE of King Cove, Alaska",
+    "time": 1797503111042,
+    "updated": 1797505238040,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u6s0",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us7000u6s0.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": 2.422,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 354,
+    "net": "us",
+    "code": "7000u6s0",
+    "ids": ",us7000u6s0,aka2026yxgmzw,",
+    "sources": ",us,ak,",
+    "types": ",origin,phase-data,shakemap,",
+    "nst": 83,
+    "dmin": 1.752,
+    "rms": 1,
+    "gap": 163,
+    "magType": "mb",
+    "type": "earthquake",
+    "title": "M 4.8 - 167 km SSE of King Cove, Alaska"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -161.1537,
+     53.7164,
+     10
+    ]
+   },
+   "id": "us7000u6s0"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.98,
+    "place": "11 km NNW of Wai\u2018\u014dhinu, Hawaii",
+    "time": 1797475791790,
+    "updated": 1797476005670,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/hv75085772",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/hv75085772.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 60,
+    "net": "hv",
+    "code": "75085772",
+    "ids": ",hv75085772,",
+    "sources": ",hv,",
+    "types": ",origin,phase-data,",
+    "nst": 19,
+    "dmin": 0.08123,
+    "rms": 0.25999999,
+    "gap": 92,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 2.0 - 11 km NNW of Wai\u2018\u014dhinu, Hawaii"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -155.647506713867,
+     19.1704998016357,
+     1.36000001430511
+    ]
+   },
+   "id": "hv75085772"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 2.22,
+    "place": "9 km S of Princeton, Canada",
+    "time": 1797461826810,
+    "updated": 1797463561320,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/uw714149862",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/uw714149862.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 76,
+    "net": "uw",
+    "code": "714149862",
+    "ids": ",uw714149862,",
+    "sources": ",uw,",
+    "types": ",origin,phase-data,",
+    "nst": 13,
+    "dmin": 0.5824,
+    "rms": 0.32,
+    "gap": 182,
+    "magType": "ml",
+    "type": "explosion",
+    "title": "M 2.2 Explosion - 9 km S of Princeton, Canada"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -120.529666666667,
+     49.3743333333333,
+     -0.36
+    ]
+   },
+   "id": "uw714149862"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.56,
+    "place": "4 km SE of Home Gardens, CA",
+    "time": 1797452096950,
+    "updated": 1797456675015,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41591024",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41591024.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 37,
+    "net": "ci",
+    "code": "41591024",
+    "ids": ",ci41591024,",
+    "sources": ",ci,",
+    "types": ",nearby-cities,origin,phase-data,scitech-link,",
+    "nst": 60,
+    "dmin": 0.05085,
+    "rms": 0.23,
+    "gap": 31,
+    "magType": "ml",
+    "type": "quarry blast",
+    "title": "M 1.6 Quarry Blast - 4 km SE of Home Gardens, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -117.49217,
+     33.84983,
+     -0.47
+    ]
+   },
+   "id": "ci41591024"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": -0.51,
+    "place": "85 km NW of Karluk, Alaska",
+    "time": 1797436397030,
+    "updated": 1797467102020,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/av94551983",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/av94551983.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 0,
+    "net": "av",
+    "code": "94551983",
+    "ids": ",av94551983,",
+    "sources": ",av,",
+    "types": ",origin,phase-data,",
+    "nst": 6,
+    "dmin": 0.04379,
+    "rms": 0.04,
+    "gap": 126,
+    "magType": "ml",
+    "type": "earthquake",
+    "title": "M -0.5 - 85 km NW of Karluk, Alaska"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -155.358666666667,
+     58.1696666666667,
+     0.44
+    ]
+   },
+   "id": "av94551983"
+  }
+ ],
+ "bbox": [
+  -179.998,
+  -60.3389,
+  -3.17,
+  179.9984,
+  69.648,
+  601.711
+ ]
+}

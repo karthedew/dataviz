@@ -7,5 +7,5 @@ color = "#ff985d"
 center = [4, 22]
 symbol = "diamond"
 overview = "on"
-sources = ["observations/fire"]
-instruments = ["VIIRS"]
+sources = ["observations/fire", "observations/thermal_power", "observations/landsat_scenes"]
+instruments = ["VIIRS", "MODIS", "OLI", "TIRS"]

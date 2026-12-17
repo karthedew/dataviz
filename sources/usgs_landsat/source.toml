@@ -1,0 +1,53 @@
+# The public catalog only. Downloading the images needs a login or costs money, so
+# nothing here asks for them.
+title = "Landsat scene catalog"
+agency = "USGS"
+access = "open"
+license = "U.S. Government work, public domain"
+url = "https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l1"
+hosts = ["landsatlook.usgs.gov"]
+every = "1h"
+timeout = "60s"
+max_mb_per_run = 5
+max_mb_per_day = 40
+adapter = "adapter.py"
+discards = "The images and their addresses, the scene outline and the map projection."
+
+# Asked by the time of cataloguing, so late and reprocessed scenes are found too. The
+# adapter follows the next page while there is one.
+[[request]]
+format = "json"
+urls = ["https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&limit=200&fields=id,geometry,properties,-assets&query=%7B%22platform%22:%7B%22in%22:[%22{platform}%22]%7D,%22created%22:%7B%22gte%22:%22{since}%22,%22lt%22:%22{until}%22%7D%7D"]
+each = { platform = ["LANDSAT_8", "LANDSAT_9"] }
+
+[[dataset]]
+id = "scenes"
+title = "Landsat scenes catalogued"
+frame = "earth"
+key = ["scene"]
+version = "updated"
+primary = "latency_s"
+partition = "month"
+keep = "365d"
+health = "metadata"
+sampling = { design = "complete", note = "Level-1 scenes, day and night. A scene processed again replaces its first version and then shows the later delay." }
+
+[dataset.columns]
+scene = { name = "Scene" }
+time = {}
+lat = { name = "Scene centre" }
+lon = {}
+elevation = { missing = true, datum = "unspecified" }
+platform = { map = { LANDSAT_8 = "Landsat 8", LANDSAT_9 = "Landsat 9" } }
+product = { name = "Product" }
+created = { type = "time", name = "Catalogued" }
+updated = { type = "time", name = "Entry last changed" }
+latency_s = { units = "s", name = "Delay from image to catalog" }
+cloud_cover = { units = "%", name = "Cloud cover" }
+sun_elevation = { units = "degrees", name = "Sun elevation" }
+# Only scenes matched to ground control points have one.
+geometric_rmse = { units = "m", name = "Geometric error" }
+correction = { name = "Geometric correction" }
+tier = { name = "Quality tier" }
+path = { name = "Path" }
+row = { name = "Row" }

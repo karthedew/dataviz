@@ -1,0 +1,56 @@
+# phenomena/cold_spells/phenomenon.toml
+title = "Cold spells"
+icon = "snowflake"
+accent = "#8fc7ff"
+order = 70
+summary = "Runs of airport reports below freezing."
+window = "7d"
+caveats = ["140 fixed airports, not a global sample.", "A spell still open at the window end has no duration."]
+[reads]
+spells = "derived/freeze_onset"
+reports = ["iem_metar/reports", "iem_metar/reports_3h"]
+[[metric]]
+label = "Spells"
+stat = "count"
+[[metric]]
+label = "Airports"
+stat = "distinct"
+field = "station"
+[[metric]]
+label = "Coldest"
+stat = "min"
+field = "lowest"
+unit = "degC"
+[[metric]]
+label = "Reports below 0"
+data = "reports"
+stat = "share"
+where = [["temperature", "<", 0]]
+unit = "%"
+[[filter]]
+id = "depth"
+label = "Lowest temperature"
+field = "lowest"
+op = "<="
+options = [0, -10, -20]
+default = 0
+words = "reaching {v} degC"
+[list]
+sort = "lowest"
+value = "lowest"
+text = "station"
+[map]
+color = "lowest"
+[record]
+fields = ["station", "time", "end", "hours", "lowest", "lat", "lon", "elevation"]
+[[panel]]
+id = "lanes"
+kind = "events"
+title = "When each spell ran"
+lane = "station"
+[[panel]]
+id = "lowest"
+kind = "hist"
+title = "Lowest temperature in each spell"
+x = "lowest"
+bin = 2

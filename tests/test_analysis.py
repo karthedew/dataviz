@@ -20,6 +20,12 @@ def app():
     return runpy.run_path(str(ROOT / "notebooks/analysis.py"))["app"]
 
 
+@pytest.fixture(autouse=True)
+def no_archive(tmp_path, monkeypatch):
+    """The weekly snapshot has to work in a checkout that collected nothing."""
+    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+
+
 @pytest.fixture
 def atlas(monkeypatch):
     monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)

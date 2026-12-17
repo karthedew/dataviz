@@ -44,9 +44,8 @@ def _(STUDIES, mo):
 
 
 @app.cell
-def _(atlas, mo, satellites):
-    _catalog = atlas.read("orbits").attrs["catalog"]
-    _groups = list(dict.fromkeys(s["group"] for s in _catalog))
+def _(atlas, mo, plots, satellites):
+    _groups = list(plots.constellations_in(atlas.read("orbits")))
     constellations = mo.ui.multiselect(
         options=_groups, value=_groups, label="Constellations"
     )

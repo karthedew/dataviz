@@ -1,0 +1,56 @@
+title = "NASA FIRMS active fire"
+agency = "NASA LANCE"
+access = "open"
+license = "NASA open data policy"
+url = "https://firms.modaps.eosdis.nasa.gov/active_fire/"
+hosts = ["firms.modaps.eosdis.nasa.gov"]
+every = "3h"
+timeout = "60s"
+max_mb_per_run = 30
+max_mb_per_day = 250
+discards = "Pixel shape. Only the centre point is kept."
+
+[[request]]
+format = "csv"
+dataset = "detections"
+urls = ["https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv"]
+
+[[dataset]]
+id = "detections"
+title = "Thermal detections"
+shape = "rows"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "frp"
+partition = "day"
+keep = "90d"
+cadence = "12h"
+sampling = { design = "detections_only", note = "Cloud and swath gaps are not recorded." }
+where = [["confidence", "!=", "l"]]
+
+[dataset.columns]
+time = { from = ["acq_date", "acq_time"], format = "%Y-%m-%d%H%M" }
+lat = { from = "latitude" }
+lon = { from = "longitude" }
+elevation = { missing = true, datum = "unspecified" }
+platform = { from = "satellite", map = { N20 = "NOAA-20", N21 = "NOAA-21", N = "Suomi NPP", A = "Aqua" } }
+instrument = { const = "VIIRS", by_platform = { Aqua = "MODIS" } }
+frp = { from = "frp", units = "MW", name = "Fire radiative power" }
+
+[[dataset]]
+id = "detections_thinned"
+title = "Strongest detection per cell"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "frp"
+keep = "forever"
+origin = "import"
+sampling = { design = "block_max" }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true }
+platform = {}
+frp = { units = "MW" }

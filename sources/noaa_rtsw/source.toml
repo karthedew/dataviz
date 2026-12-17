@@ -1,0 +1,88 @@
+# One file holds every craft. `active` marks the one SWPC uses for its forecasts.
+title = "NOAA real-time solar wind"
+agency = "NOAA SWPC"
+access = "open"
+license = "U.S. Government work, public domain"
+url = "https://www.swpc.noaa.gov/products/real-time-solar-wind"
+hosts = ["services.swpc.noaa.gov"]
+every = "10m"
+timeout = "60s"
+max_mb_per_run = 8
+max_mb_per_day = 60
+discards = "Alpha particle velocity vectors, field angles, and the range, scale and sensitivity settings, which were empty."
+
+[[request]]
+format = "json"
+dataset = "wind"
+urls = ["https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"]
+
+[[request]]
+format = "json"
+dataset = "mag"
+urls = ["https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json"]
+
+# Flags have units so that one left empty is missing and does not cost the row.
+[[dataset]]
+id = "wind"
+title = "Solar wind speed, density and temperature"
+frame = "space"
+key = ["platform", "time"]
+primary = "speed"
+keep = "365d"
+cadence = "1m"
+health = "operator"
+sampling = { design = "complete", note = "Measured near the L1 point, 1.5 million km sunward of Earth. Nonzero flags mark doubtful values." }
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "source", map = { SOLAR1 = "SOLAR-1", ACE = "ACE", IMAP = "IMAP" } }
+active = { type = "bool", name = "Used by SWPC" }
+speed = { from = "proton_speed", units = "km s-1", name = "Proton speed" }
+density = { from = "proton_density", units = "cm-3", name = "Proton density" }
+temperature = { from = "proton_temperature", units = "K", name = "Proton temperature" }
+vx_gse = { from = "proton_vx_gse", units = "km s-1" }
+vy_gse = { from = "proton_vy_gse", units = "km s-1" }
+vz_gse = { from = "proton_vz_gse", units = "km s-1" }
+vx_gsm = { from = "proton_vx_gsm", units = "km s-1" }
+vy_gsm = { from = "proton_vy_gsm", units = "km s-1" }
+vz_gsm = { from = "proton_vz_gsm", units = "km s-1" }
+samples = { from = "proton_sample_size", units = "1", name = "Samples in the minute" }
+alpha_speed = { units = "km s-1" }
+alpha_density = { units = "cm-3" }
+alpha_temperature = { units = "K" }
+convergence_flag = { from = "max_convergence_flag", units = "1" }
+data_flag = { from = "max_data_flag", units = "1" }
+error_count_flag = { from = "max_error_count_flag", units = "1" }
+processing_flag = { from = "max_processing_flag", units = "1" }
+range_flag = { from = "max_range_flag", units = "1" }
+sample_count_flag = { from = "max_sample_count_flag", units = "1" }
+telemetry_flag = { from = "max_telemetry_flag", units = "1" }
+overall_quality = { units = "1" }
+
+[[dataset]]
+id = "mag"
+title = "Interplanetary magnetic field"
+frame = "space"
+key = ["platform", "time"]
+primary = "bz_gsm"
+keep = "365d"
+cadence = "1m"
+health = "operator"
+sampling = { design = "complete", note = "Measured near the L1 point, 1.5 million km sunward of Earth. Nonzero flags mark doubtful values." }
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "source", map = { SOLAR1 = "SOLAR-1", ACE = "ACE", IMAP = "IMAP" } }
+active = { type = "bool", name = "Used by SWPC" }
+bt = { units = "nT", name = "Total field" }
+bx_gse = { units = "nT" }
+by_gse = { units = "nT" }
+bz_gse = { units = "nT" }
+bx_gsm = { units = "nT" }
+by_gsm = { units = "nT" }
+bz_gsm = { units = "nT", name = "Bz, GSM" }
+samples = { from = "sample_size", units = "1", name = "Samples in the minute" }
+manual_mode = { type = "bool" }
+data_flag = { from = "max_data_flag", units = "1" }
+telemetry_flag = { from = "max_telemetry_flag", units = "1" }
+overall_quality = { units = "1" }

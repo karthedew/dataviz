@@ -1,0 +1,111 @@
+title = "GOES Geostationary Lightning Mapper"
+agency = "NOAA"
+access = "open"
+license = "NOAA open data, free to use"
+url = "https://registry.opendata.aws/noaa-goes/"
+hosts = ["noaa-goes19.s3.amazonaws.com", "noaa-goes18.s3.amazonaws.com"]
+every = "10m"
+timeout = "60s"
+# One hour of both satellites is about 25 MB. The rest is room to catch up.
+max_mb_per_run = 60
+max_mb_per_day = 750
+discards = "Events and groups, the pixels and pulses that make up each flash."
+adapter = "adapter.py"
+
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "GLM", product = "GLM-L2-LCFA" }
+minutes = ["45", "05"]
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "GLM", product = "GLM-L2-LCFA" }
+minutes = ["45", "05"]
+
+[[dataset]]
+id = "flashes"
+title = "Lightning flashes"
+frame = "earth"
+key = ["platform", "time", "flash"]
+primary = "energy"
+keep = "14d"
+cadence = "1h"
+sampling = { design = "windows", ledger = "granules", note = "Every flash in 20 minutes of each hour, from :45 to :05." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true }
+platform = {}
+instrument = {}
+flash = { type = "int64", units = "1", name = "Flash number" }
+energy = { units = "fJ", scale = 1e15, name = "Radiant energy" }
+area = { units = "km2", scale = 1e-6, name = "Area lit" }
+duration = { units = "s", name = "Duration" }
+quality = { type = "int64", units = "1", name = "Quality flag, 0 is good" }
+
+[[dataset]]
+id = "granules"
+title = "Lightning files read"
+frame = "space"
+key = ["platform", "product", "object"]
+version = "created"
+primary = "latency_s"
+keep = "14d"
+cadence = "1h"
+health = "self-measured"
+sampling = { design = "complete", note = "One row for each 20 s file that was read." }
+
+[dataset.columns]
+flashes = { type = "int64", units = "1", name = "Flashes in the file" }
+
+# The two samples below came with Orbital and are no longer collected.
+[[dataset]]
+id = "weekly_sample"
+title = "Lightning flashes, sampled every three hours"
+frame = "earth"
+key = ["platform", "time", "flash"]
+primary = "energy"
+partition = "month"
+keep = "forever"
+origin = "import"
+sampling = { design = "capped", note = "At most 110 good flashes from one 20 s file every three hours." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true }
+platform = {}
+instrument = { const = "GLM" }
+flash = { type = "int64", units = "1", name = "Flash number" }
+energy = { units = "fJ", name = "Radiant energy" }
+
+[[dataset]]
+id = "storm_cases"
+title = "Lightning in four storms"
+frame = "earth"
+key = ["platform", "time", "flash"]
+primary = "energy"
+partition = "month"
+keep = "forever"
+origin = "import"
+sampling = { design = "partial", note = "Every good flash in four fixed areas on 15 December 2026, 07:00Z to 08:00Z. Nothing outside them." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true }
+platform = {}
+instrument = { const = "GLM" }
+storm = { type = "string", name = "Storm" }
+flash = { type = "int64", units = "1", name = "Flash number" }
+energy = { units = "fJ", name = "Radiant energy" }

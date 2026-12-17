@@ -1,0 +1,38 @@
+# Ground networks give earthquakes, airport weather and notices a place in the tree.
+name = "Ground networks"
+order = 100
+agency = "USGS"
+color = "#a0aaba"
+
+[platforms.airports]
+name = "METAR airports"
+location = "ground"
+agency = "National weather services"
+summary = "Weather reports issued by airports, usually once an hour."
+url = "https://mesonet.agron.iastate.edu/request/download.phtml"
+
+[platforms.usgs-seismic]
+name = "USGS seismic network"
+location = "ground"
+summary = "The USGS catalog combines earthquake locations from national, regional and global seismic networks."
+url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php"
+
+[platforms.usgs-volcanoes]
+name = "USGS volcano observatories"
+location = "ground"
+summary = "Five observatories watch volcanoes in the United States and publish alert levels and notices."
+url = "https://volcanoes.usgs.gov/hans-public/"
+
+[platforms.iu-seismographs]
+name = "IU seismographs"
+location = "ground"
+agency = "USGS / EarthScope"
+summary = "Stations of the Global Seismographic Network operated under network code IU."
+url = "https://service.earthscope.org/fdsnws/station/1/"
+
+[platforms.noaa-swpc]
+name = "NOAA SWPC"
+location = "ground"
+agency = "NOAA"
+summary = "Forecasters at the Space Weather Prediction Center number the sunspot regions and issue the daily outlook."
+url = "https://www.swpc.noaa.gov/"

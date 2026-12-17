@@ -1,0 +1,51 @@
+# The weekly file, because the USGS revises events for days. It also takes events out:
+# when another network's id becomes the preferred one, when the magnitude falls below
+# 2.5, and when the event was no earthquake. `unlisted` does the same here.
+title = "USGS earthquakes"
+agency = "USGS"
+access = "open"
+license = "U.S. Government work, public domain"
+url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php"
+hosts = ["earthquake.usgs.gov"]
+every = "5m"
+timeout = "30s"
+max_mb_per_run = 3
+max_mb_per_day = 20
+discards = "Magnitudes below 2.5, quarry blasts and other events that are not earthquakes."
+
+[[request]]
+format = "geojson"
+dataset = "events"
+urls = ["https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson"]
+
+[[dataset]]
+id = "events"
+title = "Earthquakes, magnitude 2.5 and above"
+frame = "earth"
+key = ["id"]
+version = "updated"
+primary = "magnitude"
+partition = "month"
+keep = "forever"
+sampling = { design = "complete", note = "Outside the United States events below about M4.5 are often missing. Networks use different magnitude scales, and an event the USGS withdraws after more than a week stays here." }
+unlisted = "remove"
+where = [["properties.type", "==", "earthquake"], ["properties.mag", ">=", 2.5]]
+
+[dataset.columns]
+id = { name = "Event" }
+time = { from = "properties.time", format = "ms" }
+updated = { from = "properties.updated", format = "ms", name = "Last revised" }
+lat = { from = "geometry.coordinates.1" }
+lon = { from = "geometry.coordinates.0" }
+elevation = { from = "geometry.coordinates.2", scale = -1000, datum = "unspecified" }
+depth = { from = "geometry.coordinates.2", units = "km", name = "Focal depth" }
+platform = { const = "USGS seismic network" }
+magnitude = { from = "properties.mag", units = "1", name = "Magnitude" }
+magnitude_type = { from = "properties.magType", name = "Magnitude scale" }
+label = { from = "properties.place", name = "Place" }
+network = { from = "properties.net", name = "Reporting network" }
+status = { from = "properties.status", name = "Review status" }
+stations = { from = "properties.nst", units = "1", name = "Stations used" }
+gap = { from = "properties.gap", units = "degrees", name = "Azimuthal gap" }
+rms = { from = "properties.rms", units = "s", name = "Travel-time residual" }
+url = { from = "properties.url", name = "Event page" }

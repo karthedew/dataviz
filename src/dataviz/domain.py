@@ -23,6 +23,9 @@ def _latest(atlas: Atlas) -> dict:
         body = row.pop("body")
         code = row.pop("instrument")
         row["time"] = row["time"].isoformat() + "Z"
+        # Snapshots from before worded readings have no such column.
+        if text := row.pop("text", ""):
+            row |= {"value": None, "text": text}
         latest.setdefault((body, code), {})[(row["metric"], row["register"])] = row
     return {key: list(samples.values()) for key, samples in latest.items()}
 

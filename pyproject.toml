@@ -32,6 +32,10 @@ dev = [
     "ruff>=0.17.7",
 ]
 
+[tool.marimo.runtime]
+# Opened notebooks show their panels without a click.
+auto_instantiate = true
+
 [tool.ruff.lint.per-file-ignores]
 # The last expression in each marimo cell is its displayed output.
 "notebooks/*.py" = ["B018"]

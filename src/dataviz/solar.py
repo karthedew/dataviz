@@ -78,8 +78,9 @@ def _position(row):
 def payloads(doc: dict) -> dict[str, bytes]:
     """Validate cross-references before staging any solar group."""
     start, end = _utc(doc["start"]), _utc(doc["end"])
-    if end - start != timedelta(days=7):
-        raise ValueError("Expected a seven-day flare catalog")
+    # A catalog that was last read before the week ended stops there.
+    if not start < end <= start + timedelta(days=7):
+        raise ValueError("Expected a flare catalog of seven days or less")
     if not doc["sources"] or any(
         not s["name"] or not s["url"].startswith("https://") for s in doc["sources"]
     ):

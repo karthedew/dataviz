@@ -1,0 +1,84 @@
+# A fixed list of 140 airports, so a change over time is never a change of sites. One
+# request covers them all. The service publishes no rate limit.
+title = "Airport weather reports"
+agency = "Iowa State University IEM"
+access = "open"
+license = "Public domain reports, archived by the Iowa Environmental Mesonet"
+url = "https://mesonet.agron.iastate.edu/request/download.phtml"
+hosts = ["mesonet.agron.iastate.edu"]
+every = "1h"
+timeout = "90s"
+max_mb_per_run = 5
+max_mb_per_day = 25
+discards = "Special reports, and routine reports without a temperature."
+
+[[request]]
+format = "csv"
+dataset = "reports"
+urls = ["https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=PANC&station=PABR&station=CYVR&station=CYYC&station=CYWG&station=CYYZ&station=CYHZ&station=CYFB&station=CYZF&station=BGSF&station=KSEA&station=KSFO&station=KLAX&station=KPHX&station=KDEN&station=KDFW&station=KMCI&station=KORD&station=KMSP&station=KIAH&station=KMIA&station=KATL&station=KJFK&station=KBOS&station=KMEM&station=MMMX&station=MMUN&station=MUHA&station=TJSJ&station=MROC&station=SKBO&station=SEQM&station=SPJC&station=SVMI&station=SBEG&station=SBBR&station=SBGR&station=SBRF&station=SBBE&station=SLLP&station=SAEZ&station=SCEL&station=SAWH&station=SCCI&station=SYCJ&station=SUMU&station=SGAS&station=LPPT&station=LPAZ&station=BIKF&station=EGLL&station=EIDW&station=LEMD&station=LFPG&station=EHAM&station=EDDF&station=LIRF&station=LGAV&station=ESSA&station=EFHK&station=ENTC&station=EPWA&station=LROP&station=LTFM&station=UUEE&station=ULLI&station=UWWW&station=USSS&station=UIII&station=UHWW&station=LLBG&station=OERK&station=OTHH&station=OMDB&station=OIIE&station=OOMS&station=HECA&station=DTTA&station=DAAG&station=GMMN&station=GOBD&station=DGAA&station=DNMM&station=DIAP&station=DXXX&station=FYWH&station=FAOR&station=FACT&station=FQMA&station=FIMP&station=HAAB&station=HKJK&station=HTDA&station=HUEN&station=OPLA&station=OPKC&station=VIDP&station=VABB&station=VOMM&station=VECC&station=VNKT&station=VGHS&station=VCBI&station=VTBS&station=VVNB&station=VHHH&station=ZBAA&station=ZSPD&station=RKSI&station=RJTT&station=WSSS&station=WMKK&station=WIII&station=RPLL&station=PGUM&station=AYPY&station=YPDN&station=YBBN&station=YSSY&station=YPPH&station=YMML&station=YPAD&station=NZAA&station=NZCH&station=NFFN&station=PHNL&station=PHTO&station=NSTU&station=NTAA&station=PKMJ&station=UEEE&station=UNNT&station=UAAA&station=ZMCK&station=ZUUU&station=VRMM&station=GCLP&station=GVAC&station=SCIP&station=SAWB&data=tmpc&data=dwpc&data=sknt&data=drct&data=mslp&sts={since:%Y-%m-%dT%H:%MZ}&ets={until:%Y-%m-%dT%H:%MZ}&tz=Etc/UTC&format=onlycomma&latlon=yes&elev=yes&missing=empty&trace=empty&report_type=3"]
+
+[[dataset]]
+id = "reports"
+title = "Routine airport reports"
+frame = "earth"
+key = ["station", "time"]
+primary = "temperature"
+keep = "365d"
+cadence = "1h"
+sampling = { design = "complete", note = "140 fixed airports, not a global sample. Some report every half hour, some every three hours." }
+# Outside this range a temperature is a typing error in the report.
+where = [["tmpc", ">=", -90], ["tmpc", "<=", 60]]
+
+[dataset.columns]
+time = { from = "valid", format = "%Y-%m-%d %H:%M" }
+lat = {}
+lon = {}
+elevation = { datum = "unspecified" }
+platform = { const = "METAR airports" }
+temperature = { from = "tmpc", units = "degC", name = "Air temperature" }
+dewpoint = { from = "dwpc", units = "degC", name = "Dew point" }
+wind_speed = { from = "sknt", scale = 0.514444, units = "m s-1", name = "Wind speed" }
+wind_direction = { from = "drct", units = "degrees", name = "Wind direction" }
+pressure = { from = "mslp", units = "hPa", name = "Sea level pressure" }
+
+# The service leaves out the first letter of airports in the contiguous United States.
+[dataset.columns.station]
+name = "Airport"
+
+[dataset.columns.station.map]
+SEA = "KSEA"
+SFO = "KSFO"
+LAX = "KLAX"
+PHX = "KPHX"
+DEN = "KDEN"
+DFW = "KDFW"
+MCI = "KMCI"
+ORD = "KORD"
+MSP = "KMSP"
+IAH = "KIAH"
+MIA = "KMIA"
+ATL = "KATL"
+JFK = "KJFK"
+BOS = "KBOS"
+MEM = "KMEM"
+
+[[dataset]]
+id = "reports_3h"
+title = "Last airport report in each 3 hours"
+frame = "earth"
+key = ["station", "time"]
+primary = "temperature"
+partition = "month"
+keep = "forever"
+cadence = "3h"
+origin = "import"
+sampling = { design = "partial", note = "The last routine report of each airport in every 3 hours." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true, datum = "unspecified" }
+platform = { const = "METAR airports" }
+station = { name = "Airport" }
+temperature = { units = "degC", name = "Air temperature" }

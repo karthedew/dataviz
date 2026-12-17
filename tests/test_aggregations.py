@@ -65,6 +65,28 @@ def test_shared_notices_count_once_but_keep_input_size_and_gaps():
     assert not empty["count"].any()
 
 
+def test_one_platform_is_never_mixed_with_another():
+    data = sample([0, 1, 2, 4], [5, 90, 7, 80])
+    data = data.assign_coords(platform=("obs", ["GOES-19", "GOES-18"] * 2))
+    result = run(data, platform="GOES-19", statistic="max")
+    np.testing.assert_array_equal(result.value, [7, np.nan])
+    np.testing.assert_array_equal(result["count"], [2, 0])
+    assert result.attrs["variable"] == "Max · Temperature · GOES-19"
+    silent = run(data, platform="GOES-17")
+    assert silent.value.isnull().all() and not silent["count"].any()
+    with pytest.raises(ValueError, match="name their platform"):
+        run(sample([0], [5]), platform="GOES-19")
+
+
+def test_an_interval_with_too_few_readings_is_a_gap():
+    data = sample([0, 1, 4], [5, 7, 90])
+    result = run(data, fewest=2, statistic="max")
+    np.testing.assert_array_equal(result.value, [7, np.nan])
+    np.testing.assert_array_equal(result["count"], [2, 0])
+    with pytest.raises(ValueError, match="fewest"):
+        run(data, fewest=0)
+
+
 @pytest.mark.parametrize(
     "params",
     [

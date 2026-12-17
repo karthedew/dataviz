@@ -1,5 +1,7 @@
 name = "Copernicus"
 order = 50
+# Orbital collects from U.S. spacecraft only. Set to true to bring this group back.
+enabled = false
 agency = "ESA / EUMETSAT"
 color = "#ff829e"
 feed = "GROUP=weather"

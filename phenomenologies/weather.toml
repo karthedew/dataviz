@@ -7,5 +7,5 @@ color = "#59c8ff"
 center = [32, -95]
 mode = "stations"
 overview = "on"
-sources = ["observations/weather"]
+sources = ["observations/weather", "observations/wind_speed", "observations/dewpoint", "observations/pressure"]
 instruments = ["TEMP"]

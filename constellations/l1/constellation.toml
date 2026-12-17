@@ -1,0 +1,24 @@
+# Craft near the Sun-Earth L1 point, 1.5 million km sunward. They have no Earth
+# orbit, so they are listed in the tree and never drawn on the globe.
+name = "L1 craft"
+order = 90
+agency = "NASA"
+color = "#ffe08a"
+
+[platforms.solar-1]
+name = "SOLAR-1"
+aliases = ["SOLAR1"]
+location = "l1"
+agency = "NOAA"
+
+[platforms.ace]
+name = "ACE"
+location = "l1"
+summary = "The Advanced Composition Explorer has measured the solar wind ahead of Earth since 1997."
+url = "https://science.nasa.gov/mission/ace/"
+
+[platforms.imap]
+name = "IMAP"
+location = "l1"
+summary = "The Interstellar Mapping and Acceleration Probe studies the boundary of the heliosphere and reports the solar wind ahead of Earth."
+url = "https://science.nasa.gov/mission/imap/"

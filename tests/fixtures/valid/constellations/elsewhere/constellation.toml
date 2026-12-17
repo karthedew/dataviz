@@ -1,0 +1,6 @@
+name = "Switched off"
+enabled = false
+agency = "JMA"
+
+[satellites.41836]
+name = "Himawari-9"

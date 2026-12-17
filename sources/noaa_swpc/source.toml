@@ -1,0 +1,245 @@
+# Two GOES craft report at a time. SWPC picks which one is "primary" separately for
+# every instrument and changes its mind, so both files are read and the satellite
+# always comes from the row.
+title = "NOAA SWPC space weather"
+agency = "NOAA SWPC"
+access = "open"
+license = "U.S. Government work, public domain"
+url = "https://www.swpc.noaa.gov/products/goes-x-ray-flux"
+hosts = ["services.swpc.noaa.gov"]
+every = "15m"
+timeout = "60s"
+max_mb_per_run = 3
+max_mb_per_day = 50
+adapter = "adapter.py"
+# The feeds of regions and events reach back a month and then forget. The adapter keeps
+# what it once knew about a flare.
+context = ["noaa_swpc/regions", "noaa_swpc/flares"]
+discards = "The 0.05-0.4 nm X-ray band, optical and radio events, and regions beyond the limb."
+
+# The 1-day files let collection stop overnight without leaving a gap. These feeds
+# cannot be asked for a past period.
+[[request]]
+format = "json"
+dataset = "xrs"
+urls = [
+    "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
+    "https://services.swpc.noaa.gov/json/goes/secondary/xrays-1-day.json",
+]
+
+[[request]]
+format = "json"
+dataset = "protons"
+urls = [
+    "https://services.swpc.noaa.gov/json/goes/primary/integral-protons-1-day.json",
+    "https://services.swpc.noaa.gov/json/goes/secondary/integral-protons-1-day.json",
+]
+
+[[request]]
+format = "json"
+dataset = "electrons"
+urls = [
+    "https://services.swpc.noaa.gov/json/goes/primary/integral-electrons-1-day.json",
+    "https://services.swpc.noaa.gov/json/goes/secondary/integral-electrons-1-day.json",
+]
+
+[[request]]
+format = "json"
+dataset = "magnetometer"
+urls = [
+    "https://services.swpc.noaa.gov/json/goes/primary/magnetometers-1-day.json",
+    "https://services.swpc.noaa.gov/json/goes/secondary/magnetometers-1-day.json",
+]
+
+# The adapter places flares with the region reports, so the regions must come first.
+[[request]]
+format = "json"
+urls = ["https://services.swpc.noaa.gov/json/solar_regions.json"]
+set = { feed = "regions", platform = "NOAA SWPC" }
+
+[[request]]
+format = "json"
+urls = ["https://services.swpc.noaa.gov/json/edited_events.json"]
+set = { feed = "flares" }
+# Not part of the address. It says whose flares these are.
+each = { platform = ["G18", "G19"] }
+
+[[request]]
+format = "text"
+urls = ["https://services.swpc.noaa.gov/text/3-day-solar-geomag-predictions.txt"]
+set = { feed = "predictions", platform = "NOAA SWPC" }
+
+[[request]]
+format = "text"
+urls = ["https://services.swpc.noaa.gov/text/3-day-forecast.txt"]
+set = { feed = "outlook", platform = "NOAA SWPC" }
+
+[[dataset]]
+id = "xrs"
+title = "Solar X-ray flux, one minute"
+frame = "space"
+key = ["platform", "time", "band"]
+primary = "flux"
+keep = "365d"
+cadence = "1m"
+sampling = { design = "complete", note = "Whole-disk flux. 1e-9 W m-2 is the lowest value the feed reports." }
+where = [["energy", "==", "0.1-0.8nm"]]
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "satellite", map = { 18 = "GOES-18", 19 = "GOES-19" } }
+instrument = { const = "EXIS" }
+band = { from = "energy", name = "Wavelength band" }
+flux = { units = "W m-2", name = "X-ray flux" }
+observed_flux = { units = "W m-2", name = "X-ray flux before the electron correction" }
+electron_correction = { units = "W m-2" }
+# The feed spells it "electron_contaminaton".
+electron_contaminated = { from = "electron_contaminaton", type = "bool", name = "Electron contamination flag" }
+
+[[dataset]]
+id = "protons"
+title = "Integral proton flux, five minutes"
+frame = "space"
+key = ["platform", "time", "energy"]
+primary = "flux"
+keep = "365d"
+cadence = "5m"
+sampling = { design = "complete", note = "One row for each energy threshold. Thresholds overlap, so never add them." }
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "satellite", map = { 18 = "GOES-18", 19 = "GOES-19" } }
+instrument = { const = "SEISS" }
+energy = { name = "Energy threshold" }
+flux = { units = "cm-2 s-1 sr-1", name = "Proton flux" }
+
+[[dataset]]
+id = "electrons"
+title = "Integral electron flux, five minutes"
+frame = "space"
+key = ["platform", "time", "energy"]
+primary = "flux"
+keep = "365d"
+cadence = "5m"
+sampling = { design = "complete" }
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "satellite", map = { 18 = "GOES-18", 19 = "GOES-19" } }
+instrument = { const = "SEISS" }
+energy = { name = "Energy threshold" }
+flux = { units = "cm-2 s-1 sr-1", name = "Electron flux" }
+
+[[dataset]]
+id = "magnetometer"
+title = "Magnetic field and thruster firing, one minute"
+frame = "space"
+key = ["platform", "time"]
+primary = "total"
+keep = "365d"
+cadence = "1m"
+health = "on-board"
+sampling = { design = "complete", note = "Thruster firings disturb the field. Leave out rows with arcjet_flag set." }
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = { from = "satellite", map = { 18 = "GOES-18", 19 = "GOES-19" } }
+instrument = { const = "MAG" }
+he = { from = "He", units = "nT", name = "Earthward field" }
+hp = { from = "Hp", units = "nT", name = "Northward field" }
+hn = { from = "Hn", units = "nT", name = "Eastward field" }
+total = { units = "nT", name = "Total field" }
+arcjet_flag = { type = "bool", name = "Thruster firing" }
+
+[[dataset]]
+id = "flares"
+title = "X-ray flare reports"
+frame = "sun"
+key = ["platform", "peak"]
+primary = "peak_flux"
+partition = "month"
+keep = "forever"
+sampling = { design = "complete", note = "Preliminary. Both GOES report most flares, so count rows with preferred set. A report that SWPC withdrew or gave another peak time stays without it. Weak flares are missed when the background is high." }
+
+[dataset.columns]
+time = { name = "Start" }
+end = {}
+peak = { type = "time", name = "Peak" }
+platform = { map = { G18 = "GOES-18", G19 = "GOES-19" } }
+instrument = { const = "EXIS" }
+hg_lat = {}
+hg_lon = {}
+event = { name = "SWPC event number" }
+flare_class = { name = "Class" }
+peak_flux = { units = "W m-2", name = "Peak X-ray flux" }
+fluence = { units = "J m-2", name = "X-ray fluence" }
+region = { name = "NOAA region" }
+# event: the X-ray report. optical: an optical report of the same event. region: the
+# centre of the assigned region within a day, which is only a stand-in.
+position_source = {}
+preferred = { type = "bool", name = "The report to count" }
+
+[[dataset]]
+id = "regions"
+title = "Numbered sunspot regions, daily"
+frame = "sun"
+key = ["region", "time"]
+primary = "area"
+partition = "month"
+keep = "forever"
+cadence = "1d"
+sampling = { design = "complete", note = "Positions hold at 24:00 UTC of the observed day, which is the time stored." }
+
+[dataset.columns]
+time = {}
+platform = {}
+hg_lat = {}
+hg_lon = {}
+region = { name = "NOAA region" }
+area = { units = "1e-6 hemisphere", name = "Area" }
+spots = { units = "1", name = "Spots" }
+magnetic = { name = "Magnetic class" }
+spot_class = { name = "McIntosh class" }
+c_flares = { units = "1", name = "C flares that day" }
+m_flares = { units = "1", name = "M flares that day" }
+x_flares = { units = "1", name = "X flares that day" }
+
+[[dataset]]
+id = "forecast"
+title = "Three-day outlook, every issue"
+frame = "space"
+key = ["time", "product", "day"]
+primary = "class_m"
+partition = "month"
+keep = "forever"
+cadence = "1d"
+sampling = { design = "complete", note = "Probabilities and Kp come from two bulletins with their own issue times." }
+
+[dataset.columns]
+time = { name = "Issued" }
+platform = {}
+product = { name = "Bulletin" }
+day = { type = "time", name = "Day forecast" }
+class_m = { units = "%", name = "Chance of an M flare" }
+class_x = { units = "%", name = "Chance of an X flare" }
+proton = { units = "%", name = "Chance of a proton event" }
+kp = { units = "1", name = "Highest Kp" }
+
+[[dataset]]
+id = "xrs_15m"
+title = "Solar X-ray flux, highest minute in 15"
+frame = "space"
+key = ["platform", "time", "band"]
+primary = "flux"
+partition = "month"
+keep = "forever"
+cadence = "15m"
+origin = "import"
+sampling = { design = "block_max", note = "The highest one-minute reading in each 15 minutes, from one GOES at a time." }
+
+[dataset.columns]
+time = {}
+platform = {}
+instrument = { const = "EXIS" }
+band = { const = "0.1-0.8nm", name = "Wavelength band" }
+flux = { units = "W m-2", name = "X-ray flux" }

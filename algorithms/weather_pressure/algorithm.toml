@@ -1,0 +1,16 @@
+id = "weather_pressure"
+name = "Median sea-level pressure"
+version = "1.0.0"
+description = "Median sea-level pressure of the sampled airports that report it, in each three-hour interval. About 31 of the 140 airports do, all in North America, Puerto Rico or the Pacific islands. Each counts once with its latest routine report. This is not a global mean."
+kind = "series"
+pages = ["weather"]
+entrypoint = "dataviz.aggregations:compute"
+
+[inputs]
+observations = "observations/pressure"
+clock = "orbits"
+
+[parameters]
+hours = 3
+closed = "right"
+statistic = "median"

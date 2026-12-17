@@ -1,0 +1,72 @@
+title = "USGS volcano notices"
+agency = "USGS Volcano Hazards Program"
+access = "open"
+license = "U.S. public domain"
+url = "https://volcanoes.usgs.gov/hans-public/"
+hosts = ["volcanoes.usgs.gov"]
+every = "1h"
+timeout = "60s"
+max_mb_per_run = 4
+max_mb_per_day = 10
+discards = "Background remarks, hazard details and aviation fields. The link opens the full notice."
+adapter = "adapter.py"
+# Notices already stored are not downloaded again.
+context = ["usgs_hans/notices"]
+
+# The adapter follows this to the list of recent notices, then to each new one.
+[[request]]
+format = "json"
+urls = ["https://volcanoes.usgs.gov/hans-public/api/volcano/getUSVolcanoes"]
+
+[[dataset]]
+id = "notices"
+title = "Volcano notices"
+frame = "earth"
+key = ["notice", "vnum"]
+primary = "alert"
+partition = "month"
+keep = "forever"
+cadence = "1d"
+sampling = { design = "complete", note = "Publications, not eruptions. A notice has one row for each volcano it covers, so count distinct notices." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { datum = "mean_sea_level" }
+platform = { const = "USGS volcano observatories" }
+notice = { type = "string", name = "Notice identifier" }
+vnum = { type = "string", name = "Smithsonian volcano number" }
+volcano = { type = "string" }
+observatory = { type = "string" }
+type = { type = "string", name = "Kind of notice" }
+scope = { type = "string", name = "Covers the volcano itself or its region" }
+alert = { type = "string", name = "Alert level" }
+color = { type = "string", name = "Aviation color code" }
+title = { type = "string" }
+summary = { type = "string" }
+url = { type = "string", name = "Full notice" }
+
+[[dataset]]
+id = "volcanoes"
+title = "U.S. volcanoes"
+frame = "earth"
+key = ["vnum"]
+primary = "elevation"
+partition = "month"
+keep = "forever"
+cadence = "1d"
+sampling = { design = "complete", note = "The time is the last day the volcano was in the USGS list." }
+
+[dataset.columns]
+time = {}
+lat = { from = "latitude" }
+lon = { from = "longitude" }
+elevation = { from = "elevation_meters", datum = "mean_sea_level" }
+platform = { const = "USGS volcano observatories" }
+vnum = { type = "string", name = "Smithsonian volcano number" }
+volcano = { from = "volcano_name", type = "string" }
+region = { type = "string" }
+observatory = { type = "string" }
+threat = { from = "nvews_threat", type = "string", name = "USGS threat ranking" }
+url = { from = "volcano_url", type = "string" }

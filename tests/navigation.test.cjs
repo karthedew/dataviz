@@ -251,3 +251,40 @@ test("Layers and Sunlight replace the menu in place, and reopening starts on Set
   assert.equal(home.hidden, false);
   assert.equal(light.hidden, true);
 });
+
+test("readings show words, units and numbers of any size", () => {
+  const context = vm.createContext({
+    esc: String, icon: () => "", dateLabel: () => "Dec 17 · 15:00",
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const shown = (reading) => {
+    const html = context.operationalReadings([{ metric: "Test", register: "", unit: "1", ...reading }], "Title");
+    return html.match(/<strong>(.*)<\/strong>/)[1];
+  };
+  assert.equal(shown({ text: "No eclipse", value: null, unit: "" }), "No eclipse");
+  assert.equal(shown({ value: 14.683266, unit: "°C" }), "14.68 °C");
+  assert.equal(shown({ value: 1777, unit: "counts" }), "1,777 counts");
+  assert.equal(shown({ value: 0, unit: "min" }), "0 min");
+  assert.equal(shown({ value: 0.16, unit: "h" }), "10 min");
+  assert.equal(shown({ value: 111.2, unit: "h" }), "111.2 h");
+  assert.equal(shown({ value: 0.99975, register: "planck_bc2" }), "0.99975");
+  assert.equal(shown({ value: 10860.4, register: "planck_fk1" }), "10,860.4");
+  assert.equal(
+    shown({ value: 0.0014899, register: "kappa0", unit: "(W m-2 um-1)-1" }),
+    "0.0014899 (W m<sup>-2</sup> µm<sup>-1</sup>)<sup>-1</sup>",
+  );
+  assert.equal(shown({ value: -1.2345e-8, unit: "A" }), "-1.23 × 10<sup>-8</sup> A");
+  assert.equal(shown({ value: 2.5e9, unit: "counts" }), "2.5 × 10<sup>9</sup> counts");
+});
+
+test("an instrument separates its health from its calibration registers", () => {
+  const context = vm.createContext({ esc: String, icon: () => "", dateLabel: () => "Dec 17 · 15:00" });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const reading = { metric: "Focal plane temperature", register: "", value: 60.4, unit: "K", time: "2026-12-17T15:00:00Z" };
+  const register = { ...reading, metric: "Planck coefficient", register: "planck_fk2" };
+  const list = (calibration) => context.instrumentList([{ code: "ABI", name: "Imager", calibration }]);
+  assert.match(list([register, reading]), /State of health<\/h3>[^]*Focal plane[^]*Calibration<\/h3>[^]*planck_fk2/);
+  assert.doesNotMatch(list([register]), /State of health/);
+  assert.doesNotMatch(list([]), /readback/);
+  assert.doesNotMatch(list(undefined), /readback|undefined/);
+});

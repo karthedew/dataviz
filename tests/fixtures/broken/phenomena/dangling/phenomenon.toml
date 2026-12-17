@@ -1,0 +1,37 @@
+# The loader accepts this file. Only `validate` can see that the dataset and the
+# icon do not exist and that hist has no argument named bins.
+title = "Dangling"
+icon = "no-such-icon"
+accent = "#ff985d"
+order = 20
+summary = "References that lead nowhere."
+window = "7d"
+caveats = []
+
+[reads]
+rows = "no_such_source/rows"
+
+[[metric]]
+label = "Rows"
+stat = "count"
+
+[[metric]]
+label = "Highest"
+stat = "max"
+field = "value"
+
+[[metric]]
+label = "Median"
+stat = "median"
+field = "value"
+
+[[metric]]
+label = "Newest"
+stat = "age"
+
+[[panel]]
+id = "values"
+kind = "hist"
+title = "Values"
+x = "value"
+bins = 10

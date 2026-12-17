@@ -1,0 +1,5 @@
+#Network | Station | Latitude | Longitude | Elevation | SiteName | StartTime | EndTime 
+IU|AAE|9.0292|38.7656|2442.0|Addis Ababa, Ethiopia|1994-12-12T00:00:00.0000|1997-09-16T00:00:00.0000
+IU|AAE1|9.0292|38.7656|2442.0|Addis Ababa, Ethiopia|1994-12-11T23:59:59.0000|1997-09-15T23:59:59.0000
+IU|ADK|51.8823|-176.6842|130.0|Adak, Aleutian Islands, Alaska|1993-09-21T00:00:00.0000|
+IU|AFI|-13.90853|-171.78265|706.0|Afiamalu, Samoa|1993-08-24T00:00:00.0000|

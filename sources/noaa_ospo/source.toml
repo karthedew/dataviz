@@ -1,0 +1,59 @@
+title = "NOAA satellite operator status"
+agency = "NOAA OSPO"
+access = "open"
+license = "U.S. public domain"
+url = "https://www.ospo.noaa.gov/operations/"
+hosts = ["www.ospo.noaa.gov"]
+every = "1d"
+timeout = "60s"
+max_mb_per_run = 1
+max_mb_per_day = 2
+discards = "The overview table, which can name another role than the section kept here, and the outage messages at the top of the page."
+adapter = "adapter.py"
+
+# `craft` is the section to read, as the page spells it.
+[[request]]
+format = "text"
+urls = ["https://www.ospo.noaa.gov/operations/goes/status.html"]
+set = { craft = "GOES-19" }
+
+[[request]]
+format = "text"
+urls = ["https://www.ospo.noaa.gov/operations/goes/status.html"]
+set = { craft = "GOES-18" }
+
+[[request]]
+format = "text"
+urls = ["https://www.ospo.noaa.gov/operations/jpss/status.html"]
+set = { craft = "NOAA-21" }
+
+[[request]]
+format = "text"
+urls = ["https://www.ospo.noaa.gov/operations/jpss/status.html"]
+set = { craft = "NOAA-20" }
+
+[[request]]
+format = "text"
+urls = ["https://www.ospo.noaa.gov/operations/jpss/status.html"]
+set = { craft = "Suomi-NPP" }
+
+[[dataset]]
+id = "status"
+title = "Operator status"
+frame = "space"
+key = ["platform", "time"]
+primary = "status"
+partition = "month"
+keep = "forever"
+cadence = "31d"
+health = "operator"
+sampling = { design = "partial", note = "NOAA updates the pages about once a month. The time is the date printed on the page." }
+
+[dataset.columns]
+time = {}
+platform = { from = "craft", map = { GOES-19 = "GOES-19", GOES-18 = "GOES-18", NOAA-21 = "NOAA-21", NOAA-20 = "NOAA-20", Suomi-NPP = "Suomi NPP" } }
+status = { type = "string", name = "Operational status" }
+notes = { type = "string" }
+instruments = { type = "string", name = "Instrument status" }
+subsystems = { type = "string", name = "Spacecraft subsystem status" }
+url = { type = "string", name = "Status page" }

@@ -1,0 +1,43 @@
+{
+ "feed": {
+  "updated": "2026-12-17T05:42:01.844Z",
+  "id": "https://cmr.earthdata.nasa.gov:443/search/granules.json?short_name=GPM_2ADPR&page_size=2000&sort_key=-start_date&revision_date[]=2026-12-16T05:00:00Z,2026-12-17T05:00:00Z",
+  "title": "ECHO granule metadata",
+  "entry": [
+   {
+    "producer_granule_id": "2A.GPM.DPR.V10-20260310.20261215-S213715-E231025.072592.V08A.nc",
+    "time_start": "2026-12-15T21:37:15.089Z",
+    "updated": "2026-12-16T17:46:46.000Z",
+    "dataset_id": "GPM DPR Precipitation Profile L2A 1.5 hours 5 km V08 (GPM_2ADPR)",
+    "data_center": "GES_DISC",
+    "title": "GPM_2ADPR.08:2A.GPM.DPR.V10-20260310.20261215-S213715-E231025.072592.V08A.nc",
+    "coordinate_system": "GEODETIC",
+    "day_night_flag": "UNSPECIFIED",
+    "time_end": "2026-12-15T23:10:26.698Z",
+    "id": "G4459960500-GES_DISC",
+    "original_format": "ECHO10",
+    "granule_size": "355.557542800903",
+    "browse_flag": false,
+    "collection_concept_id": "C4054954501-GES_DISC",
+    "online_access_flag": true
+   },
+   {
+    "producer_granule_id": "2A.GPM.DPR.V10-20260310.20261215-S200403-E213714.072591.V08A.nc",
+    "time_start": "2026-12-15T20:04:03.432Z",
+    "updated": "2026-12-16T17:46:44.000Z",
+    "dataset_id": "GPM DPR Precipitation Profile L2A 1.5 hours 5 km V08 (GPM_2ADPR)",
+    "data_center": "GES_DISC",
+    "title": "GPM_2ADPR.08:2A.GPM.DPR.V10-20260310.20261215-S200403-E213714.072591.V08A.nc",
+    "coordinate_system": "GEODETIC",
+    "day_night_flag": "UNSPECIFIED",
+    "time_end": "2026-12-15T21:37:15.089Z",
+    "id": "G4459990733-GES_DISC",
+    "original_format": "ECHO10",
+    "granule_size": "363.105075836182",
+    "browse_flag": false,
+    "collection_concept_id": "C4054954501-GES_DISC",
+    "online_access_flag": true
+   }
+  ]
+ }
+}

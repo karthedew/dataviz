@@ -28,10 +28,19 @@ description = "In-cloud and cloud-to-ground flashes"
 [instruments.EXIS]
 name = "Extreme Ultraviolet and X-ray Irradiance Sensors"
 description = "Solar radiation and flare intensity"
+aliases = ["XRS"]
 
 [instruments.SUVI]
 name = "Solar Ultraviolet Imager"
 description = "Ultraviolet images of the Sun’s corona"
+
+[instruments.SEISS]
+name = "Space Environment In-Situ Suite"
+description = "Protons, electrons and heavy ions at the satellite"
+
+[instruments.MAG]
+name = "Magnetometer"
+description = "Magnetic field at the satellite"
 
 [satellites.60133]
 name = "GOES-19"

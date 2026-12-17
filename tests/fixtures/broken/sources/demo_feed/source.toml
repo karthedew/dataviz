@@ -1,0 +1,34 @@
+title = "Demo feed"
+agency = "Nobody"
+access = "login"                      # only "open" exists
+credentials = "token"                 # never allowed
+license = "none"
+url = "https://example.org/"
+hosts = ["example.org"]
+every = "3 hours"                     # not a duration
+timeout = "60s"
+max_mb_per_run = 1
+max_mb_per_day = 10
+
+[[request]]
+format = "csv"
+dataset = "detectoins"                # misspelled
+urls = ["https://elsewhere.example.com/{dya}.csv"]  # undeclared host and placeholder
+
+[[dataset]]
+id = "detections"                     # nothing fills it because of the misspelling
+title = "Detections"
+frame = "sun"
+key = ["platform", "tiem"]            # misspelled
+primary = "frp"
+keep = "90d"
+cadance = "12h"                       # misspelled
+sampling = { design = "windows" }     # needs a ledger
+
+[dataset.columns]
+time = {}
+lat = {}                              # an Earth position on the Sun
+hg_lat = {}
+hg_lon = {}
+platform = { from = "sat", map = { G19 = "GEOS-19", H9 = "Himawari-9" } }
+frp = { type = "float64" }            # a number without units

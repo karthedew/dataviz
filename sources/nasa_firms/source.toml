@@ -1,0 +1,119 @@
+title = "NASA FIRMS active fire"
+agency = "NASA LANCE"
+access = "open"
+license = "NASA open data policy"
+url = "https://firms.modaps.eosdis.nasa.gov/active_fire/"
+hosts = ["firms.modaps.eosdis.nasa.gov"]
+every = "3h"
+timeout = "60s"
+max_mb_per_run = 30
+max_mb_per_day = 250
+discards = "Pixel outline, brightness temperatures and low-confidence detections."
+
+# One request for each satellite, so that one switched off is not asked for.
+[[request]]
+format = "csv"
+dataset = "detections"
+urls = ["https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv"]
+set = { platform = "NOAA-20" }
+
+[[request]]
+format = "csv"
+dataset = "detections"
+urls = ["https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Global_24h.csv"]
+set = { platform = "NOAA-21" }
+
+# Suomi NPP's file has held only its heading since 12 November 2026. That is a
+# success with no rows, and it fills again by itself if the data returns.
+[[request]]
+format = "csv"
+dataset = "detections"
+urls = ["https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/SUOMI_VIIRS_C2_Global_24h.csv"]
+set = { platform = "Suomi NPP" }
+
+# This file also holds Terra, which the conditions below leave out.
+[[request]]
+format = "csv"
+dataset = "detections"
+urls = ["https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv"]
+set = { platform = "Aqua" }
+
+[[dataset]]
+id = "detections"
+title = "Thermal detections"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "frp"
+keep = "90d"
+cadence = "12h"
+sampling = { design = "detections_only", note = "Cloud and swath gaps are not recorded. A hot spot can be a volcano or a gas flare." }
+where = [
+    ["confidence", "!=", "low"],
+    # MODIS gives a percentage, where NASA calls anything below 30 low.
+    ["confidence", "!=", "0"], ["confidence", "!=", "1"], ["confidence", "!=", "2"],
+    ["confidence", "!=", "3"], ["confidence", "!=", "4"], ["confidence", "!=", "5"],
+    ["confidence", "!=", "6"], ["confidence", "!=", "7"], ["confidence", "!=", "8"],
+    ["confidence", "!=", "9"], ["confidence", "!=", "10"], ["confidence", "!=", "11"],
+    ["confidence", "!=", "12"], ["confidence", "!=", "13"], ["confidence", "!=", "14"],
+    ["confidence", "!=", "15"], ["confidence", "!=", "16"], ["confidence", "!=", "17"],
+    ["confidence", "!=", "18"], ["confidence", "!=", "19"], ["confidence", "!=", "20"],
+    ["confidence", "!=", "21"], ["confidence", "!=", "22"], ["confidence", "!=", "23"],
+    ["confidence", "!=", "24"], ["confidence", "!=", "25"], ["confidence", "!=", "26"],
+    ["confidence", "!=", "27"], ["confidence", "!=", "28"], ["confidence", "!=", "29"],
+]
+
+[dataset.columns]
+time = { from = ["acq_date", "acq_time"], format = "%Y-%m-%d%H%M" }
+lat = { from = "latitude" }
+lon = { from = "longitude" }
+elevation = { missing = true, datum = "unspecified" }
+platform = { from = "satellite", map = { N20 = "NOAA-20", N21 = "NOAA-21", N = "Suomi NPP", A = "Aqua" } }
+instrument = { const = "VIIRS", by_platform = { Aqua = "MODIS" } }
+frp = { units = "MW", name = "Fire radiative power" }
+confidence = { name = "Confidence" }
+daynight = { map = { D = "day", N = "night" }, name = "Day or night" }
+scan = { units = "km", name = "Pixel size along the scan" }
+track = { units = "km", name = "Pixel size along the track" }
+version = { name = "Collection" }
+
+[[dataset]]
+id = "detections_thinned"
+title = "Strongest detection per 5 degree cell and 6 hours"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "frp"
+partition = "month"
+keep = "forever"
+origin = "import"
+sampling = { design = "block_max", note = "The strongest NOAA-20 detection in each 5 degree cell every 6 hours." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true, datum = "unspecified" }
+platform = {}
+instrument = { const = "VIIRS" }
+frp = { units = "MW", name = "Fire radiative power" }
+confidence = { name = "Confidence" }
+
+[[dataset]]
+id = "summit_pixels"
+title = "Thermal detections within 50 km of seven volcanoes"
+frame = "earth"
+key = ["platform", "time", "lat", "lon"]
+primary = "frp"
+partition = "month"
+keep = "forever"
+origin = "import"
+sampling = { design = "detections_only", note = "Every NOAA-20 detection near the volcanoes. Cloud and swath gaps are not recorded." }
+
+[dataset.columns]
+time = {}
+lat = {}
+lon = {}
+elevation = { missing = true, datum = "unspecified" }
+platform = {}
+instrument = { const = "VIIRS" }
+frp = { units = "MW", name = "Fire radiative power" }
+confidence = { name = "Confidence" }

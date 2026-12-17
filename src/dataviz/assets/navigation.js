@@ -279,19 +279,48 @@ function bindMapMenus(replay, render) {
   count.textContent = replay.layers.filter(l => l.visible).length;
 }
 
-function operationalReadings(readings, title) {
-  if (!readings?.length) return "";
-  return `<div class="readback"><h3>${title}</h3>${readings.map(r => `<div>
-    <span>${esc(r.metric)}${r.register ? " · " + esc(r.register) : ""}</span>
-    <strong>${esc(r.value)} ${esc(r.unit || "")}</strong>
-    <small>${esc(r.time)}</small></div>`).join("")}</div>`;
+// A register keeps the digits it was set with. Other readings need only a few.
+function readingValue({ value, text, register }) {
+  if (text) return esc(text);
+  const size = Math.abs(value);
+  if (size && (size < 1e-4 || size >= 1e7)) {
+    const [digits, power] = value.toExponential(register ? 6 : 2).split("e");
+    return `${Number(digits)} × 10<sup>${Number(power)}</sup>`;
+  }
+  const precision = register ? { maximumSignificantDigits: 7 }
+    : size < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 };
+  return value.toLocaleString("en-US", precision);
 }
 
+// Files write "W m-2 um-1" and call a plain number "1".
+function readingUnit({ unit, text }) {
+  if (text || !unit || unit === "1") return "";
+  return " " + esc(unit).replace(/\bum\b/g, "µm").replace(/([a-z)])(-?\d+)/gi, "$1<sup>$2</sup>");
+}
+
+// "0.01 h" since the last file says little. Parts of an hour read better in minutes.
+function readable(r) {
+  return r.unit === "h" && Math.abs(r.value) < 1
+    ? { ...r, value: Math.round(r.value * 60), unit: "min" } : r;
+}
+
+function operationalReadings(readings, title) {
+  if (!readings?.length) return "";
+  return `<div class="readback"><h3>${title}</h3>${readings.map(readable).map(r => `<div>
+    <span>${esc(r.metric)}${r.register ? " · " + esc(r.register) : ""}</span>
+    <strong>${readingValue(r)}${readingUnit(r)}</strong>
+    <small>${dateLabel(r.time)} UTC</small></div>`).join("")}</div>`;
+}
+
+// A reading that names its register says how the instrument is tuned. The others say
+// how it is doing.
 function instrumentList(sensors) {
   if (!sensors?.length) return "";
   return `<h3>Instruments</h3>${sensors.map(s => `<details class="sensor">
     <summary><b>${esc(s.code)}</b><span>${esc(s.description || s.name || "")}</span>${icon("chevron-down", 14)}</summary>
-    <p>${esc(s.name || s.code)}</p>${operationalReadings(s.calibration, "Calibration")}
+    <p>${esc(s.name || s.code)}</p>${
+      operationalReadings(s.calibration?.filter(r => !r.register), "State of health") +
+      operationalReadings(s.calibration?.filter(r => r.register), "Calibration")}
     </details>`).join("")}`;
 }
 

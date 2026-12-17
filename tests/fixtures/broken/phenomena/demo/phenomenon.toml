@@ -1,0 +1,23 @@
+title = "Demo"
+icon = "flame"
+accent = "orange"                     # not #RRGGBB
+order = 10
+summary = "Broken on purpose."
+window = "7d"
+caveats = []
+
+[reads]
+heat = "nasa_firms/detections"
+
+[[metric]]                            # a page has four
+label = "Detections"
+stat = "cuont"                        # misspelled
+
+[[panel]]
+id = "frp"
+kind = "histogram"                    # the kind is hist
+title = "Fire radiative power"
+data = "haet"                         # misspelled
+where = [["frp", "=>", 10]]           # not an operator
+x = "frp"
+bin = 0.25

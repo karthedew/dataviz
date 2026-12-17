@@ -10,11 +10,11 @@ Replay a week of weather, lightning, fire, earthquakes and solar X-ray observati
 | [Phenomenologies](phenomenologies/README.md) | Open **Observations** to explore measurements and replay events. Switch to **Presentation** for three slides or **Bulletin** for a printable report. [Studio](notebooks/studio/README.md) exposes the same named views. |
 | [Analysis](docs/analysis.md) | Carry the selected data to Python, compare groups and bodies on one snapshot, run new aggregations and open a local authenticated marimo editor. |
 
-The [constellation registry](constellations/README.md) describes bodies and their instruments. When available, body details include the latest health measurements and instrument calibration readbacks. The sample archive contains no engineering telemetry. Calibration registers are read-only.
+The [constellation registry](constellations/README.md) describes bodies and their instruments. When available, body details include the latest state of health and instrument calibration. [Live data](#run-with-live-data) has them for the ten satellites and the airports. The bundled sample has none. Calibration registers are read-only.
 
 ## Run from this checkout
 
-Use Python 3.14 and [uv](https://docs.astral.sh/uv/). On a new checkout, the first command installs the locked dependencies, initializes a local Icechunk repository from the included samples and serves the atlas on [127.0.0.1:8765](http://127.0.0.1:8765/). To update an existing local repository, [publish a snapshot](#refresh-or-pin-a-snapshot). Add `--port 8766` to serve alongside an earlier session.
+Use Python 3.14 and [uv](https://docs.astral.sh/uv/). On a new checkout, the first command installs the locked dependencies, initializes a local Icechunk repository from the included samples and serves the atlas on [127.0.0.1:8765](http://127.0.0.1:8765/). The samples are one fixed week. For current data, [run the pipeline](#run-with-live-data) beside the server. Add `--port 8766` to serve alongside an earlier session.
 
 ```sh
 uv run --locked dataviz serve
@@ -26,7 +26,8 @@ uv run --locked dataviz serve
 | Serve the parent through Studio | `uv run marimo run notebooks/overview.py` |
 | Check constellation and algorithm definitions offline | `uv run --locked dataviz validate` |
 | Publish updated algorithms on the stored observations | `uv run --locked dataviz derive` |
-| Fetch and publish the latest week once | `uv run --locked dataviz refresh` |
+| Collect all sources and publish every hour | `uv run --locked dataviz pipeline run` |
+| Publish one week of the collected data, without network | `uv run --locked dataviz publish` |
 | Compose a replay in marimo | `uv run marimo edit notebooks/layers.py` |
 | Work with a reactive science notebook | `uv run marimo edit notebooks/weather.py --watch` |
 | Change the aggregation or model in Python | `uv run --locked marimo edit notebooks/analysis.py -- --study=space_weather` |
@@ -35,6 +36,43 @@ uv run --locked dataviz serve
 | Check the notebooks and source | `uv run marimo check --strict notebooks`, `uv run ruff check`, `uv run ruff format --check` |
 
 Run these in the project environment. The notebooks import the editable Python package in this checkout. The included imagery, plots and observations work offline. Both Earth views load finer [Sentinel-2 imagery](src/dataviz/assets/tiles.md) from EOX at levels 5–14. With WebGL 2, **3D Globe** also loads [Mapzen elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS. Neither service requires an API key. The globe uses bundled NASA imagery and a smooth WGS84 surface offline.
+
+## Run with live data
+
+```sh
+uv run --locked dataviz pipeline seed    # once, or after days without collecting
+uv run --locked dataviz pipeline run     # keeps running, stop with Ctrl-C
+uv run --locked dataviz serve            # in a second terminal
+```
+
+`pipeline run` collects the [declared sources](sources/) on their own schedules into the lake at `.local/lake`. Once an hour it publishes the seven days that end at the last whole UTC hour to `.local/atlas`, and the pages follow. Publishing only reads the lake. If a publication fails, the last one stays in place. All sources are public and need no account, and all satellites are American. Their limits add up to about 1.6 GB of downloads a day.
+
+| Task | Command |
+| --- | --- |
+| Collect what is due once and publish, for cron | `uv run --locked dataviz pipeline run --once` |
+| Collect without publishing | `uv run --locked dataviz pipeline run --no-publish` |
+| See the last attempt of every source | `uv run --locked dataviz pipeline status` |
+| See the most each source may download in a day | `uv run --locked dataviz pipeline plan` |
+| Check a week without publishing it | `uv run --locked dataviz publish --dry-run` |
+| Publish a past week | `uv run --locked dataviz publish --end 2026-12-17T14:00` |
+
+**Seeding.** Most feeds only offer their newest hours or days, so the lake cannot hold a full week at first. `pipeline seed` takes thinned samples of the past week for weather, lightning, fire and X-ray flux, by the same rules as the pages. They are used only for hours that were not collected, and no reading counts twice. Seed before the first publication, because lightning can otherwise be missing and the week is then refused. The other feeds start with the pipeline. The description of each feed says when its readings begin.
+
+**Past weeks.** `publish --end` puts a week that ended earlier on its own branch, such as `week-2026-12-17T14Z`, and prints its snapshot ID. Open it with `Atlas(snapshot="<id>")` or `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve --port 8766`. The pages on the main branch do not change. The week must lie within the stored satellite positions. These begin seven days before the first collection and are kept for 30 days. A branch takes about 2.5 MB and stays until you delete it. A snapshot of the main branch is removed two days after a newer one has replaced it.
+
+**Sampled or complete.** The pages show a week that fits in a browser. The lake holds more, and [Analysis](docs/analysis.md#query-the-full-archive) queries it.
+
+| Data | On the pages | In the lake |
+| --- | --- | --- |
+| Weather | Latest report of 140 airports per three hours | Every routine report of these airports |
+| Lightning | Up to 110 flashes from 20 seconds of every third hour | Every flash from :45 to :05 of each hour, both GOES, for 14 days |
+| Storm replay | Every good flash in up to four recent storms and the four saved ones | The same flashes |
+| Fire | Strongest NOAA-20 detection per 5° cell per six hours | Every detection of NOAA-20, NOAA-21 and Aqua, for 90 days |
+| Earthquakes | Every listed event of magnitude 2.5 or higher | The same, and all magnitudes for 90 days |
+| X-ray flux | Highest minute per 15 minutes, one GOES | Every minute, both GOES |
+| Solar wind, magnetic field, particles | Every reading in `atlas.sources("space_weather")`, some as [derived products](#explore-derived-products) | Every reading |
+| Volcanoes | Every notice, earthquake and NOAA-20 pixel near a listed volcano | Every U.S. notice |
+| State of health, calibration | Latest reading of each metric | Mostly one value per hour |
 
 ## Explore
 
@@ -59,7 +97,7 @@ On weekly dashboards, the UTC median, quartiles and outlier screen respond to th
 
 Choose **Products** on any of the six science dashboards. Overview stays focused on sources. Open **Inputs and parameters** to check the algorithm, version, source groups and snapshot. Products use the whole published input sample before page filters. For interval plots, move the cursor or choose **Lowest** or **Highest** to see values and record counts. Gaps indicate empty intervals.
 
-On [Lightning](http://127.0.0.1:8765/lightning/), switch between **Median flash energy** and **Lightning clusters**. Select a cluster to replay its flashes. The detection algorithm runs on four saved one-hour regional samples. The weekly overview's short GLM samples are too sparse for continuous storm tracking.
+On [Lightning](http://127.0.0.1:8765/lightning/), switch between **Median flash energy** and **Lightning clusters**. Select a cluster to replay its flashes. The detection algorithm runs on the regions of the storm replay. The weekly overview's short GLM samples are too sparse for continuous storm tracking.
 
 On the local server, **Analyze** opens the selected series or cluster in marimo with the snapshot and algorithm version pinned. Reaggregating a series summarizes the populated product intervals, each with equal weight. For observation-level models, open the original observations instead. See [how to publish another algorithm](algorithms/README.md).
 
@@ -100,7 +138,7 @@ Choose **All flares** to return to the [catalog](http://127.0.0.1:8765/space_wea
 - The [three-day probabilities](https://services.swpc.noaa.gov/text/3-day-solar-geomag-predictions.txt) apply to the whole Sun. The daily peak Kp uses the largest three-hour value from the [geomagnetic outlook](https://services.swpc.noaa.gov/text/3-day-forecast.txt) for that UTC date. The two bulletins have separate issue times. The forecast stays fixed when you select historical flares.
 - **Flares by class** and **Daily flare activity** count all catalog peaks in the week, including unlocated events. A, B, C, M and X appear even for zero counts. Asterisks mark partial UTC days.
 
-The [collector](scripts/observations/solar_events.py) runs during a network refresh. The offline flare sample ends on December 16, 2026 at 14:00 UTC, ten hours later than the bundled weekly X-ray sample. The [Space weather notebook](notebooks/space_weather.py) exposes `flares`, `sunspot_regions` and `forecast` as xarray datasets independent of the X-ray filter. For an older store without these groups, run a network refresh to add them.
+Live publications take flares, regions and the forecast from the lake. The bundled flare sample ends on December 16, 2026 at 14:00 UTC, ten hours later than the bundled weekly X-ray sample. The [Space weather notebook](notebooks/space_weather.py) exposes `flares`, `sunspot_regions` and `forecast` as xarray datasets independent of the X-ray filter. For an older store without these groups, publish a new snapshot to add them.
 
 ### Explore a spacecraft
 
@@ -116,7 +154,7 @@ The compact view spreads out low orbits and brings geostationary spacecraft clos
 
 ### Replay a thunderstorm
 
-Open [Lightning](notebooks/lightning.py), choose **Storm replay**, then pick a **Storm region**. The four regions contain **4,246 GOES-19 flashes** recorded on December 15, 2026, from 07:00 to 08:00 UTC. They are fixed geographic windows around active clusters. Each can contain several cells. NOAA's [Geostationary Lightning Mapper](https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/) records optical flashes, including in-cloud lightning. The centers do not establish ground impact locations.
+Open [Lightning](notebooks/lightning.py), choose **Storm replay**, then pick a **Storm region**. Four saved regions contain **4,246 GOES-19 flashes** recorded on December 15, 2026, from 07:00 to 08:00 UTC. With live data, up to four recent storms seen by GOES-19 or GOES-18 come first, named by their coordinates. Their windows last 20 minutes or less, because lightning is collected from :45 to :05 of each hour. All regions are fixed geographic windows around active clusters. Each can contain several cells. NOAA's [Geostationary Lightning Mapper](https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/) records optical flashes, including in-cloud lightning. The centers do not establish ground impact locations.
 
 - Press **Play** or drag along the minute chart. Storm playback defaults to 60×, one simulated minute per second, and goes up to 240×. The initial pulse lasts 1.2 display seconds or until the tail expires, whichever comes first. Use the arrow keys on the chart to move one second or Shift with an arrow to move one minute.
 - Each dot appears at its flash's first event, then fades and disappears after **1, 5, 15 or 60 minutes**. Click it to see the original timestamp, coordinates and radiant energy. Use **Show at first event** to rewind to that instant. Counts cover the selected region, including flashes outside a zoomed viewport.
@@ -129,12 +167,12 @@ Open [Volcanology](http://127.0.0.1:8765/volcanology/) or select a nearby therma
 - The dashed circle sets the search radius from the catalog location. Choose 5, 10, 25 or 50 km. The two observation counts cover the trailing window. Click a count to browse the records or a map marker to inspect the satellite pixel or earthquake. Proximity alone cannot determine the cause.
 - The three tracks span the week. Toggle a layer with its label, click a mark to seek, or drag the cursor. Use left and right arrows for one hour or Shift with either arrow for one day. Orange bars show the maximum pixel power in MW each hour. Green bars count earthquakes by hour. Heights use a square-root scale. Gold diamonds mark USGS issue times.
 - The panel shows the last publication available at the replay time. Step through reports with the arrows or open the archive to jump to any report. A publication can describe activity that began earlier. Check the linked original for the full account.
-- The [regional data](scripts/observations/VOLCANO_EVENTS.md) include **430** thermal pixels and **90** earthquakes across seven 50 km areas. The [USGS archive](scripts/observations/VOLCANOES.md) contains **15** distinct publications, including regional and routine monitoring updates. Areas overlap and a report can cover more than one site. The FIRMS feed ended 20 minutes before the saved cutoff. An empty interval does not imply quiet conditions.
+- The bundled [regional data](scripts/observations/VOLCANO_EVENTS.md) include **430** thermal pixels and **90** earthquakes across seven 50 km areas. The [USGS archive](scripts/observations/VOLCANOES.md) contains **15** distinct publications, including regional and routine monitoring updates. Areas overlap and a report can cover more than one site. The FIRMS feed ended 20 minutes before the saved cutoff. An empty interval does not imply quiet conditions.
 - In the editor, the notebook controls populate the xarray datasets `thermal`, `earthquakes` and `reports`. The map has independent browser controls. If a snapshot lacks regional observations for the replay week, the dashboard falls back to the sparser global samples for that feed. The data information panel identifies each source.
 
 ### Sample data
 
-The weekly sample contains **19,757 observations** for **December 9, 2026 04:00 UTC through December 16, 2026 04:00 UTC**. Coverage varies by provider. The last VIIRS detection in this sample is on December 15 at 23:58 UTC. The shipped files stay fixed. A scheduled refresh publishes a separate snapshot in Icechunk. Coverage gaps remain in the data.
+The weekly sample contains **19,757 observations** for **December 9, 2026 04:00 UTC through December 16, 2026 04:00 UTC**. Coverage varies by provider. The last VIIRS detection in this sample is on December 15 at 23:58 UTC. The shipped files stay fixed. The pipeline publishes separate snapshots in Icechunk. Coverage gaps remain in the data.
 
 | Notebook | Input | Observations |
 | --- | --- | ---: |
@@ -146,7 +184,7 @@ The weekly sample contains **19,757 observations** for **December 9, 2026 04:00 
 
 The parent also includes 75 IU seismograph sites via EarthScope. An epicenter is distinct from a reporting station. Thermal anomalies can include industrial sources and volcanoes. Different sampling strategies preclude comparing occurrence rates across notebooks. See [observation provenance and refresh details](scripts/observations/README.md).
 
-The [constellation registry](constellations/README.md) contains 13 spacecraft in nine groups. Each track uses a single set of public CelesTrak elements propagated with SGP4 at three-minute intervals. The display interpolates directions on a sphere. The readout shows the modeled height above the WGS84 ellipsoid in kilometers regardless of view. **Related notebooks** comes from the constellation registry. A replay link from a reading uses its actual platform field and requires a timestamp inside the track window. See [orbit provenance and limitations](scripts/orbits/README.md).
+The [constellation registry](constellations/README.md) lists ten U.S. spacecraft in six groups. Other groups are switched off with `enabled = false`. Each track uses a single set of public CelesTrak elements propagated with SGP4 at three-minute intervals. The display interpolates directions on a sphere. The readout shows the modeled height above the WGS84 ellipsoid in kilometers regardless of view. **Related notebooks** comes from the constellation registry. A replay link from a reading uses its actual platform field and requires a timestamp inside the track window. See [orbit provenance and limitations](scripts/orbits/README.md).
 
 Earth's Sun direction follows the displayed time. The twilight shading, cloud cover and sky orientation are illustrative. The star field comes from NASA Goddard’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). Earth uses static Blue Marble and Black Marble imagery, and the Sun uses a 2012 NASA JPL STEREO/SDO 304 Å composite. The sampled X-ray measurements are plotted separately. See [image credits, licenses and conversions](src/dataviz/assets/textures/CREDITS.md).
 
@@ -248,7 +286,7 @@ goes = atlas.read("orbits").sel(satellite="60133")
 
 ### Refresh or pin a snapshot
 
-The [refresh job](src/dataviz/jobs.py) runs independently of marimo. From the checkout, run one of these commands.
+The [pipeline](#run-with-live-data) is the normal way to get new data. The older [refresh job](src/dataviz/jobs.py) downloads one week directly, without the lake. It has no state of health and none of the added feeds. It also restores the bundled sample.
 
 | Purpose | Command |
 | --- | --- |
@@ -261,11 +299,13 @@ The job defaults to the latest whole UTC hour. It stages the feeds privately, ch
 
 The server checks the branch on requests and swaps all registered pages after a successful render. Visible pages check `/api/snapshot` every minute. Untouched pages reload on a new snapshot. After interaction or during playback, **Load new data** lets you choose when to reload. Reloading retains URL selections and resets unsaved controls. Standalone dashboard notebooks use [watch_snapshots](src/dataviz/live.py) with a one-minute default. A changed snapshot reruns dependent cells, which may reset their controls. The analysis notebook and exported HTML retain their input snapshot.
 
-To reproduce a result, use `Atlas(snapshot="…")` or launch with `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve`. The explicit `dataviz ingest` command can restore an older bundled sample over the latest publication. Prefer `refresh` for regular jobs because it rejects older windows.
+To reproduce a result, use `Atlas(snapshot="…")` or launch with `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve`. The explicit `dataviz ingest` command can restore an older bundled sample over the latest publication. Prefer `pipeline run` or `publish` for regular jobs because they never replace a newer week on the main branch.
 
-### Schedule with Airflow
+### Schedule with cron or Airflow
 
-Run one task from the checkout with `uv` available and the same absolute `DATAVIZ_STORE` path as the dashboard. The local default is `.local/atlas`. Supply the scheduled interval end in UTC as an environment variable, aligned to a whole hour.
+`dataviz pipeline run` schedules itself. To use your own scheduler, call `dataviz pipeline run --once` every ten minutes. It skips sources that are not due.
+
+For the older refresh, run one task from the checkout with `uv` available and the same absolute `DATAVIZ_STORE` path as the dashboard. The local default is `.local/atlas`. Supply the scheduled interval end in UTC as an environment variable, aligned to a whole hour.
 
 ```sh
 uv run --locked dataviz refresh --end "$INTERVAL_END"
@@ -273,14 +313,14 @@ uv run --locked dataviz refresh --end "$INTERVAL_END"
 
 For a Python task running in the project environment, call `dataviz.jobs.refresh(end=interval_end)` with an aware datetime. The CLI writes progress to stderr and a JSON result containing `snapshot`, `changed` and `end` to stdout. Failures exit nonzero. Keep the same cutoff on retry. Use a single active run and disable historical catchup because several providers only offer a rolling window. The weekly refresh fetches the full sample, including the orbit feeds. Choose a cadence that respects provider limits. Display checks never contact the science providers.
 
-The local writer uses a POSIX file lock. Run the publisher on the same host as the reader and initialize the repository before scheduling. Distributed workers need shared storage with safe commits or a separate single publisher. This checkout installs no scheduler.
+The local writer uses a POSIX file lock. Run the publisher on the same host as the reader and initialize the repository before scheduling. Distributed workers need shared storage with safe commits or a separate single publisher.
 
 ### Extend the tree
 
 - **Derived product** — Add a [versioned algorithm](algorithms/README.md), list the science pages where it belongs and run `dataviz derive`. The next refresh also publishes any affected products alongside their inputs.
-- **Constellation** — Add a [constellation package](constellations/README.md), validate it, then run `dataviz refresh`. The collector, sources panel, models, replay and links read the same definitions.
+- **Constellation** — Add a [constellation package](constellations/README.md), list a new satellite's NORAD ID in [sources/celestrak_gp/source.toml](sources/celestrak_gp/source.toml) and validate both. Positions arrive with the next CelesTrak collection, within six hours. The collector, sources panel, models, replay and links read the same definitions.
 - **Study** — Add a [phenomenology TOML file](phenomenologies/README.md) and its sample feed. The [generic notebook](notebooks/phenomenology.py) supplies the three default views. Use a dedicated notebook for custom joins or visualizations. Register [related notebooks](constellations/README.md#related-notebooks) on the relevant missions. Validate the catalog, ingest the data and restart the server.
-- **New provider** — Use the adapter pattern in [refresh.py](scripts/observations/refresh.py). Each sample carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
+- **New provider** — Add `sources/<id>/source.toml`, then an entry in `FEEDS` of [weekly.py](src/dataviz/weekly.py) to bring a column to the pages. Each sample of a batch carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
 - **Additional analysis** — For another view over an existing dataset, import the shared reader and plots in a new marimo notebook. To publish a new presentation of an existing notebook, add a named Studio view and project its existing outputs.
 
 The offline browser dependencies include [CesiumJS 1.148.1](src/dataviz/assets/vendor/cesium.LICENSE), [Three.js 0.187.0](src/dataviz/assets/vendor/three.LICENSE), [Leaflet 1.9.4](src/dataviz/assets/vendor/leaflet.LICENSE), [Lucide 1.92.0 icons](src/dataviz/assets/vendor/lucide.LICENSE), [Inter via Fontsource 5.3.2](src/dataviz/assets/vendor/inter.LICENSE), and [Natural Earth boundaries](src/dataviz/assets/borders.js). Keep their notices and imagery credits when redistributing.

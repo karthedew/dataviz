@@ -34,11 +34,27 @@ uv run --locked marimo edit notebooks/phenomenology.py -- --study=station_temper
 - `sources` lists Zarr groups. The first group for a standard study is `observations/<key>`. Additional observation groups can be shared between notebooks without their own route. `atlas.sources(key)` reads all available groups from one snapshot on their native axes. The generic plot uses the first group. Use a custom notebook for joins across different times, coordinates or units.
 - `instruments` lists the relevant sensor codes. An instrument or platform declared here describes a capability. Attribution of a particular measurement depends on the source records.
 
+## Supplemental feeds
+
+These feeds are declared after the first source of their notebook. The generic plot does not draw them. They appear as [derived products](../algorithms/README.md) where one is declared, and in `atlas.sources(key)`. A batch without one of them still publishes, and products that need it are left out. The bundled `data/` folder has none.
+
+| Notebook | Feed | Value |
+| --- | --- | --- |
+| Space weather | `solar_wind`, `solar_wind_density`, `imf_bz` | Speed, density and GSM Bz at the L1 craft in use at the time |
+| Space weather | `protons`, `electrons` | Flux of protons from 10 MeV and electrons from 2 MeV at each GOES |
+| Space weather | `geomagnetic_field` | Northward field Hp at each GOES, without minutes of thruster firing |
+| Lightning | `lightning_rate` | Flashes per observed minute, for each hour and GOES |
+| Fire | `thermal_power` | Power of all detections, for each hour and satellite |
+| Fire | `landsat_scenes` | Cloud cover of each catalogued Landsat scene |
+| Weather | `wind_speed`, `dewpoint`, `pressure` | Further readings from the same airport reports |
+
+Several of them hold two satellites. Select one `platform` before you take a minimum, a maximum or a mean.
+
 ## Observation feeds and events
 
-Each declared `observations/<name>` needs `samples/<name>.json` in the published batch. See [weather](../data/samples/weather.json) for a complete file. Include `title`, `agency`, `source_url`, `description`, `variable`, `unit` and nonempty `records`. Each record carries an offset-aware ISO time, a finite numeric `value`, a `label`, `lat` and `lon`. Set both coordinates to null for a nongeographic series. Include `body` and `instrument` where known. A matching `platform` name or alias can also identify a satellite in the published registry.
+The first source of a notebook needs `samples/<name>.json` in the published batch. Further `observations/<name>` sources are read when their file is there. See [weather](../data/samples/weather.json) for a complete file. Include `title`, `agency`, `source_url`, `description`, `variable`, `unit` and nonempty `records`. Each record carries an offset-aware ISO time, a finite numeric `value`, a `label`, `lat` and `lon`. Set both coordinates to null for a nongeographic series. Include `body` and `instrument` where known. A matching `platform` name or alias can also identify a satellite in the published registry.
 
-For a new provider, stage these files alongside the rest of a complete weekly batch and use `dataviz refresh --from-dir PATH`. A scheduled network refresh needs a collector that writes that same file in [collect](../src/dataviz/jobs.py). A TOML entry by itself cannot fetch data from a new API.
+For a new provider, stage these files alongside the rest of a complete weekly batch and use `dataviz refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/dataviz/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
 
 Tag a group of individual measurements with a common `event` string, then define the event on the study. For instance, a detector could assign all observations within a cold spell the same ID.
 

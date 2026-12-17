@@ -286,7 +286,7 @@ function mountStorm(sources, { showDialog, coordinates, query }) {
     const { choices } = source.spec;
     $("label[for=region]").textContent = source.key ? "Flash cluster" : "Storm region";
     $(".storm-controls .note").textContent = source.key
-      ? "Clusters group nearby flashes in the saved hour. A cluster may include several storm cells or part of one."
+      ? "Clusters group nearby flashes in the window of each region. A cluster may include several storm cells or part of one."
       : "Dots mark optical flash centers. GLM detects both in-cloud and cloud-to-ground lightning.";
     picker.innerHTML = choices.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("");
     picker.onchange = () => {

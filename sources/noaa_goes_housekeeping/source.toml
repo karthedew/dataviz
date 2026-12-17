@@ -1,0 +1,157 @@
+# Temperatures, currents, modes and calibration registers that NOAA publishes inside the
+# Level 1b files. Satellite telemetry itself is not public, so this is what can be had.
+title = "GOES housekeeping and calibration"
+agency = "NOAA"
+access = "open"
+license = "NOAA open data, free to use"
+url = "https://registry.opendata.aws/noaa-goes/"
+hosts = ["noaa-goes19.s3.amazonaws.com", "noaa-goes18.s3.amazonaws.com"]
+every = "1h"
+timeout = "60s"
+# An hour of both satellites is about 3 MB and the listings 1.5 MB. The two SUVI images
+# add 10 MB every third hour. That makes 190 MB a day, the rest is room to catch up.
+max_mb_per_run = 60
+max_mb_per_day = 250
+discards = "The measurements the files are for, every sample after the first valid one, the attitude and orbit quaternions, and flags about the processing on the ground."
+adapter = "adapter.py"
+
+# GOES-19
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "EXIS-L1b-SFXR/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "EXIS", product = "EXIS-L1b-SFXR" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "EXIS-L1b-SFEU/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "EXIS", product = "EXIS-L1b-SFEU" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "SEIS-L1b-SGPS/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "SEISS", product = "SEIS-L1b-SGPS" }
+limit = { count = 1, per = "1h" }
+
+# The small sector in scan mode 6, the one in use. Band 1 is visible, band 13 infrared.
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "ABI-L1b-RadM/{day:%Y/%j}/{hour:%H}/OR_ABI-L1b-RadM1-M6C01_"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "ABI", product = "ABI-L1b-RadM-C01" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "ABI-L1b-RadM/{day:%Y/%j}/{hour:%H}/OR_ABI-L1b-RadM1-M6C13_"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "ABI", product = "ABI-L1b-RadM-C13" }
+limit = { count = 1, per = "1h" }
+
+# One image is 5 MB and three numbers, so every three hours is enough.
+[[request]]
+format = "file"
+bucket = "noaa-goes19"
+prefix = "SUVI-L1b-Fe195/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-19", instrument = "SUVI", product = "SUVI-L1b-Fe195" }
+limit = { count = 1, per = "3h" }
+
+# GOES-18
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "EXIS-L1b-SFXR/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "EXIS", product = "EXIS-L1b-SFXR" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "EXIS-L1b-SFEU/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "EXIS", product = "EXIS-L1b-SFEU" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "SEIS-L1b-SGPS/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "SEISS", product = "SEIS-L1b-SGPS" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "ABI-L1b-RadM/{day:%Y/%j}/{hour:%H}/OR_ABI-L1b-RadM1-M6C01_"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "ABI", product = "ABI-L1b-RadM-C01" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "ABI-L1b-RadM/{day:%Y/%j}/{hour:%H}/OR_ABI-L1b-RadM1-M6C13_"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "ABI", product = "ABI-L1b-RadM-C13" }
+limit = { count = 1, per = "1h" }
+
+[[request]]
+format = "file"
+bucket = "noaa-goes18"
+prefix = "SUVI-L1b-Fe195/{day:%Y/%j}/{hour:%H}/"
+names = "goes_r"
+set = { platform = "GOES-18", instrument = "SUVI", product = "SUVI-L1b-Fe195" }
+limit = { count = 1, per = "3h" }
+
+[[dataset]]
+id = "readings"
+title = "Housekeeping and calibration readings"
+frame = "space"
+key = ["platform", "instrument", "metric", "time"]
+primary = "value"
+partition = "month"
+keep = "365d"
+cadence = "1h"
+health = "on-board"
+sampling = { design = "capped", ledger = "files", note = "The first valid value in one file an hour, one every three hours for SUVI. The time is the start of that file. Calibration coefficients are set on the ground and written into the files." }
+
+[dataset.columns]
+time = {}
+platform = {}
+# Empty for a reading of the spacecraft itself.
+instrument = {}
+metric = { type = "string" }
+value = { type = "float64", units = "1", name = "Reading, in the unit of its row" }
+# As the file states it. Solar array currents are raw counts, and the file gives no scale.
+unit = { type = "string" }
+kind = { type = "string", name = "health or calibration" }
+register = { type = "string", name = "Field in the file" }
+meaning = { type = "string", name = "What the file says a flag value means" }
+
+[[dataset]]
+id = "files"
+title = "Housekeeping files read"
+frame = "space"
+key = ["platform", "product", "object"]
+version = "created"
+primary = "readings"
+partition = "month"
+keep = "365d"
+cadence = "1h"
+health = "self-measured"
+sampling = { design = "capped", note = "One row for each file that was read." }
+
+[dataset.columns]
+readings = { type = "int64", units = "1", name = "Readings in the file" }

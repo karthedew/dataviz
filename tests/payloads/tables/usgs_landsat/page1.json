@@ -1,0 +1,205 @@
+{
+ "type": "FeatureCollection",
+ "numberMatched": 722,
+ "numberReturned": 200,
+ "links": [
+  {
+   "rel": "next",
+   "title": "Next page of Items",
+   "method": "GET",
+   "type": "application/geo+json",
+   "href": "https://landsatlook.usgs.gov/stac-server/search?query=%7B%22platform%22%3A%7B%22in%22%3A%5B%22LANDSAT_8%22%2C%22LANDSAT_9%22%5D%7D%2C%22created%22%3A%7B%22gte%22%3A%222026-12-16T05%3A45%3A57Z%22%2C%22lt%22%3A%222026-12-17T05%3A45%3A57Z%22%7D%7D&fields=%7B%22include%22%3A%5B%22id%22%2C%22geometry%22%2C%22properties%22%5D%2C%22exclude%22%3A%5B%22assets%22%5D%7D&collections=landsat-c2l1&limit=200&next=2026-12-16T16%3A51%3A05.308960Z%2CLC09_L1GT_020117_20261216_20261216_02_T2%2Clandsat-c2l1"
+  },
+  {
+   "rel": "root",
+   "type": "application/json",
+   "href": "https://landsatlook.usgs.gov/stac-server"
+  }
+ ],
+ "features": [
+  {
+   "stac_version": "1.0.0",
+   "bbox": [
+    133.10503149249718,
+    -35.66187459449249,
+    135.59955860204417,
+    -33.560705019031005
+   ],
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       133.60989701977655,
+       -33.560705019031005
+      ],
+      [
+       133.10503149249718,
+       -35.272191753146124
+      ],
+      [
+       135.13617157968952,
+       -35.66187459449249
+      ],
+      [
+       135.59955860204417,
+       -33.943425439255144
+      ],
+      [
+       133.60989701977655,
+       -33.560705019031005
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "LC09_L1TP_100084_20261217_20261217_02_T1",
+   "collection": "landsat-c2l1",
+   "type": "Feature",
+   "properties": {
+    "landsat:scene_id": "LC91000842026351LGN00",
+    "landsat:wrs_row": "084",
+    "landsat:cloud_cover_land": 1.97,
+    "platform": "LANDSAT_9",
+    "landsat:wrs_path": "100",
+    "accuracy:geometric_y_bias": 0,
+    "landsat:collection_number": "02",
+    "view:sun_elevation": 60.36514736,
+    "datetime": "2026-12-17T00:52:19.380563Z",
+    "instruments": [
+     "OLI",
+     "TIRS"
+    ],
+    "proj:shape": [
+     7781,
+     7731
+    ],
+    "eo:cloud_cover": 42.98,
+    "landsat:correction": "L1TP",
+    "accuracy:geometric_x_bias": 0,
+    "landsat:wrs_type": "2",
+    "created": "2026-12-17T05:40:32.254Z",
+    "view:sun_azimuth": 76.14916169,
+    "view:off_nadir": 0,
+    "accuracy:geometric_rmse": 7.349,
+    "proj:epsg": 32653,
+    "accuracy:geometric_x_stddev": 4.915,
+    "proj:transform": [
+     30,
+     0,
+     325185,
+     0,
+     -30,
+     -3713685
+    ],
+    "accuracy:geometric_y_stddev": 5.464,
+    "updated": "2026-12-17T05:40:32.254Z",
+    "landsat:collection_category": "T1"
+   }
+  },
+  {
+   "stac_version": "1.0.0",
+   "bbox": [
+    179.53464090373646,
+    50.60994556558471,
+    -177.08718386107603,
+    52.75751654872399
+   ],
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       [
+        180,
+        50.97736643557447
+       ],
+       [
+        179.53464090373646,
+        51.058679944496454
+       ],
+       [
+        180,
+        52.16492075431019
+       ],
+       [
+        180,
+        50.97736643557447
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -180,
+        52.16492075431019
+       ],
+       [
+        -179.75071445485327,
+        52.75751654872399
+       ],
+       [
+        -177.08718386107603,
+        52.30094850415487
+       ],
+       [
+        -177.89724184488412,
+        50.60994556558471
+       ],
+       [
+        -180,
+        50.97736643557447
+       ],
+       [
+        -180,
+        52.16492075431019
+       ]
+      ]
+     ]
+    ],
+    "type": "MultiPolygon"
+   },
+   "id": "LC09_L1TP_084024_20261216_20261217_02_T1",
+   "collection": "landsat-c2l1",
+   "type": "Feature",
+   "properties": {
+    "landsat:scene_id": "LC90840242026350LGN00",
+    "landsat:wrs_row": "024",
+    "landsat:cloud_cover_land": -1,
+    "platform": "LANDSAT_9",
+    "landsat:wrs_path": "084",
+    "accuracy:geometric_y_bias": 0,
+    "landsat:collection_number": "02",
+    "view:sun_elevation": 13.75678047,
+    "datetime": "2026-12-16T22:49:31.772558Z",
+    "instruments": [
+     "OLI",
+     "TIRS"
+    ],
+    "proj:shape": [
+     8121,
+     8041
+    ],
+    "eo:cloud_cover": 100,
+    "landsat:correction": "L1TP",
+    "accuracy:geometric_x_bias": 0,
+    "landsat:wrs_type": "2",
+    "created": "2026-12-17T05:35:29.718Z",
+    "view:sun_azimuth": 165.48472686,
+    "view:off_nadir": 0,
+    "accuracy:geometric_rmse": 9.848,
+    "proj:epsg": 32601,
+    "accuracy:geometric_x_stddev": 7.696,
+    "proj:transform": [
+     30,
+     0,
+     254685,
+     0,
+     -30,
+     5849715
+    ],
+    "accuracy:geometric_y_stddev": 6.143,
+    "updated": "2026-12-17T05:35:29.718Z",
+    "landsat:collection_category": "T1"
+   }
+  }
+ ]
+}

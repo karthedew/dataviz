@@ -176,6 +176,13 @@ def test_registry_rejects_invalid_packages(tmp_path, old, new, error):
         load_registry(tmp_path)
 
 
+def test_platform_tables_are_left_to_the_new_loader(tmp_path):
+    ground = '[platforms.airports]\nname = "METAR airports"\nlocation = "ground"\n'
+    package(tmp_path, PACKAGE + ground)
+    package(tmp_path, 'name = "Ground"\nagency = "NOAA"\n' + ground, "ground")
+    assert list(load_registry(tmp_path)) == ["60133"]
+
+
 def test_ambiguous_fleets_and_missing_tracks_are_rejected(tmp_path):
     package(tmp_path)
     package(tmp_path, PACKAGE.replace("Example", "Another"), "second")
@@ -183,6 +190,15 @@ def test_ambiguous_fleets_and_missing_tracks_are_rejected(tmp_path):
         load_registry(tmp_path)
     with pytest.raises(ValueError, match="Missing tracks"):
         apply_registry({"satellites": []}, load_registry())
+
+
+def test_a_satellite_without_a_saved_track_is_skipped(tmp_path):
+    new = '[satellites.37849]\nname = "Suomi NPP"\n'
+    package(tmp_path, PACKAGE + new)
+    doc = json.loads((SAMPLES / "orbits.json").read_bytes())
+    assert "37849" not in {s["id"] for s in doc["satellites"]}
+    members = apply_registry(doc, load_registry(tmp_path))["satellites"]
+    assert [s["id"] for s in members] == ["60133"]
 
 
 def test_registry_overrides_archived_metadata_without_moving_the_track(tmp_path):
@@ -197,3 +213,45 @@ def test_registry_overrides_archived_metadata_without_moving_the_track(tmp_path)
     track["elements"]["NORAD_CAT_ID"] = -1
     with pytest.raises(ValueError, match="disagree"):
         apply_registry(doc, fleet)
+
+
+def test_a_disabled_group_is_neither_collected_nor_drawn(tmp_path):
+    other = PACKAGE.replace("60133", "41836").replace("GOES-19", "H9")
+    other = other.replace("Example", "Foreign").replace("Eastern", "Himawari-9")
+    package(tmp_path)
+    package(tmp_path, "enabled = false\n" + other, "foreign")
+    assert list(load_registry(tmp_path)) == ["60133"]
+    hidden = load_registry(tmp_path, enabled=False)
+    assert list(hidden) == ["41836"]
+    # A week saved before the switch still contains the track.
+    repo = ic.Repository.create(ic.in_memory_storage())
+    tracks = Atlas(repo, ingest(repo)).read("orbits")
+    assert "41836" in tracks.satellite.values
+    shown = {s["name"] for s in plots.earth(tracks).model["orbits"]["satellites"]}
+    assert "GOES-19" in shown and "Himawari-9" not in shown
+
+
+def test_disabled_packages_are_still_validated(tmp_path):
+    package(tmp_path)
+    package(tmp_path, "enabled = false\n" + PACKAGE.replace("boom", "bad"), "broken")
+    with pytest.raises(ValueError, match="model.deck"):
+        load_registry(tmp_path)
+
+
+def test_enabled_must_be_boolean_and_something_must_remain(tmp_path):
+    package(tmp_path, 'enabled = "no"\n' + PACKAGE)
+    with pytest.raises(ValueError, match="enabled must be boolean"):
+        load_registry(tmp_path)
+    (tmp_path / "example/constellation.toml").write_text("enabled = false\n" + PACKAGE)
+    with pytest.raises(ValueError, match="is disabled"):
+        load_registry(tmp_path)
+
+
+def test_only_us_operated_groups_are_enabled():
+    groups = {s["group"] for s in load_registry().values()}
+    assert groups.isdisjoint({"Himawari", "Meteosat", "Copernicus"})
+    assert {s["group"] for s in load_registry(enabled=False).values()} == {
+        "Himawari",
+        "Meteosat",
+        "Copernicus",
+    }

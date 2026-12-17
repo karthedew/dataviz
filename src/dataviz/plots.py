@@ -53,9 +53,21 @@ def _rows(ds: xr.Dataset) -> list[dict]:
     ]
 
 
+def constellations_in(ds: xr.Dataset) -> dict[str, list[str]]:
+    """Group the tracks to display. Saved weeks can still hold switched-off groups."""
+    hidden = load_registry(enabled=False)
+    groups = {}
+    for sat in ds.attrs["catalog"]:
+        if sat["id"] not in hidden:
+            groups.setdefault(sat["group"], []).append(sat["id"])
+    return groups
+
+
 def _tracks(ds: xr.Dataset, constellations: Iterable[str] | None = None) -> dict:
     attrs = dict(ds.attrs)
     catalog = {s["id"]: s for s in attrs.pop("catalog")}
+    shown = {key for members in constellations_in(ds).values() for key in members}
+    ds = ds.isel(satellite=[key in shown for key in ds.satellite.values])
     if constellations is not None:
         wanted = (
             {constellations} if isinstance(constellations, str) else set(constellations)

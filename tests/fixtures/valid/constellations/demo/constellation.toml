@@ -1,0 +1,55 @@
+name = "Demo fleet"
+order = 10
+agency = "NOAA / NASA"
+color = "#54deff"
+feed = "GROUP=weather"
+# The old pages read these two. The loader accepts and ignores them.
+phenomena = ["fire"]
+related_notebooks = ["fire", { page = "fire", title = "Fires", params = { play = 1 } }]
+
+[model]
+deck = "boom"
+panels = 5
+
+[instruments.VIIRS]
+name = "Visible Infrared Imaging Radiometer Suite"
+description = "Clouds, fires and ice"
+
+[instruments.GLM]
+name = "Geostationary Lightning Mapper"
+description = "In-cloud and cloud-to-ground flashes"
+
+[satellites.60133]
+name = "GOES-19"
+aliases = ["GOES East"]
+summary = "Lightning over the Americas."
+url = "https://www.nesdis.noaa.gov/"
+instruments = ["GLM"]
+
+[satellites.43013]
+name = "NOAA-20"
+instruments = ["VIIRS"]
+model = { panels = 4 }
+
+[satellites.54234]
+name = "NOAA-21"
+
+[satellites.37849]
+name = "Suomi NPP"
+aliases = ["SNPP"]
+feed = "CATNR=37849"
+
+[satellites.27424]
+name = "Aqua"
+
+[platforms.solar-1]
+name = "SOLAR-1"
+aliases = ["SOLAR1"]
+location = "l1"
+instruments = []
+
+[platforms.airports]
+name = "METAR airports"
+location = "ground"
+agency = "National weather services"
+instruments = []

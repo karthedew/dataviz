@@ -306,7 +306,7 @@ function mountAtlas(model) {
       `
        ${
          storm
-           ? '<p>Each dot appears at the first recorded event of a GOES-19 flash. Choose a tail to keep it visible for that many minutes. The saved regions are fixed geographic windows and can cover multiple storm cells. <a href="https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/" target="_blank" rel="noopener">NOAA GLM</a> observes total lightning and cannot tell whether a flash reached the ground. The weekly sample is a separate, sparse dataset.</p>'
+           ? '<p>Each dot appears at the first recorded event of a GOES flash. Choose a tail to keep it visible for that many minutes. The regions are fixed geographic windows and can cover multiple storm cells. <a href="https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/" target="_blank" rel="noopener">NOAA GLM</a> observes total lightning and cannot tell whether a flash reached the ground. The weekly sample is a separate, sparse dataset.</p>'
            : ""
        }
        ${

@@ -3,7 +3,7 @@ name = "Lightning clusters"
 version = "1.0.0"
 kind = "storms"
 pages = ["lightning"]
-description = "Group GLM flashes around fixed seeds within each continuous study window. The four one-hour samples can split moving storms or combine nearby cells. Clusters are exploratory."
+description = "Group GLM flashes around fixed seeds within each continuous study window. Windows last from a few minutes to one hour and can split moving storms or combine nearby cells. Clusters are exploratory."
 
 [inputs]
 flashes = "storms"

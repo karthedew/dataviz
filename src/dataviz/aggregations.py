@@ -18,13 +18,23 @@ def _summarize(
     closed: str,
     statistic: str,
     threshold: float | None = None,
+    platform: str | None = None,
+    fewest: int = 1,
 ) -> xr.Dataset:
     if type(hours) is not int or hours <= 0:
         raise ValueError("hours must be a positive integer")
     if closed not in ("left", "right"):
         raise ValueError("closed must be left or right")
+    if type(fewest) is not int or fewest < 1:
+        raise ValueError("fewest must be a positive integer")
     if statistic != "below" and threshold is not None:
         raise ValueError("threshold applies only to the below statistic")
+    if platform is not None:
+        # Two satellites in one feed stand in different places or see other ground.
+        if "platform" not in observations.coords:
+            raise ValueError("platform needs observations that name their platform")
+        labels = observations.platform
+        observations = observations.isel({labels.dims[0]: labels.values == platform})
 
     start, end = clock.time.values[[0, -1]]
     width = np.timedelta64(hours, "h")
@@ -60,12 +70,18 @@ def _summarize(
         else:
             raise ValueError(f"Unknown statistic {statistic!r}")
 
+    if platform is not None:
+        variable = f"{variable} · {platform}"
+
     grouped = readings.groupby(bins)
-    values = grouped.agg(reduction).reindex(index)
+    counts = grouped.size().reindex(index, fill_value=0)
+    # A few minutes cannot speak for an hour. Such an interval is a gap like any other.
+    counts = counts.where(counts >= fewest, 0)
+    values = grouped.agg(reduction).reindex(index).where(counts > 0)
     return xr.Dataset(
         data_vars={
             "value": ("time", values.to_numpy(dtype=float)),
-            "count": ("time", grouped.size().reindex(index, fill_value=0).to_numpy()),
+            "count": ("time", counts.to_numpy()),
         },
         coords={"time": edges[:-1]},
         attrs={"variable": variable, "unit": unit, "source": source},

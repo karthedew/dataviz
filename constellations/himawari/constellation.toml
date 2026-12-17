@@ -1,5 +1,7 @@
 name = "Himawari"
 order = 70
+# Orbital collects from U.S. spacecraft only. Set to true to bring this group back.
+enabled = false
 agency = "JMA"
 color = "#f3e363"
 feed = "GROUP=weather"

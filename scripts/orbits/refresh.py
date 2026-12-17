@@ -9,7 +9,7 @@ import json
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from skyfield.api import EarthSatellite, load, wgs84
 
@@ -32,7 +32,8 @@ def download(registry):
     elements = {}
     for query, members in feeds.items():
         url = f"{BASE}gp.php?{query}&FORMAT=json"
-        with urlopen(url, timeout=45) as response:
+        request = Request(url, headers={"User-Agent": "orbital-notebooks/0.1"})
+        with urlopen(request, timeout=45) as response:
             for row in json.load(response):
                 key = str(row["NORAD_CAT_ID"])
                 if key in members and (
@@ -111,6 +112,8 @@ def main():
         elements = {
             s["id"]: (s["source_url"], s["elements"]) for s in archive["satellites"]
         }
+        # The archive may be older than a satellite's entry.
+        registry = {key: sat for key, sat in registry.items() if key in elements}
     else:
         start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - WINDOW
         elements = download(registry)

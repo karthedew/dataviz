@@ -82,7 +82,7 @@ def search(start, end):
             HANS + "api/search/search",
             data=json.dumps(query).encode(),
             headers={
-                "User-Agent": "dataviz-science-notebooks/0.1",
+                "User-Agent": "orbital-notebooks/0.1",
                 "Content-Type": "application/json",
             },
         )

@@ -7,8 +7,19 @@ color = "#ffc361"
 body = "sun"
 mode = "series"
 overview = "on"
-sources = ["observations/space_weather", "solar/flares", "solar/regions", "solar/forecast"]
-instruments = ["EXIS"]
+sources = [
+    "observations/space_weather",
+    "solar/flares",
+    "solar/regions",
+    "solar/forecast",
+    "observations/solar_wind",
+    "observations/solar_wind_density",
+    "observations/imf_bz",
+    "observations/protons",
+    "observations/electrons",
+    "observations/geomagnetic_field",
+]
+instruments = ["EXIS", "SEISS", "MAG"]
 
 [[events]]
 name = "Solar flares"
