@@ -94,7 +94,9 @@ test("selecting a shared marker cycles every event and updates the flare deep li
     value: "", style: {}, classList: { toggle() {} }, querySelectorAll: () => buttons,
   };
   const navigated = [];
+  const analysis = new Map();
   const ctx = diskContext({
+    setAnalysisParameter: (k, v) => analysis.set(k, v),
     $, pages: null, location: { search: "?view=flares" }, URLSearchParams,
     history: { replaceState: (_, __, url) => navigated.push(new URLSearchParams(url)) },
   });
@@ -109,8 +111,11 @@ test("selecting a shared marker cycles every event and updates the flare deep li
   for (const _ of events) $("#sd-pins").onclick({ target });
   assert.deepEqual(new Set(navigated.map((q) => q.get("flare"))), new Set(events.map((e) => e.id)));
   assert.ok(navigated.every((q) => q.get("view") === "flares"));
+  assert.equal(analysis.get("flare"), navigated.at(-1).get("flare"));
   $("#sd-day").value = "2000-01-01";
   $("#sd-day").onchange();
   assert.equal(navigated.at(-1).get("flare"), null);
+  assert.equal(analysis.get("day"), "2000-01-01");
+  assert.equal(analysis.get("flare"), undefined);
   assert.match($(".sd-detail").innerHTML, /No events/);
 });

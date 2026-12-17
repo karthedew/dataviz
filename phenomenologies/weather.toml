@@ -1,0 +1,11 @@
+title = "Weather"
+order = 10
+category = "Atmosphere"
+description = "Compare air temperatures from airport METAR reports."
+icon = "cloud-sun"
+color = "#59c8ff"
+center = [32, -95]
+mode = "stations"
+overview = "on"
+sources = ["observations/weather"]
+instruments = ["TEMP"]

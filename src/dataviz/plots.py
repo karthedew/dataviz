@@ -105,7 +105,7 @@ class Figure:
 
         kind = self.model["kind"]
         model = self.model
-        if analysis_url and (kind in STUDIES or model.get("products")):
+        if analysis_url and (kind in PAGES or kind == "overview"):
             model = {**model, "analysisUrl": analysis_url}
         if snapshot_url and not pages:
             model = {**model, "snapshotUrl": snapshot_url}
@@ -155,7 +155,7 @@ class Figure:
             files.append("solar.js")
         if pages or "studies" in self.model or "storms" in self.model:
             files.extend(["science.css", "science.js"])
-        if pages or ("studies" in model and not solar and kind != "overview"):
+        if pages or ("studies" in model and kind != "overview"):
             files.extend(["study-plots.css", "study-plots.js"])
         if pages or "story" in self.model:
             files.extend(["story.css", "story.js"])
@@ -181,7 +181,10 @@ class Figure:
             )
         if pages or model.get("products"):
             files.extend(["products.css", "products.js"])
-        files.extend(["sky.css", "app.js"])
+        files.extend(["sky.css", "insights.css", "navigation.js"])
+        if pages or kind in PAGES:
+            files.extend(["reports.js", "reports.css"])
+        files.append("app.js")
         if "snapshotUrl" in model:
             files.append("updates.js")
         if earth or system:
@@ -212,7 +215,7 @@ class Figure:
         return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orbital · {self.model.get("title", "Earth observatory")}</title>
+<title>Constellation Insights · {self.model.get("title", "Constellation view")}</title>
 <style>@font-face{{font-family:Inter;src:url('{font}');font-weight:100 900}}
 body{{margin:0;background:#06070a;color:#fff}}</style>
 </head><body><main id="atlas"></main>
@@ -321,7 +324,7 @@ def replay(
             raise ValueError("Layer keys must be unique and nonempty")
         keys.add(layer.key)
         rendered.append(layer.model(start, end))
-    if not rendered:
+    if not rendered and not satellites:
         raise ValueError("Select at least one observation layer")
     return Figure(
         {
@@ -345,41 +348,15 @@ def replay(
 
 def overview(atlas: Atlas | None = None) -> Figure:
     atlas = atlas or Atlas()
-    sites = atlas.read("stations")
-    metar = atlas.study("weather")
-    ground = [
-        {
-            "name": "Weather stations",
-            "study": "weather",
-            **metar.attrs,
-            "description": "Airport locations in the sample. Enable Weather under Layers for timestamped temperatures.",
-            "records": list(
-                {
-                    row["label"]: {k: row[k] for k in ("label", "lat", "lon")}
-                    for row in _rows(metar)
-                }.values()
-            ),
-        },
-        {
-            "name": "Seismographs",
-            "study": "earthquake",
-            **sites.attrs,
-            "records": [
-                {"label": f"{code} · {name}", "lat": lat, "lon": lon}
-                for code, name, lat, lon in zip(
-                    sites.station.values,
-                    sites.name.values,
-                    sites.lat.values,
-                    sites.lon.values,
-                    strict=True,
-                )
-            ],
-        },
-    ]
+    from .domain import attach_operations, ground_groups, overview_layers
+
+    ground = ground_groups(atlas)
+    composite = replay(atlas, overview_layers(atlas), satellites=True).model
+    attach_operations(atlas, composite["orbits"]["satellites"])
     counts = atlas.daily_counts()
     return Figure(
         {
-            **replay(atlas, satellites=True).model,
+            **composite,
             **_page(atlas, "overview"),
             "ground": ground,
             "coverage": {

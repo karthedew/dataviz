@@ -1,8 +1,17 @@
+# /// script
+# requires-python = ">=3.14,<3.15"
+#
+# [tool.marimo-studio]
+# default = "observations"
+# ///
+
 import marimo
 
 __generated_with = "0.25.2"
 app = marimo.App(
-    css_file="orbital.css", width="full", app_title="Volcanology · Orbital"
+    css_file="orbital.css",
+    width="full",
+    app_title="Volcanology · Constellation Insights",
 )
 
 
@@ -12,8 +21,9 @@ def _():
 
     from dataviz import plots, volcanology
     from dataviz.live import watch_snapshots
+    from dataviz.studio import studio_views
 
-    return watch_snapshots, mo, plots, volcanology
+    return mo, plots, studio_views, volcanology, watch_snapshots
 
 
 @app.cell
@@ -39,7 +49,7 @@ def _(atlas, mo, volcanology):
             (k for k, v in _names.items() if v == "kilauea"),
             next(iter(_names), "No volcano catalog"),
         ),
-        label="Initial volcano",
+        label="Volcano",
     )
     radius = mo.ui.dropdown([5, 10, 25, 50], value=25, label="Radius (km)")
     mo.hstack([volcano, radius], justify="start")
@@ -75,6 +85,12 @@ def _(atlas, catalog, mo, radius, volcano, volcanology):
 
     thermal, earthquakes, reports = map(_week, (thermal, earthquakes, reports))
     return earthquakes, reports, summit, thermal
+
+
+@app.cell
+def _(dashboard, studio_views):
+    observations_view, presentation, bulletin = studio_views(dashboard)
+    return bulletin, observations_view, presentation
 
 
 if __name__ == "__main__":

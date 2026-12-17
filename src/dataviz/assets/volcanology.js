@@ -74,10 +74,8 @@ function volcanoTerrainLink({ id, lat, lon }, link) {
 function volcanoLayout(spec) {
   if (!spec)
     return `<section class="missing-volcano"><h2>Volcanology</h2><p>This snapshot predates the volcano catalog. Run <code>uv run dataviz ingest</code> and restart the atlas to load the bundled observations.</p></section>`;
-  return `<div class="study-heading">
-    <div class="study-title">${icon("mountain", 24)}<h1>Volcanology</h1></div>
+  return `<div class="study-heading summit-heading">
     <div class="summit-picker"><select id="volcano" aria-label="Volcano">${spec.choices.map((site) => `<option value="${esc(site.id)}">${esc(site.name)}</option>`).join("")}</select><span id="volcano-region"></span></div>
-    <span class="date-range">${dateLabel(spec.start, "date")} – ${dateLabel(spec.end, "date")}, ${new Date(spec.end).getUTCFullYear()} UTC</span>
   </div>
   <div class="dashboard-core">
     <div id="scene"><div id="tiles"></div>
@@ -334,6 +332,8 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
     map.draw(points);
   }
   function configure(initial) {
+    setAnalysisParameter("volcano", site.id);
+    setAnalysisParameter("radius", radius);
     picker.value = site.id;
     $("#radius").value = radius;
     $("#v-hours").value = hours;

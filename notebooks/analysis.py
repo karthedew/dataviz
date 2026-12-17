@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium", app_title="Observation analysis · Orbital")
+app = marimo.App(width="medium", app_title="Analysis · Constellation Insights")
 
 
 @app.cell(hide_code=True)
@@ -11,11 +11,11 @@ def _():
     import numpy as np
     import pandas as pd
 
-    from dataviz import analysis, plots
+    from dataviz import analysis, plots, volcanology
     from dataviz.catalog import STUDIES
     from dataviz.store import Atlas
 
-    return Atlas, STUDIES, analysis, ic, mo, np, pd, plots
+    return Atlas, STUDIES, analysis, ic, mo, np, pd, plots, volcanology
 
 
 @app.cell(hide_code=True)
@@ -37,10 +37,12 @@ def _(mo, params):
     mo.vstack(
         [
             mo.md("""
-        # Observation analysis
+        **Constellation Insights** &nbsp; / &nbsp; Analysis
 
-        Choose a source and time window, then compare models on the same observations.
-        To change the Python, open the editor instructions below the filters.
+        # Explore observations across constellations
+
+        Choose a primary measurement or event. Add data from other bodies on the
+        same UTC timeline, then edit the Python to test your own model.
         """),
             mo.accordion({"Change snapshot": version}),
         ]
@@ -64,9 +66,15 @@ def _(Atlas, ic, mo, version):
 
 
 @app.cell(hide_code=True)
-def _(STUDIES, atlas, mo, params):
+def _(STUDIES, analysis, atlas, mo, params, volcanology):
     storms = atlas.storms()
-    _feeds = {s.title: key for key, s in STUDIES.items()}
+    available = analysis.groups(atlas)
+    summits = volcanology.sites(atlas)
+    _feeds = {
+        s.title: key for key, s in STUDIES.items() if f"observations/{key}" in available
+    }
+    if summits:
+        _feeds["Volcanology"] = "volcanology"
     if storms is not None:
         _feeds["Lightning storms"] = "storms"
     for _p in atlas.products():
@@ -75,7 +83,9 @@ def _(STUDIES, atlas, mo, params):
     _initial = next(
         (k for k, v in _feeds.items() if v == _requested), next(iter(_feeds))
     )
-    feed = mo.ui.dropdown(_feeds, value=_initial, label="Study")
+    feed = mo.ui.dropdown(
+        _feeds, value=_initial, label="Primary source", searchable=True
+    )
     mo.vstack(
         [
             mo.md(f"**Data source** &nbsp; · &nbsp; Snapshot `{atlas.snapshot}`"),
@@ -83,21 +93,61 @@ def _(STUDIES, atlas, mo, params):
             *(
                 [
                     mo.callout(
-                        "This product is unavailable in this snapshot. Choose a published source above.",
+                        "This source is unavailable in this snapshot. Choose a published source above.",
                         kind="warn",
                     )
                 ]
-                if params.get("product") and _requested not in _feeds.values()
+                if _requested and _requested not in _feeds.values()
                 else []
             ),
         ]
     )
-    return feed, storms
+    return available, feed, storms, summits
 
 
 @app.cell(hide_code=True)
-def _(atlas, feed, mo, params, plots, storms):
+def _(feed, mo, params, summits):
+    volcano = radius = variable = None
+    if feed.value == "volcanology":
+        _sites = {s["name"]: s["id"] for s in summits}
+        _name = next(
+            (k for k, v in _sites.items() if v == params.get("volcano", "kilauea")),
+            next(iter(_sites)),
+        )
+        volcano = mo.ui.dropdown(_sites, value=_name, label="Volcano", searchable=True)
+        _radius = params.get("radius")
+        radius = mo.ui.dropdown(
+            ["5", "10", "25", "50"],
+            value=_radius if _radius in {"5", "10", "25", "50"} else "25",
+            label="Radius (km)",
+        )
+        variable = mo.ui.dropdown(
+            {"Magnitude": "earthquake", "Thermal power": "fire"},
+            value="Thermal power" if params.get("variable") == "fire" else "Magnitude",
+            label="Measurement",
+        )
+    mo.hstack(
+        [volcano, radius, variable], justify="start", wrap=True
+    ) if volcano is not None else None
+    return radius, variable, volcano
+
+
+@app.cell(hide_code=True)
+def _(
+    atlas,
+    feed,
+    mo,
+    params,
+    plots,
+    radius,
+    storms,
+    summits,
+    variable,
+    volcano,
+    volcanology,
+):
     product_key = feed.value if "@" in feed.value else None
+    summit = None
     if product_key:
         original = atlas.product_observations(product_key)
         study = (
@@ -106,6 +156,12 @@ def _(atlas, feed, mo, params, plots, storms):
         mo.stop(
             not original.sizes["obs"],
             mo.md("No matching observations in this product."),
+        )
+    elif volcano is not None:
+        study = "volcanology"
+        summit = next(s for s in summits if s["id"] == volcano.value)
+        original = volcanology.nearby(
+            atlas.volcano_observations(variable.value), summit, int(radius.value)
         )
     else:
         study = feed.value
@@ -116,17 +172,35 @@ def _(atlas, feed, mo, params, plots, storms):
         if _same and params.get("story")
         else None
     )
-    use_group = (
-        mo.ui.checkbox(label=story_group[0], value=True) if story_group else None
-    )
+    focus = None
+    _row = params.get("row", "")
+    if (
+        _same
+        and not story_group
+        and not product_key
+        and study not in {"storms", "volcanology"}
+        and _row.isascii()
+        and _row.isdigit()
+        and len(_row) < 12
+        and int(_row) < original.sizes["obs"]
+    ):
+        focus = int(_row)
+    _caption = story_group[0] if story_group else None
+    if focus is not None:
+        _caption = f"Only the chosen observation · {original.label.values[focus]}"
+    use_group = mo.ui.checkbox(label=_caption, value=True) if _caption else None
     use_group
-    return original, product_key, story_group, study, use_group
+    return focus, original, product_key, story_group, study, summit, use_group
 
 
 @app.cell(hide_code=True)
-def _(mo, original, params, product_key, story_group, study, use_group):
-    story_key = params["story"] if use_group is not None and use_group.value else None
+def _(focus, mo, original, params, product_key, story_group, study, use_group):
+    _enabled = use_group is not None and use_group.value
+    story_key = params["story"] if _enabled and story_group else None
+    row = focus if _enabled else None
     readings = story_group[1] if story_key else original
+    if row is not None:
+        readings = original.isel(obs=[row])
     source = readings.attrs
     location = None
     if study == "storms":
@@ -167,7 +241,7 @@ def _(mo, original, params, product_key, story_group, study, use_group):
             ),
         ]
     )
-    return location, readings, source, story_key
+    return location, readings, row, source, story_key
 
 
 @app.cell
@@ -181,7 +255,22 @@ def _(location, readings, study):
 
 
 @app.cell(hide_code=True)
-def _(analysis, location, mo, np, observations, params, pd, product_key, source, study):
+def _(
+    analysis,
+    atlas,
+    available,
+    location,
+    mo,
+    np,
+    observations,
+    original,
+    params,
+    pd,
+    row,
+    product_key,
+    source,
+    study,
+):
     if study == "storms":
         _case = next(s for s in source["storms"] if s["id"] == location.value)
         _first, _last = (
@@ -190,10 +279,15 @@ def _(analysis, location, mo, np, observations, params, pd, product_key, source,
         _intervals = {"1 minute": "1min", "5 minutes": "5min", "15 minutes": "15min"}
         _default = "1 minute"
     else:
-        _first = pd.Timestamp(observations.time.values[0]).floor("min")
-        _last = pd.Timestamp(observations.time.values[-1]).floor("min") + pd.Timedelta(
-            "1min"
+        _times = (
+            atlas.read("orbits").time.values
+            if study == "volcanology"
+            else original.time.values
+            if row is not None
+            else observations.time.values
         )
+        _first = pd.Timestamp(_times[0]).floor("min")
+        _last = pd.Timestamp(_times[-1]).floor("min") + pd.Timedelta("1min")
         _intervals = {
             "15 minutes": "15min",
             "1 hour": "1h",
@@ -216,7 +310,7 @@ def _(analysis, location, mo, np, observations, params, pd, product_key, source,
                 ),
                 _default,
             )
-    _lower = float(observations.value.min())
+    _lower = float(observations.value.min()) if observations.sizes["obs"] else 0.0
     if not np.isfinite(_lower):
         _lower = 0.0
     _settings = (
@@ -247,10 +341,27 @@ def _(analysis, location, mo, np, observations, params, pd, product_key, source,
             (k for k, v in choices.items() if str(v) == _settings.get(key)), default
         )
 
-    start = mo.ui.datetime(
-        _first, _last, value=_bound("start", _first), label="From UTC"
+    solar_disk = (
+        study == "space_weather"
+        and _settings.get("flares") == "1"
+        and "solar/flares" in available
     )
-    end = mo.ui.datetime(_first, _last, value=_bound("end", _last), label="Before UTC")
+    if solar_disk:
+        # GOES flux samples and the flare catalog may have different coverage.
+        _period = atlas.read("solar/flares").attrs
+        _first, _last = (
+            pd.Timestamp(_period[k]).tz_convert(None) for k in ("start", "end")
+        )
+    _from, _to = _first, _last
+    if solar_disk and _settings.get("day"):
+        _day = pd.to_datetime(_settings["day"], format="%Y-%m-%d", errors="coerce")
+        if _first.floor("D") <= _day < _last:
+            _from = max(_first, _day)
+            _to = min(_last, _day + pd.Timedelta("1D"))
+    start = mo.ui.datetime(
+        _first, _last, value=_bound("start", _from), label="From UTC"
+    )
+    end = mo.ui.datetime(_first, _last, value=_bound("end", _to), label="Before UTC")
     minimum = mo.ui.number(
         value=_lower, label=f"Minimum ({source['unit']})", debounce=True
     )
@@ -277,30 +388,145 @@ def _(analysis, location, mo, np, observations, params, pd, product_key, source,
             ),
         ]
     )
-    return degree, end, interval, minimum, start, statistic
+    return degree, end, interval, minimum, solar_disk, start, statistic
+
+
+@app.cell(hide_code=True)
+def _(available, mo, params, solar_disk, study, variable):
+    _defaults = []
+    if study == "storms":
+        _defaults = ["orbits", "observations/weather"]
+    if study == "volcanology":
+        _other = "fire" if variable.value == "earthquake" else "earthquake"
+        _defaults = [f"volcanology/{_other}", "volcanology/reports"]
+    if solar_disk:
+        _defaults = ["solar/flares", "solar/regions"]
+    if "compare" in params:
+        _defaults = params["compare"].split(",")
+    context = mo.ui.multiselect(
+        available,
+        value=[k for k in _defaults if k in available],
+        label="Additional datasets",
+        full_width=True,
+    )
+    mo.vstack(
+        [
+            mo.md("""
+        ## Connect other sources
+
+        Compare groups on the same UTC window. A shared time bin does not
+        imply a shared location. Static station inventories keep all times.
+        """),
+            context,
+        ]
+    )
+    return (context,)
+
+
+@app.cell(hide_code=True)
+def _(atlas, context, mo, observations, params):
+    body = None
+    if set(context.value) & {"orbits", "operations", "stations"}:
+        _catalog = atlas.bodies()
+        _names = (
+            set(observations.platform.values)
+            if "platform" in observations.coords
+            else set()
+        )
+        _options = {"All bodies": None}
+        _options.update(
+            {f"{b['group']} · {b['name']} ({b['id']})": b["id"] for b in _catalog}
+        )
+        _matches = [b["id"] for b in _catalog if b["name"] in _names]
+        _body = params.get("body", _matches[0] if len(_matches) == 1 else None)
+        _key = next((k for k, v in _options.items() if v == _body), "All bodies")
+        body = mo.ui.dropdown(
+            _options,
+            value=_key,
+            label="Orbit, station or operations body",
+            searchable=True,
+        )
+    positions = None
+    if "solar/flares" in context.value:
+        _modes = {
+            "All flares": "all",
+            "On disk": "mapped",
+            "Flare positions": "event",
+            "Region centers": "region",
+        }
+        _mode = next(
+            (k for k, v in _modes.items() if v == params.get("locations")), "All flares"
+        )
+        positions = mo.ui.dropdown(_modes, value=_mode, label="Flare positions")
+    mo.vstack([_ui for _ui in (body, positions) if _ui is not None])
+    return body, positions
+
+
+@app.cell(hide_code=True)
+def _(analysis, atlas, end, mo, params, positions, start):
+    flare = None
+    if positions is not None and start.value and end.value:
+        _events = analysis.context_window(
+            atlas.read("solar/flares"), start.value, end.value
+        )
+        _events = analysis.flare_positions(_events, positions.value)
+        _choices = {"All peaks": None}
+        for _event in _events.to_dataframe().to_dict("records"):
+            _label = f"{_event['class']} · {_event['peak']:%b %d at %H:%M} UTC · {_event['id']}"
+            _choices[_label] = _event["id"]
+        _key = next(
+            (k for k, v in _choices.items() if v == params.get("flare")), "All peaks"
+        )
+        flare = mo.ui.dropdown(
+            _choices, value=_key, label="Solar flare", searchable=True
+        )
+    flare
+    return (flare,)
 
 
 @app.cell(hide_code=True)
 def _(
+    analysis,
     atlas,
+    body,
+    context,
     degree,
     end,
+    flare,
     interval,
     location,
     minimum,
     mo,
+    positions,
     product_key,
+    radius,
+    row,
+    solar_disk,
     start,
     statistic,
     story_key,
     study,
+    variable,
+    volcano,
 ):
+    import os as _os
     import shlex as _shlex
 
     _settings = {
         "study": study,
         "story": story_key,
+        "row": row,
+        "flares": "1" if solar_disk else None,
+        "locations": positions.value if positions is not None else None,
+        "flare": flare.value if flare is not None else None,
         "product": product_key,
+        "compare": (",".join(context.value) or "none")
+        if context.value or study in {"storms", "volcanology"} or solar_disk
+        else None,
+        "body": (body.value or "all") if body is not None else None,
+        "volcano": volcano.value if volcano is not None else None,
+        "variable": variable.value if variable is not None else None,
+        "radius": radius.value if radius is not None else None,
         "snapshot": atlas.snapshot,
         "interval": interval.value,
         "statistic": statistic.value,
@@ -324,9 +550,10 @@ def _(
             *_flags,
         ]
     )
-    mo.accordion(
+    editor_link = analysis.editor_url(_os.environ.get("DATAVIZ_EDITOR_PORT"), _settings)
+    _help = mo.accordion(
         {
-            "Edit this selection in marimo": mo.md(f"""
+            "Start a separate editor from the terminal": mo.md(f"""
     Run this command from the project folder to open a local editor with the same snapshot and controls.
 
     ```sh
@@ -339,7 +566,24 @@ def _(
     """)
         }
     )
-    return (edit_command,)
+    mo.vstack(
+        [
+            *(
+                [
+                    mo.md(f"""
+        **[Edit this selection in marimo ↗]({editor_link})**
+
+        Sign in to the local editor with its launch token. If sign-in opens the default
+        notebook, return here and open this link again to restore your selection.
+        """)
+                ]
+                if editor_link
+                else []
+            ),
+            _help,
+        ]
+    )
+    return edit_command, editor_link
 
 
 @app.cell
@@ -360,6 +604,54 @@ def _(analysis, end, interval, selected, start, statistic):
     return (summary,)
 
 
+@app.cell
+def _(
+    analysis,
+    atlas,
+    body,
+    context,
+    end,
+    flare,
+    interval,
+    positions,
+    radius,
+    start,
+    statistic,
+    summary,
+    summit,
+):
+    # Additional groups remain xarray datasets. Edit this cell to join by
+    # location, body or instrument before aligning scalar measurements in UTC.
+    datasets = analysis.context_data(
+        atlas,
+        context.value,
+        start.value,
+        end.value,
+        body=body.value if body is not None else None,
+        summit=summit,
+        radius_km=int(radius.value) if radius is not None else 25,
+    )
+    sunspot = None
+    if positions is not None:
+        _events = analysis.flare_positions(datasets["solar/flares"], positions.value)
+        if flare is not None and flare.value:
+            _events = _events.isel(flare=_events.id == flare.value)
+            if "solar/regions" in datasets and _events.sizes["flare"]:
+                # The exact linked report may be dated outside the selected day.
+                _reports = atlas.read("solar/regions")
+                sunspot = _reports.isel(
+                    report=(
+                        (_reports.id == _events.region.values[0])
+                        & (_reports.time == _events.region_time.values[0])
+                    )
+                )
+        datasets["solar/flares"] = _events
+    aligned = analysis.compare(
+        summary, datasets, start.value, end.value, interval.value, statistic.value
+    )
+    return aligned, datasets, sunspot
+
+
 @app.cell(hide_code=True)
 def _(mo, selected, summary):
     mo.hstack(
@@ -373,6 +665,51 @@ def _(mo, selected, summary):
         ],
         wrap=True,
     )
+
+
+@app.cell(hide_code=True)
+def _(aligned, datasets, mo, sunspot):
+    from math import prod as _prod
+
+    def _inspect(df, count):
+        return mo.vstack(
+            [
+                mo.md(f"**{count:,} rows** · Preview of the first 100"),
+                mo.ui.table(
+                    df.head(100),
+                    selection=None,
+                    page_size=6,
+                    show_column_summaries=False,
+                    show_data_types=False,
+                    show_download=False,
+                ),
+            ]
+        )
+
+    _tabs = {}
+    if len(aligned.columns) > 2:
+        _tabs["UTC alignment"] = _inspect(aligned.reset_index(), len(aligned))
+    for _path, _ds in datasets.items():
+        _preview = _ds.isel({_d: slice(100) for _d in _ds.dims})
+        _tabs[_path] = _inspect(
+            _preview.to_dataframe().reset_index(), _prod(_ds.sizes.values())
+        )
+
+    if sunspot is not None and sunspot.sizes["report"]:
+        _tabs["Linked sunspot report · as issued"] = _inspect(sunspot.to_dataframe(), 1)
+
+    mo.vstack(
+        [
+            mo.md("""
+        ### Connected data
+
+        The editable cell exposes raw groups in `datasets`. `aligned` keeps the primary
+        statistic and count beside other observation series in separate units.
+        The minimum applies only to the primary measurement.
+        """),
+            mo.ui.tabs(_tabs),
+        ]
+    ) if _tabs else None
 
 
 @app.cell(hide_code=True)

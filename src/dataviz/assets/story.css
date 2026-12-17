@@ -305,17 +305,6 @@
   .story-bars.daily button {
     height: 135px;
   }
-  .story .globe-options {
-    top: 8px;
-    left: 8px;
-    right: auto;
-  }
-  .story .globe-options #sunlight {
-    display: none;
-  }
-  .story.solar-system .globe-options {
-    top: 54px;
-  }
   .story-status {
     gap: 6px;
     flex-wrap: wrap;

@@ -10,7 +10,7 @@ test("a saved clouds-off preference still starts SDO in true-scale Orbit view", 
   const elements = new Map();
   function element(selector) {
     if (!elements.has(selector)) elements.set(selector, {
-      classList: { toggle() {}, remove() {} },
+      classList: { toggle() {}, remove() {}, contains() { return false; } },
       style: { setProperty() {} },
       setAttribute() {},
       addEventListener() {},
@@ -18,6 +18,7 @@ test("a saved clouds-off preference still starts SDO in true-scale Orbit view", 
     return elements.get(selector);
   }
   const document = {
+    addEventListener() {},
     querySelector: (selector) => selector === "#altitude" ? null : element(selector),
     getElementById: (id) => element(".markers").innerHTML?.includes(id) ? element(id) : null,
   };
@@ -41,7 +42,7 @@ test("a saved clouds-off preference still starts SDO in true-scale Orbit view", 
       };
     },
   });
-  for (const file of ["globe.js", "ground-track.js", "app.js"]) {
+  for (const file of ["globe.js", "ground-track.js", "navigation.js", "app.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), context);
   }
   assert.equal(clouds, false);

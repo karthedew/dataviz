@@ -1,33 +1,5 @@
 /* Local time and the subsolar point share the same clock as the globe. */
-#sunlight svg,
-#sunlight:popover-open,
-#sunlight:hover,
-#sunlight.current-light {
-  color: var(--gold);
-}
-#solar-location {
-  color: var(--fg);
-  position: fixed;
-  inset: auto;
-  width: min(320px, calc(100vw - 14px));
-  max-height: calc(100dvh - 16px);
-  overflow: auto;
-  padding: 0;
-  margin: 0;
-  font-size: 13px;
-  background: #121318fc;
-  border: 1px solid #ffffff23;
-  box-shadow: 0 14px 45px #0009;
-}
-#solar-location .panel-heading {
-  padding: 7px 8px 0 17px;
-}
-#solar-location h2 {
-  font-size: 16px;
-}
-#solar-location h2 svg {
-  color: var(--gold);
-}
+#solar-location { font-size:13px; }
 .sun-body {
   display: grid;
   gap: 12px;
@@ -114,7 +86,7 @@
 #present small {
   color: var(--dim);
 }
-#atlas.present :is(.markers, #panel, #open, #compact-layers, #height-mode, .caption) {
+#atlas.present :is(.markers, .dashboard-core > #panel, #open, #toggle-layers, #height-mode, .caption) {
   display: none;
 }
 #solar-readout {
@@ -199,11 +171,6 @@
   }
   .solar-system .tools .panel {
     display: grid;
-  }
-  .globe-options button {
-    font-size: 11px;
-    padding: 6px 8px;
-    gap: 5px;
   }
   #solar-readout {
     bottom: 30px;

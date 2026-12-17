@@ -2,14 +2,16 @@
 # requires-python = ">=3.14,<3.15"
 #
 # [tool.marimo-studio]
-# default = "dashboard"
+# default = "observations"
 # ///
 
 import marimo
 
 __generated_with = "0.25.2"
 app = marimo.App(
-    css_file="orbital.css", width="full", app_title="Earthquakes · Orbital"
+    css_file="orbital.css",
+    width="full",
+    app_title="Earthquakes · Constellation Insights",
 )
 
 
@@ -17,8 +19,9 @@ app = marimo.App(
 def _():
     from dataviz import plots
     from dataviz.live import watch_snapshots
+    from dataviz.studio import studio_views
 
-    return watch_snapshots, plots
+    return plots, studio_views, watch_snapshots
 
 
 @app.cell
@@ -59,9 +62,15 @@ def _(atlas, limit, plots, readings, study, subset):
 
 @app.cell
 def _(dashboard, plots):
-    # Both Studio views consume the same event selection.
+    # Preserve the original narrative route alongside the science views.
     story = plots.story(dashboard)
     return (story,)
+
+
+@app.cell
+def _(dashboard, studio_views):
+    observations_view, presentation, bulletin = studio_views(dashboard)
+    return bulletin, observations_view, presentation
 
 
 if __name__ == "__main__":

@@ -13,21 +13,10 @@ import numpy as np
 import xarray as xr
 import zarr
 
-from .catalog import PAGES, ROOT, STUDIES
+from .catalog import OBSERVATIONS, PAGES, ROOT, SPECIAL_GROUPS
 
 ALGORITHMS = ROOT / "algorithms"
-_INPUTS = {
-    *(f"observations/{key}" for key in STUDIES),
-    "solar/flares",
-    "solar/regions",
-    "solar/forecast",
-    "volcanology/reports",
-    "volcanology/fire",
-    "volcanology/earthquake",
-    "storms",
-    "orbits",
-    "stations",
-}
+_INPUTS = SPECIAL_GROUPS | {f"observations/{key}" for key in OBSERVATIONS}
 _FIELDS = {
     "id",
     "version",

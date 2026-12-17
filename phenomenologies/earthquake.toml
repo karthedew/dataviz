@@ -1,0 +1,16 @@
+title = "Earthquakes"
+order = 40
+category = "Earth"
+description = "Relate USGS earthquake magnitudes to depth and location."
+icon = "activity"
+color = "#61dfb6"
+center = [20, -160]
+symbol = "ring"
+overview = "on"
+sources = ["observations/earthquake", "stations"]
+instruments = ["SEIS"]
+
+[[events]]
+name = "Earthquakes"
+group = "observations/earthquake"
+tag = "url"

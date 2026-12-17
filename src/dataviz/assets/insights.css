@@ -1,0 +1,262 @@
+/* The directory lives on the toolbar. Body controls and scientific overlays
+   belong to the map, with no dependency on the selected map renderer. */
+#atlas { position:relative; }
+#atlas > header {
+  --bar-height:62px;
+  display:flex; align-items:center; position:relative;
+  padding-inline:20px; gap:20px; height:var(--bar-height);
+}
+#atlas header .brand { display:flex; flex:none; color:var(--fg); margin-right:auto; }
+#bodies-toggle { flex:none; }
+#bodies-toggle:is(:hover,[aria-expanded=true]) { color:var(--gold); }
+#atlas header #bodies-toggle { margin-inline:-5px; }
+#toolbar-items:not([popover]) { display:flex; flex:none; align-items:center; gap:16px; width:max-content; }
+#toolbar-items:not([popover]) #notebook-nav { flex:none; width:max-content; }
+#menu, #toolbar-items:popover-open {
+  color:var(--fg); border:1px solid var(--line); border-radius:10px; background:var(--popover);
+}
+#menu { padding:8px 13px; font-size:14px; gap:10px; }
+#menu[aria-expanded=true] { color:var(--gold); }
+#menu[aria-expanded=true] svg { transform:rotate(180deg); }
+#toolbar-items:popover-open {
+  position:fixed; inset:calc(var(--bar-height) + 6px) 10px auto auto;
+  margin:0; width:min(282px,100vw - 20px); padding:8px;
+  max-height:calc(100dvh - var(--bar-height) - 14px);
+  box-shadow:0 18px 48px #0009; overflow:auto;
+}
+#toolbar-items:popover-open :is(#notebook-nav,.actions) {
+  display:grid; grid-template-columns:100%; width:100%; gap:2px; padding:0;
+}
+#toolbar-items:popover-open .actions { margin-top:7px; padding-top:7px; border-top:1px solid var(--line); }
+#toolbar-items:popover-open :is(.actions button,.notebook-switch > button,#notebook-nav > a) {
+  justify-content:start; width:100%; padding:10px 12px; gap:11px; margin:0;
+  font-size:14px; height:auto; font-weight:470; border:0; border-radius:7px;
+}
+#toolbar-items:popover-open .notebook-switch > button svg:last-child { margin-left:auto; }
+#toolbar-items:popover-open .actions .icon::after { content:attr(title); }
+#toolbar-items:popover-open #products span { display:block; }
+#toolbar-items:popover-open:has(#notebook-picker:not([hidden])) { width:min(820px,100vw - 20px); }
+#toolbar-items:popover-open:has(#notebook-picker:not([hidden])) :is(.actions,.open-lab) { display:none; }
+#toolbar-items:popover-open #notebook-picker {
+  position:static; padding:8px 3px 0; width:auto; max-height:none;
+  border:0; box-shadow:none; backdrop-filter:none; background:none;
+}
+#toolbar-items:popover-open .directory-head { display:none; }
+.brand { font-size:20px; font-weight:520; white-space:nowrap; letter-spacing:-.7px; }
+.brand b { color:#e8c99d; font-weight:570; }
+#notebook-nav { justify-content:flex-end; border:0; padding:0; }
+.notebook-switch { position:static; }
+.notebook-switch button > svg:first-child { transform:none; margin:0; }
+#notebook-picker {
+  inset:calc(100% + 8px) 16px auto auto;
+  width:min(820px,100% - 32px); padding:16px;
+  max-height:calc(100dvh - 116px); overflow:auto;
+  background:var(--popover); box-shadow:0 28px 80px #000b;
+}
+.directory-head { display:flex; align-items:baseline; gap:14px; padding:3px 5px 13px; }
+.directory-head strong { font-size:19px; letter-spacing:-.5px; font-weight:560; }
+.directory-head span { font-size:12px; color:var(--dim); }
+#notebook-picker label, .body-search {
+  padding:10px 12px; background:var(--inset-fill); border:1px solid var(--line); border-radius:8px;
+}
+#notebook-picker label:focus-within, .body-search:focus-within { border-color:var(--gold); }
+#categories { display:flex; gap:5px; padding:12px 0; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+#categories button { border:0; background:none; padding:6px 11px; font-size:13px; color:var(--dim); }
+#categories button:is(:hover,[aria-pressed=true]) { background:var(--selected); color:var(--gold); }
+#notebook-results { padding:9px 0 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(226px,100%),1fr)); gap:6px; }
+#notebook-results a { padding:14px 10px; align-items:start; }
+#notebook-results strong { display:block; font-size:14px; color:var(--fg); font-weight:570; }
+#notebook-results small { display:block; margin-top:5px; font-size:12px; line-height:1.45; font-weight:400; color:var(--dim); }
+#notebook-results .notebook-icon {
+  display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:10px;
+  color:var(--topic); background:color-mix(in srgb,var(--topic) 13%,transparent);
+}
+#notebook-results [role=status] { grid-column:1/-1; }
+#notebook-results [role=status]:empty { display:none; }
+/* Slide the fixed-width panel without squeezing its contents. Hovering
+   leaves both canvases at full width. Docking releases the negative margin. */
+#atlas.composite { --rail:clamp(300px,23.5vw,320px); --slide:240ms cubic-bezier(.22,.75,.28,1); }
+#atlas.composite > header { border-bottom:0; }
+#atlas.composite > header::after {
+  content:""; position:absolute; inset:auto 0 0 0;
+  height:1px; background:var(--line); pointer-events:none;
+  transition:left var(--slide);
+}
+#atlas.bodies-open > header::after { left:var(--rail); }
+#workspace { position:relative; display:flex; flex:1; min-height:0; min-width:0; overflow:hidden; }
+/* The preview inset narrows the controls' container queries. Absolute map
+   canvases still use the full padding box, so hovering never moves the camera. */
+#workspace > #scene {
+  --preview:0px;
+  min-width:0; overflow:hidden; padding-left:var(--preview);
+  transition:padding-left var(--slide);
+}
+#atlas.bodies-open:not(.bodies-pinned) #workspace > #scene { --preview:var(--rail); }
+#atlas #workspace :is(#timeline,#toggle-time,#flight-nav) {
+  margin-left:calc(var(--preview) / 2); transition:margin-left var(--slide);
+}
+#atlas #workspace #timeline { margin-left:var(--preview); }
+#atlas.composite #workspace > #panel {
+  position:relative; z-index:3; inset:auto; flex:none; width:var(--rail);
+  height:100%; max-height:none; max-width:none;
+  margin-right:calc(-1 * var(--rail)); transform:translateX(-100%);
+  background:var(--popover); border:0; border-right:1px solid var(--line);
+  border-radius:0; box-shadow:none; backdrop-filter:none;
+  transition:transform var(--slide), margin-right var(--slide), background-color var(--slide);
+}
+#atlas.composite.bodies-open #workspace > #panel { transform:translateX(0); }
+#atlas.composite.bodies-pinned #workspace > #panel { margin-right:0; background:var(--shell); }
+/* Standalone plots have no notebook toolbar. */
+#workspace > #bodies-toggle { position:absolute; top:10px; left:8px; z-index:4; background:var(--panel); }
+#atlas.embedded #workspace #panel .panel-heading { padding-left:56px; }
+@media (prefers-reduced-motion:reduce) {
+  #atlas.composite { --slide:0s; }
+}
+#workspace #panel .panel-heading { padding:14px 14px 10px 20px; }
+#workspace #panel .panel-heading h2 { font-size:17px; }
+#workspace #panel .tabs { margin-inline:16px; }
+#workspace #panel .body-search { margin:6px 16px 10px; }
+#workspace #panel .group { min-height:40px; }
+#workspace .source-list { padding-inline:13px; }
+#workspace #panel .panel-foot { padding:17px 21px 21px; }
+#workspace #panel .detail { padding-inline:20px; }
+@media(max-width:665px) {
+  #atlas.composite { --rail:100%; }
+  #workspace > #scene { flex:0 0 100%; }
+  #atlas.bodies-open #workspace > #scene { visibility:hidden; transition:visibility var(--slide); }
+}
+#panel .source-list { flex:1; }
+#panel .panel-foot { display:grid; gap:15px; }
+#panel .body-search { display:flex; align-items:center; gap:9px; margin:5px 13px 9px; color:var(--dim); padding:8px 11px; }
+.body-search input { min-width:0; flex:1; color:var(--fg); background:none; outline:0; border:none; font:inherit; font-size:13px; }
+.body-search input::placeholder { color:#a6adbd; }
+.source-list .row { padding-inline:7px; gap:8px; text-align:left; height:auto; min-height:42px; }
+.source-list .row i { width:8px; height:8px; border-radius:50%; flex:none; background:var(--tone); }
+.source-list .child { text-align:left; }
+.source-list .child svg, .source-list .row svg { flex:none; }
+.readback > div { display:grid; grid-template-columns:1fr auto; padding:7px 0; font-size:13px; }
+.readback small { color:var(--dim); grid-column:1/-1; }
+.sensor { padding-block:10px; border-bottom:1px solid var(--line); font-size:12px; }
+.sensor summary { display:flex; gap:8px; cursor:pointer; align-items:baseline; }
+.sensor summary b { color:var(--gold); }
+.sensor summary svg { flex:none; margin-left:auto; }
+#atlas.unobstructed .craft span { display:none !important; }
+#settings-toggle {
+  position:absolute; top:64px; right:14px; gap:9px;
+  padding:9px 13px; font-size:13px; color:var(--fg);
+}
+#settings-toggle[aria-expanded=true] { color:var(--gold); border-color:#e2c28d60; }
+#settings-toggle[aria-expanded=true] svg:last-child { transform:rotate(180deg); }
+#map-settings {
+  position:fixed; inset:auto; margin:0; padding:6px;
+  width:min(236px,100vw - 16px); overflow-y:auto; overscroll-behavior:contain;
+  background:var(--popover); color:var(--fg); border:1px solid var(--line);
+  border-radius:13px; box-shadow:0 16px 44px #0008;
+}
+#map-settings:has(#settings-home[hidden]) { width:min(328px,100vw - 16px); }
+#map-settings .panel-heading { padding:0 0 6px; border-bottom:1px solid var(--line); margin-bottom:9px; }
+#map-settings h2 { font-size:15px; }
+#settings-home > button {
+  display:flex; width:100%; min-height:42px; gap:11px; padding:9px 12px;
+  font-size:13px; border-radius:8px; justify-content:flex-start;
+}
+#settings-home > button:hover { color:white; background:#abbdd915; }
+#settings-home > button > svg:first-child { color:var(--dim); }
+#settings-home > button > svg:last-child { margin-left:auto; }
+#settings-home [aria-checked=true] b { background:var(--gold); }
+#settings-home #sunlight.current-light > svg:first-child { color:var(--gold); }
+#layer-picker { padding:0 4px 5px; }
+#layer-picker .window { margin-bottom:10px; }
+#layer-count { min-width:19px; padding:2px 4px; border-radius:5px; background:var(--selected); color:var(--gold); }
+#scene #clear-view { top:auto; bottom:42px; left:14px; }
+#atlas.unobstructed #scene > :not(#tiles,#space,#clear-view),
+#atlas.unobstructed :is(#timeline,#present,.dashboard-core > #panel), #atlas.time-open #toggle-time { display:none; }
+#clear-view[aria-pressed=true] { color:var(--gold); }
+#toggle-time {
+  position:absolute; left:50%; transform:translateX(-50%); bottom:23px;
+  padding:10px 16px; gap:12px; color:var(--gold); font-size:13px; white-space:nowrap;
+}
+#compact-time { color:#d1d6df; font-variant-numeric:tabular-nums; padding-left:12px; border-left:1px solid var(--line); }
+#toggle-time.running svg:first-child { fill:currentColor; }
+#atlas #timeline {
+  position:absolute; z-index:2; margin:0; left:16px; right:16px; bottom:24px;
+  padding:14px; gap:16px; background:var(--popover);
+}
+#atlas #scene #flight-nav { left:50%; bottom:76px; }
+#atlas.time-open #scene #flight-nav { bottom:114px; }
+@media(max-width:800px) {
+  #atlas.composite .tools { bottom:76px; }
+  #atlas.composite.time-open .tools { bottom:142px; }
+  #atlas.composite #space:is(.following,.orbit-focus) ~ .tools { bottom:126px; }
+  #atlas.composite.time-open #space:is(.following,.orbit-focus) ~ .tools { bottom:195px; }
+}
+@container map (max-width:790px) {
+  #atlas #scene #timeline {
+    display:grid; grid-template-columns:1fr auto auto; padding:10px 12px; gap:8px;
+  }
+  #atlas #scene .scrub { grid-column:1/-1; grid-row:2; }
+  #atlas #scene #hide-time { position:static; }
+  #atlas #scene .dates span:nth-child(even):not(:last-child) { display:none; }
+  #atlas.time-open #scene #flight-nav { bottom:150px; }
+}
+@container map (max-width:500px) {
+  #atlas #scene #timeline { left:6px; right:6px; padding:8px; gap:4px; }
+  #atlas #scene .playback { gap:2px; }
+  #atlas #scene #speed { margin-left:0; }
+  #atlas #scene .stamp { font-size:13px; }
+  #atlas #scene #flight-nav { gap:2px; font-size:12px; }
+  #atlas #scene #flight-nav :is(#orbit-view,.return-earth) { padding:6px; }
+  #atlas #scene #flight-nav .return-earth svg { display:none; }
+}
+@container map (max-width:405px) {
+  #atlas #scene #clock span, #atlas #scene .stamp small { display:none; }
+  #atlas #scene #hide-time { width:25px; }
+}
+#atlas #toggle-time.running { box-shadow:inset 0 0 0 1px #e2c28d8a; }
+@media(max-width:1000px) {
+  #notebook-nav { gap:12px; }
+  #atlas > header { gap:10px; padding-inline:14px; }
+  .brand { font-size:17px; }
+  #atlas #timeline { gap:8px; }
+}
+@media(max-width:800px) {
+  #atlas > header { --bar-height:56px; }
+  #notebook-nav { font-size:13px; }
+  .brand { gap:5px; font-size:16px; }
+  .brand svg { width:25px; }
+}
+@media(max-width:540px) {
+  #atlas > header { padding-inline:9px; }
+  #atlas header .icon { width:29px; }
+  .brand { font-size:15px; }
+  .notebook-switch button { padding:7px; gap:4px; }
+  #notebook-picker { padding:10px; inset:100% 6px auto; width:auto; }
+  #atlas #timeline { left:6px; right:6px; }
+}
+
+@media(max-width:350px) {
+  #atlas.composite header .brand svg { display:none; }
+}
+
+/* Keep settings directly beneath the projection switch, even inside a narrow
+   notebook column. Menus use the native top layer so the map cannot clip them. */
+#scene { container:map / inline-size; }
+#atlas #scene .modes { top:12px; right:14px; }
+#atlas #scene #open { top:14px; left:14px; }
+#space:is(.following,.orbit-focus) ~ #map-settings #height-mode { display:none; }
+@container map (max-width:950px) {
+  #atlas #scene .modes { top:11px; right:10px; }
+  #atlas #scene .modes button { height:29px; padding-inline:9px; font-size:12px; }
+  #settings-toggle { top:58px; right:10px; font-size:12px; padding:8px 11px; }
+}
+@container map (max-width:840px) {
+  #atlas #scene #open { top:12px; left:10px; }
+  #atlas #scene .modes :is(#toGlobe,#toTiles) { font-size:0; gap:0; }
+  #atlas #scene .modes :is(#toGlobe,#toTiles)::after { font-size:12px; padding-left:5px; }
+  #toGlobe::after { content:"3D"; }
+  #toTiles::after { content:"2D"; }
+}
+@container map (max-width:370px) {
+  #atlas.solar-system #scene .modes { top:57px; }
+  #atlas.solar-system #scene #settings-toggle { top:104px; }
+}

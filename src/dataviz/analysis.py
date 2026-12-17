@@ -1,11 +1,16 @@
-"""Time-window analysis of Orbital's irregular observations, independent of the UI."""
+"""Queries over one read-only Constellation Insights snapshot."""
 
 from datetime import datetime
 from html import escape
+from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
 import xarray as xr
+import zarr
+
+from . import volcanology
+from .store import Atlas
 
 STATISTICS = {"Mean": "mean", "Median": "median", "Maximum": "max", "Minimum": "min"}
 
@@ -14,6 +19,100 @@ def _utc(time: datetime) -> pd.Timestamp:
     # marimo datetime inputs are naïve. The notebook labels them as UTC.
     stamp = pd.Timestamp(time)
     return stamp.tz_convert(None) if stamp.tzinfo else stamp
+
+
+def editor_url(port: str | None, settings: dict) -> str | None:
+    """The editor authenticates independently. Never pass credentials or arbitrary hosts."""
+    if not port or not port.isascii() or not port.isdecimal() or len(port) > 5:
+        return None
+    if not 1 <= int(port) <= 65535:
+        return None
+    query = urlencode({k: v for k, v in settings.items() if v is not None})
+    return f"http://127.0.0.1:{int(port)}/?{query}"
+
+
+def groups(atlas: Atlas) -> list[str]:
+    """Discover raw and derived inputs from manifests in this exact revision."""
+    root = zarr.open_group(atlas.session.store, mode="r", use_consolidated=False)
+    return sorted(
+        {*root.attrs.get("inputs", {}), *(p["group"] for p in atlas.products())}
+    )
+
+
+def context_window(ds: xr.Dataset, start: datetime, end: datetime) -> xr.Dataset:
+    """Use each table's actual time axis. Static inventories have no time filter."""
+    for key in ("time", "peak", "date"):
+        if key in ds.coords:
+            timestamps = ds.coords[key]
+            keep = (timestamps >= _utc(start).to_datetime64()) & (
+                timestamps < _utc(end).to_datetime64()
+            )
+            return ds.isel({timestamps.dims[0]: keep})
+    return ds
+
+
+def context_data(
+    atlas: Atlas,
+    paths: list[str],
+    start: datetime,
+    end: datetime,
+    *,
+    body: str | None = None,
+    summit: dict | None = None,
+    radius_km: int = 25,
+) -> dict[str, xr.Dataset]:
+    """Keep independent xarray axes intact for inspection, models and explicit joins."""
+    tables = {}
+    for path in paths:
+        if summit and path in {"volcanology/fire", "volcanology/earthquake"}:
+            data = atlas.volcano_observations(path.split("/")[1])
+            ds = volcanology.nearby(data, summit, radius_km)
+        else:
+            ds = atlas.read(path)
+        if summit and path == "volcanology/reports":
+            ds = ds.isel(report=ds.volcano == summit["id"])
+        if body and path in {"orbits", "operations", "stations"}:
+            for field in ("satellite", "body", "station"):
+                if field in ds.coords:
+                    ds = ds.isel({ds[field].dims[0]: ds[field] == body})
+        tables[path] = context_window(ds, start, end)
+    return tables
+
+
+def flare_positions(events: xr.Dataset, locations: str) -> xr.Dataset:
+    """Match the solar disk's front-hemisphere and location-source controls."""
+    if locations not in {"mapped", "event", "region"}:
+        return events
+    keep = (abs(events.lat) <= 90) & (abs(events.lon) <= 90)
+    if locations == "region":
+        keep &= events.position_source == "region"
+    elif locations == "event":
+        keep &= events.position_source != "region"
+    return events.isel(flare=keep)
+
+
+def compare(
+    summary: pd.DataFrame,
+    tables: dict[str, xr.Dataset],
+    start: datetime,
+    end: datetime,
+    interval: str,
+    statistic: str,
+) -> pd.DataFrame:
+    """Align scalar measurements by UTC bin. Never mix quantities or infer co-location."""
+    aligned = summary.copy()
+    for path, ds in tables.items():
+        if (
+            "value" not in ds
+            or ds.value.dims != ("obs",)
+            or "time" not in ds.coords
+            or "unit" not in ds.attrs
+        ):
+            continue
+        other = aggregate(select(ds, start, end), start, end, interval, statistic)
+        aligned[f"{path} ({ds.attrs['unit']})"] = other["value"]
+        aligned[f"{path} rows"] = other["count"]
+    return aligned
 
 
 def select(

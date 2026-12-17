@@ -2,7 +2,9 @@ import marimo
 
 __generated_with = "0.25.2"
 app = marimo.App(
-    css_file="orbital.css", width="full", app_title="Layer workshop · Orbital"
+    css_file="orbital.css",
+    width="full",
+    app_title="Layer workshop · Constellation Insights",
 )
 
 

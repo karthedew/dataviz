@@ -4,7 +4,6 @@
   --gap: clamp(12px, 1.25vw, 20px);
   --inset: clamp(15px, 1.45vw, 24px);
   --rail: clamp(268px, 25vw, 350px);
-  background: #08090c;
   padding-bottom: var(--gap);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -66,7 +65,7 @@
 }
 .study-modes {
   padding: 3px;
-  background: #181a1f;
+  background: var(--panel);
   border-radius: 9px;
 }
 .study-modes a {
@@ -273,7 +272,7 @@
   padding: 0 3px 18px 47px;
 }
 .study-charts .chart output {
-  background: #121318f7;
+  background: var(--popover);
   max-width: 100%;
   width: max-content;
   font-size: 11px;
@@ -285,7 +284,7 @@
   pointer-events: none;
   gap: 7px;
   padding: 8px 12px;
-  background: #101216ed;
+  background: var(--panel);
   border-radius: 8px;
   font-size: 12px;
   font-weight: 520;
@@ -586,7 +585,7 @@
     inset: 6px 6px auto auto;
     width: min(300px, 95%);
     max-height: calc(100% - 12px);
-    background: #111317fa;
+    background: var(--popover);
     box-shadow: 0 6px 20px #0006;
   }
   .science #scene > :is(.modes, #open),

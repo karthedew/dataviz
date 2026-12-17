@@ -28,10 +28,10 @@ url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary
 instruments = ["GLM"]
 ```
 
-1. Set the group `name`, `agency` and at least one `[satellites.<NORAD_ID>]` with a display `name`. Everything else is optional. Lower `order` values appear first, defaulting to 1000. Members keep file order. Colors use six-digit hex.
+1. Set the group `name`, `agency` and at least one `[satellites.<NORAD_ID>]` with a display `name`. Members declaring scientific phenomena need at least one instrument. Lower `order` values appear first, defaulting to 1000. Members keep file order. Colors use six-digit hex.
 2. Omit `feed` for individual CelesTrak queries by catalog number. For a shared query set `feed = "GROUP=weather"` or another group. Each query is downloaded once. Only listed members are included. A satellite may override `feed` with its own group or `CATNR=<its ID>`.
 3. Add `summary` and an HTTPS `url` together. Declare sensors under `[instruments.<code>]`. By default a member uses every declared sensor. An explicit list selects a subset. Instrument aliases support older sensor codes. Satellite aliases match observation platform labels and `?sat=` links. Use exact spelling. IDs, names and aliases must be unambiguous across the fleet.
-4. Set `phenomena` to dashboard keys from [PAGES](../src/dataviz/catalog.py) to describe observing capabilities. Collecting a new instrument product requires its own observation adapter. Set [related notebooks](#related-notebooks) separately to choose links. Members can override agency, phenomena, links, model settings and instrument selection.
+4. Set `phenomena` to keys from the [phenomenology catalog](../phenomenologies/README.md) to describe observing capabilities. Collecting a new instrument product requires its own observation adapter. Set [related notebooks](#related-notebooks) separately to choose links. Members can override agency, phenomena, links, model settings and instrument selection.
 5. Validate offline, then publish a rolling week from the repository root.
 
 ```sh
@@ -69,3 +69,27 @@ Use `[model]` for shared settings and `[satellites.60133.model]` for overrides. 
 | `dark_body`, `side_sensor` | Boolean flags for the body and optional imager side sensor |
 
 For a new type of hardware beyond these shapes, extend the [renderer](../src/dataviz/assets/spacecraft.js) and the model validator. See [the scheduling guide](../README.md#schedule-with-airflow) for updates and [orbit limits](../scripts/orbits/README.md#coordinates-and-limits) for scientific use.
+
+## Ground systems
+
+A fixed constellation uses a `[ground]` table in place of satellite entries. See [weather stations](metar/constellation.toml) and [seismographs](seismographs/constellation.toml). Set the group's name, agency, one or more `phenomena` keys, a ground description and at least one `[instruments.<code>]` table.
+
+- Use `source = "stations"` for a station inventory with unique IDs, names, latitudes and longitudes.
+- Use `source = "observations/<key>"` for the primary group of a [station study](../phenomenologies/README.md). Each unique `body` ID, or station label when no ID is supplied, becomes one site. Repeated measurements retain their own times.
+- Each source belongs to a single ground group. Use distinct IDs across the fleet. The first phenomenon is the site's primary notebook link.
+
+The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/dataviz/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
+
+## State of health and calibration
+
+A prepared batch may include an optional `operations.json` next to `orbits.json`. Its top level contains an HTTPS `source_url` and a nonempty `records` array. Each record has these fields.
+
+| Field | Meaning |
+| --- | --- |
+| `body` | A satellite NORAD ID as a string or a ground body ID in the same batch |
+| `time` | ISO timestamp with an offset, normalized to UTC |
+| `metric`, `unit`, `value` | Measurement name, unit and finite numeric reading |
+| `instrument` | Omit for body health. Include a sensor code from this body for a calibration readback. |
+| `register` | Optional register name on an instrument readback |
+
+The publisher validates identifiers and rejects duplicate timestamps for a body, instrument, metric and register. The overview displays the latest available values. A notebook can inspect the complete history with `atlas.health("60133")` or `atlas.calibration("60133", "GLM")`. Both return `None` when the snapshot has no operational feed. The bundled sample has no operational telemetry. This is a read-only interface with no command transmission.

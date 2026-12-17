@@ -6,7 +6,7 @@ supplied by this starter.
 
 ## Project intent
 
-Orbital lets scientists browse observing platforms, replay seven days of
+Constellation Insights lets scientists browse observing platforms, replay seven days of
 estimated positions, and drill down into sampled observations. The overview
 notebook supplies the complete figure. Keep the native projection full-bleed.
 Use the shared dark WebGL and Leaflet components in src/dataviz/assets for

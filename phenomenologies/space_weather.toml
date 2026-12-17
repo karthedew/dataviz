@@ -1,0 +1,16 @@
+title = "Space weather"
+order = 50
+category = "Solar"
+description = "Track GOES X-ray flux, flare classes, solar regions and forecasts."
+icon = "sun"
+color = "#ffc361"
+body = "sun"
+mode = "series"
+overview = "on"
+sources = ["observations/space_weather", "solar/flares", "solar/regions", "solar/forecast"]
+instruments = ["EXIS"]
+
+[[events]]
+name = "Solar flares"
+group = "solar/flares"
+tag = "id"

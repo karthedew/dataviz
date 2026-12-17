@@ -76,3 +76,57 @@ test("volcanology counts distinct bulletins and includes the outer distance boun
   assert.deepEqual(matrixRow(html, "Summit"), ["0", "5", "1"]);
   assert.deepEqual(matrixRow(html.slice(html.indexOf("Epicenters")), "Summit"), ["2", "1", "1", "1"]);
 });
+
+test("minimum changes rebin daily quartiles, retain gaps and inspect the original outlier", () => {
+  const elements = new Map();
+  function $(id) {
+    if (!elements.has(id)) elements.set(id, {});
+    return elements.get(id);
+  }
+  const context = vm.createContext({
+    esc: ui.esc, number: String, icon: () => "", $, chartView: () => {},
+    dateLabel: ms => new Date(ms).toISOString().slice(0, 10),
+  });
+  for (const asset of ["study-plots.js", "science.js"])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", asset), "utf8"), context);
+  context.setAnalysisParameter = () => {};
+  const rows = [-100, 1, 2, 3, 4, 5, 6, 7, 99].map((value, i) => ({
+    time: Date.UTC(2026, 11, i < 4 ? 25 : 27),
+    label: "<instrument>", value,
+  }));
+  const model = { rows, source: { unit: "MW", variable: "Power" } };
+  const diagnostic = $("#study-diagnostics");
+  const selected = [];
+  const inspect = i => selected.push(i);
+  context.drawStudy(model, -100, inspect);
+  assert.match(diagnostic.innerHTML, /9 of 9 readings/);
+  assert.match(diagnostic.innerHTML, /2026-12-26 UTC · No selected readings/);
+  assert.match(diagnostic.innerHTML, /\+4.5 MW from first to last/);
+  assert.match(diagnostic.innerHTML, /data-extreme="0"/);
+  assert.match(diagnostic.innerHTML, /data-extreme="8"/);
+  assert.doesNotMatch(diagnostic.innerHTML, /<instrument>|NaN|Infinity/);
+  context.drawStudy(model, 4, inspect);
+  assert.match(diagnostic.innerHTML, /5 of 9 readings/);
+  assert.match(diagnostic.innerHTML, /2026-12-25 UTC · No selected readings/);
+  assert.match(diagnostic.innerHTML, /One populated interval/);
+  assert.match(diagnostic.innerHTML, /above 10 MW/);
+  assert.doesNotMatch(diagnostic.innerHTML, /data-extreme="0"/);
+  const button = diagnostic.innerHTML.match(/data-extreme="(\d+)"/)[1];
+  $(".dashboard-core").scrollIntoView = () => {};
+  diagnostic.onclick({ target: { closest: () => ({ dataset: { extreme: button } }) } });
+  assert.deepEqual(selected, [8]);
+  context.drawStudy(model, 99, inspect);
+  assert.match(diagnostic.innerHTML, /at least four/);
+  assert.doesNotMatch(diagnostic.innerHTML, /data-extreme|NaN|Infinity/);
+});
+
+test("a zero interquartile range disables the outlier screen", () => {
+  const model = {
+    rows: Array.from({ length: 5 }, (_, id) => ({ id, time: id, value: 0 })),
+    source: { unit: "°C", variable: "Temperature" },
+  };
+  ui.dateLabel = String;
+  const html = ui.studyDiagnostics(model, model.rows);
+  assert.match(html, /zero spread/);
+  assert.doesNotMatch(html, /data-extreme|NaN|Infinity/);
+});

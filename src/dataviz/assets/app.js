@@ -37,16 +37,29 @@ function bindNotebookPicker(nav) {
   const links = [...panel.querySelectorAll("a")];
   nav.querySelector(".active")?.setAttribute("aria-current", "page");
 
+  const categories = panel.querySelector("#categories");
+  let category = "";
   function filter() {
     const terms = search.value.trim().toLowerCase().split(/\s+/);
     let count = 0;
     for (const link of links) {
-      const name = link.textContent.toLowerCase();
-      link.hidden = !terms.every((word) => name.includes(word));
+      const name = (link.textContent + " " + (link.dataset?.terms || "")).toLowerCase();
+      link.hidden = (!!category && link.dataset.category !== category) || !terms.every((word) => name.includes(word));
       if (!link.hidden) count++;
     }
     status.textContent = count ? "" : "No matching notebooks";
   }
+  function chooseCategory(value) {
+    category = value;
+    for (const button of categories?.querySelectorAll("button") || [])
+      button.setAttribute("aria-pressed", String(button.dataset.category === category));
+    filter();
+    panel.querySelector("#notebook-results").scrollTop = 0;
+  }
+  if (categories) categories.onclick = (event) => {
+    const b = event.target.closest("button");
+    if (b) chooseCategory(b.dataset.category);
+  };
   function closeOutside(event) {
     if (!toggle.contains(event.target) && !panel.contains(event.target)) close();
   }
@@ -58,12 +71,11 @@ function bindNotebookPicker(nav) {
   }
   function open() {
     search.value = "";
-    filter();
+    chooseCategory("");
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", closeOutside, true);
     document.addEventListener("focusin", closeOutside);
-    panel.querySelector("#notebook-results").scrollTop = 0;
     // Don't cover the list with a touch keyboard until the user taps search.
     if (matchMedia("(pointer: fine)").matches) search.focus();
   }
@@ -83,6 +95,7 @@ function bindNotebookPicker(nav) {
     if (panel.hidden) return;
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       close();
       toggle.focus();
     } else if (event.key === "Enter" && event.target === search) {
@@ -99,17 +112,18 @@ function bindNotebookPicker(nav) {
   return close;
 }
 function mountAtlas(model) {
-  let closeNotebooks;
+  let unbindHeader, unbindClear, sidebar;
   let wide, refreshChart, highlight, disposePlayer, daylight, daylightTimer, terrain;
   const query = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
   const view = query.get("view") ?? model.defaultView;
+  const report = !!model.studies && model.kind !== "overview" && ["presentation", "bulletin"].includes(view);
   const story = !!model.story && view === "story";
   const disk = !!model.solarEvents && view === "flares";
   let storyGroup;
   const storm =
     !story &&
     !!model.storms &&
-    (model.kind === "storm" || (view ?? (model.preferWeekly ? "weekly" : "storm")) !== "weekly");
+    (model.kind === "storm" || view === "storm" || (!view && query.has("storm")));
   const {
     kind,
     orbits,
@@ -145,6 +159,7 @@ function mountAtlas(model) {
   const groupColor = (key) => tones.get(key) || palette[groups.indexOf(key) % palette.length];
   const replay = model.replay && createReplay(model.replay);
   const timed = !!(replay || orbits);
+  const bodies = !!(replay && (sats.length || ground.length));
   let now = !timed,
     reading,
     sceneMode = "pair";
@@ -172,10 +187,12 @@ function mountAtlas(model) {
     groundTrack,
     orbitFocus,
     flat = kind === "tiles" || model.view === "tiles",
-    tab = replay ? "layers" : "satellites",
+    tab = sats.length ? "satellites" : "ground",
+    bodySearch = "",
     expanded,
     selected,
-    filter = min;
+    filter = query.has("min") && Number.isFinite(+query.get("min"))
+      ? clamp(+query.get("min"), min, max) : min;
   const hidden = new Set(),
     enabledGround = new Set();
   const visibleSatellite = (s) => !hidden.has(s.group) && (!orbitFocus || orbitFocus === s);
@@ -229,52 +246,11 @@ function mountAtlas(model) {
     );
   }
   // Keep the scientific context available on both the map and replay views.
-  const plots = !study || story ? "" : model.solarEvents
+  const plots = !study || story || report ? "" : model.solarEvents
     ? solarPlots(model.solarEvents)
     : !solar ? studyPlots(model, { storm }) : "";
   function header() {
-    const current = studies[kind] ?? { title: "Science notebooks", icon: "grid-2x2", color: "var(--gold)" };
-    const glyph = (s) =>
-      `<span class="notebook-icon" style="color:${esc(s.color)}">${icon(s.icon, 17)}</span>`;
-    return `<header>
-        ${link(
-          "",
-          `<svg viewBox="0 0 40 40" width="35" height="35" fill="none">
-          <circle cx="20" cy="20" r="13.4" stroke="#5cdeff" stroke-width="2.4"/>
-          <ellipse cx="20" cy="20" rx="20.5" ry="6.4" stroke="#5cdeff" stroke-width="2" transform="rotate(-36 20 20)"/>
-          <circle cx="34.5" cy="9" r="3.2" fill="white" stroke="#08111f"/></svg>Orbital`,
-          "brand",
-        )}
-        <nav id="notebook-nav" aria-label="Notebooks">
-          ${link("", icon("globe", 17) + "Overview", overview ? "active" : "")}
-          <div class="notebook-switch">
-            <button aria-expanded="false" aria-controls="notebook-picker"
-              aria-label="Switch notebooks · ${esc(current.title)}">
-              ${glyph(current)}<span class="notebook-title">${esc(current.title)}</span>${icon("chevron-down", 15)}
-            </button>
-            <div id="notebook-picker" hidden>
-              <label>${icon("search", 16)}<input type="search" placeholder="Find a notebook"
-                aria-label="Find a notebook" aria-controls="notebook-results" autocomplete="off"></label>
-              <div id="notebook-results">
-                ${Object.entries(studies).map(([key, s]) =>
-                  link(
-                    key,
-                    glyph(s) + esc(s.title) + (key === kind ? icon("check", 15) : ""),
-                    key === kind ? "active" : "",
-                    story && key !== "volcanology" ? "?view=story" : "",
-                  ),
-                ).join("")}
-                <div role="status"></div>
-              </div>
-            </div>
-          </div>
-        </nav>
-        <div class="actions">${plots ? btn("more-plots", "Scroll to science plots", "chart-no-axes-column") : ""}${model.products?.length ? productsButton() : ""}${btn("info", "About the data", "info")}${btn(
-          "fullscreen",
-          "Toggle fullscreen",
-          "maximize",
-        )}</div>
-    </header>`;
+    return insightsHeader(model, { link, plots, bodies, camera: !report && !volcano && !storm && !disk, view });
   }
   function showDialog(title, html) {
     const d = $("dialog");
@@ -423,11 +399,12 @@ function mountAtlas(model) {
         </div>
         <div class="scrub"><input id="time" aria-label="Replay time" type="range" min="0" max="${end}" step="any" value="${frame}"><div class="dates">${labels}</div></div>
         <div class="stamp"><div id="clock"></div><small>UTC</small></div>
-    </section>`;
+    ${btn("hide-time","Hide replay controls","x")}</section>`;
   }
   function setPlay(value) {
     if (playing === value) return;
     playing = value;
+    $("#toggle-time")?.classList.toggle("running", value);
     const button = $("#play");
     button.innerHTML = icon(value ? "pause" : "play", 20);
     button.title = value ? "Pause seven-day replay" : "Play seven-day replay";
@@ -469,138 +446,28 @@ function mountAtlas(model) {
   }
 
   function groupList() {
-    const sat = tab === "satellites",
-      layers = tab === "layers";
-    const groupsHTML = groups
-      .map((g) => {
-        const members = sats.filter((s) => s.group === g);
-        return `<div class="group ${
-          hidden.has(g) ? "muted" : ""
-        }"><button class="row" data-group="${esc(g)}">
-        <i style="--tone:${groupColor(g)}"></i>${esc(g)}<small>${members.length}</small>${icon(
-          expanded === g ? "chevron-up" : "chevron-down",
-          14,
-        )}</button>
-        <button class="icon" data-eye="${esc(g)}" aria-label="Toggle ${esc(
-          g,
-        )}" aria-pressed="${!hidden.has(g)}">${icon(
-          hidden.has(g) ? "eye-off" : "eye",
-          16,
-        )}</button></div>
-        ${
-          expanded === g
-            ? members
-                .map(
-                  (s) =>
-                    `<button class="child" data-sat="${s.id}">${icon("satellite", 16)}${esc(
-                      s.name,
-                    )} ${icon("crosshair", 15)}</button>`,
-                )
-                .join("")
-            : ""
-        }`;
-      })
-      .join("");
-    const sites = ground
-      .map(
-        (g, i) => `<div class="ground"><button class="row" data-ground="${i}"><i style="--tone:${
-          i ? "#ffbe5e" : "#7df2c9"
-        }"></i>
-      ${esc(g.name)}<small>${g.records.length}</small>${icon(
-        enabledGround.has(i) ? "eye" : "eye-off",
-        16,
-      )}</button>
-      <p>${esc(g.description)}</p>${link(
-        g.study,
-        studies[g.study].title + icon("arrow-right", 14),
-      )}</div>`,
-      )
-      .join("");
-    const panel = $("#panel");
-    const switchSatellites = `<button id="all-sats" role="switch" aria-checked="${
-      hidden.size !== groups.length
-    }">${icon("satellite", 17)}Show satellites<b></b></button>`;
-    panel.innerHTML = `<div class="panel-heading"><h2>${icon("layers", 19)}${
-      layers ? "Map layers" : "Data sources"
-    }</h2>${btn("collapse", "Hide sources", "panel-left-close")}</div>
-      ${
-        sats.length || ground.length
-          ? `<div class="tabs">
-        <button class="${layers ? "active" : ""}" id="layers">Layers</button>
-        ${sats.length ? `<button class="${sat ? "active" : ""}" id="sats">Satellites</button>` : ""}
-        ${
-          ground.length
-            ? `<button class="${tab === "ground" ? "active" : ""}" id="sites">Ground</button>`
-            : ""
-        }
-      </div>`
-          : ""
-      }
-      <div class="source-list">${layers ? replay.controls() : sat ? groupsHTML : sites}</div>
-      ${
-        layers && !sats.length
-          ? ""
-          : `<div class="panel-foot">${
-              layers
-                ? switchSatellites
-                : sat
-                ? `<button id="trails" role="switch" aria-checked="${showPaths}">${icon(
-                    "orbit",
-                    17,
-                  )}Orbit paths <b></b></button>`
-                : `<button id="clear">Hide all stations</button>`
-            }</div>`
-      }`;
-    if (layers) replay.bind(render);
-    panel.onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      const { group, eye, sat, ground } = b.dataset;
-      if (b.id === "collapse") {
-        togglePanel(false);
-        return;
-      }
-      if (b.id === "layers") tab = "layers";
-      if (b.id === "all-sats") {
-        if (hidden.size === groups.length) hidden.clear();
-        else groups.forEach((g) => hidden.add(g));
-      }
-      if (b.id === "sats") tab = "satellites";
-      if (b.id === "sites") tab = "ground";
-      if (b.id === "clear") enabledGround.clear();
-      if (b.id === "trails") showPaths = !showPaths;
-      if (eye) hidden.has(eye) ? hidden.delete(eye) : hidden.add(eye);
-      if (group) expanded = expanded === group ? null : group;
-      if (ground != null)
-        enabledGround.has(+ground) ? enabledGround.delete(+ground) : enabledGround.add(+ground);
-      if (sat) {
-        select(sat, true);
-        return;
-      }
-      const y = b.closest(".tabs") ? 0 : $(".source-list").scrollTop;
-      groupList();
-      $(".source-list").scrollTop = y;
-      render();
-    };
+    groupBrowser({
+      panel: $("#panel"), groups, sats, ground, tab, hidden, enabledGround, groupColor,
+      showPaths, expanded, select, search: bodySearch,
+      changeTab(value) { tab = value; expanded = null; },
+      expand(value) { expanded = value; },
+      togglePaths() { showPaths = !showPaths; },
+      refresh(search) {
+        bodySearch = search;
+        groupList();
+        render();
+      },
+    });
   }
-
   function coordinates(lat, lon) {
     return `${Math.abs(lat).toFixed(2)}°${lat < 0 ? "S" : "N"} \u00a0 ${Math.abs(lon).toFixed(2)}°${
       lon < 0 ? "W" : "E"
     }`;
   }
   function togglePanel(open) {
+    if (sidebar) return sidebar.pin(open);
     $("#panel").hidden = !open;
     $("#open").hidden = open;
-    if (replay) $("#compact-layers").hidden = open;
-    if (orbits && studies) {
-      const mission = sats.find((s) => s.id === selected);
-      $("#craft-name").setAttribute("aria-expanded", String(open));
-      const label = mission ? "Show mission details" : "Show data sources";
-      $("#open").title = label;
-      $("#open").setAttribute("aria-label", label);
-      $("#open").innerHTML = icon(mission ? "satellite" : "layers");
-    }
     globe?.update();
   }
   function missionDetails(sat) {
@@ -644,23 +511,8 @@ function mountAtlas(model) {
       </div>
       ${groundTrackPeriod(sat, step) ? groundTrackChart() : ""}
       ${related ? `<h3>Related notebooks</h3>${related}` : ""}
-      ${
-        sensors.length
-          ? `<h3>Selected instruments</h3>
-        ${sensors
-          .map((s) =>
-            s.name
-              ? `<details class="sensor">
-          <summary><b>${esc(s.code)}</b><span>${esc(s.description)}</span>${icon(
-            "chevron-down",
-            14,
-          )}</summary>
-          <p>${esc(s.name)}</p></details>`
-              : `<p>${esc(s.code)}</p>`,
-          )
-          .join("")}`
-          : ""
-      }
+      ${instrumentList(sensors)}
+      ${operationalReadings(sat.health, "State of health")}
       <p class="note">NORAD ${esc(sat.id)}${
         elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""
       }
@@ -715,7 +567,7 @@ function mountAtlas(model) {
   function returnToEarth() {
     selected = null;
     follow(null);
-    if (replay) {
+    if (replay && (sats.length || ground.length)) {
       groupList();
       togglePanel(wide.matches);
     }
@@ -726,6 +578,7 @@ function mountAtlas(model) {
     select(sats[(i + increment + sats.length) % sats.length].id, true, !!orbitFocus);
   }
   function select(id, focus = false, orbit = false) {
+    if (root.classList.contains("unobstructed")) $("#clear-view").click();
     if (typeof id === "string" && id.startsWith("sample:")) {
       setPlay(false);
       const { layer, row } = replay.sample(id);
@@ -782,6 +635,7 @@ function mountAtlas(model) {
       const rec = study ? rows[+id] : ground[g].records[i];
       if (study && rec.time) {
         reading = rec;
+        setAnalysisParameter("row", id);
         now = false;
         highlight?.(reading);
       }
@@ -810,7 +664,8 @@ function mountAtlas(model) {
          ${
            study
              ? atTime + compareLayers(rec.time, "Compare layers at this time")
-             : link(ground[g].study, "Open notebook " + icon("arrow-right", 16), "study-link")
+             : instrumentList(rec.instruments ?? ground[g].instruments) + operationalReadings(rec.health, "State of health") +
+               link(ground[g].study, "Open notebook " + icon("arrow-right", 16), "study-link")
          }`;
     }
     if (story) {
@@ -821,10 +676,8 @@ function mountAtlas(model) {
     }
     togglePanel(true);
     panel.scrollTop = 0;
-    panel.innerHTML = `<div class="detail${sat ? " mission" : ""}">${
-      sat ? btn("hide-mission", "Hide mission details", "panel-left-close") : ""
-    }<button id="back">${icon("arrow-left", 16)} ${
-      overview ? "Data sources" : "All observations"
+    panel.innerHTML = `<div class="detail${sat ? " mission" : ""}"><button id="back">${icon("arrow-left", 16)} ${
+      overview ? "Bodies" : "All observations"
     }</button>
       <h2>${esc(title)}</h2>${html}</div>`;
     panel.onclick = null;
@@ -834,6 +687,7 @@ function mountAtlas(model) {
         return;
       }
       selected = null;
+      if (study) setAnalysisParameter("row", null);
       if (study && !solar) {
         reading = undefined;
         now = true;
@@ -844,7 +698,6 @@ function mountAtlas(model) {
     };
     const trackHost = panel.querySelector(".ground-track");
     groundTrack = trackHost ? mountGroundTrack(trackHost, sat, step) : null;
-    if (sat) $("#hide-mission").onclick = () => togglePanel(false);
     if (sat && !flat && globe.track) follow(sat, orbit);
     else if (focus && lat != null) (flat ? map : globe).setView(lat, lon);
     render();
@@ -859,6 +712,7 @@ function mountAtlas(model) {
     $("#threshold").oninput = (e) => {
       filter = Math.min(max, +e.target.value);
       if (reading && reading.value < filter) {
+        setAnalysisParameter("row", null);
         now = true;
         reading = undefined;
       }
@@ -916,7 +770,6 @@ function mountAtlas(model) {
     return clamp(Math.floor(t * ramp.length), 0, ramp.length - 1);
   }
   const measurementPoints = rows
-    .filter((r) => r.lat != null)
     .map((r, id) => ({
       id,
       lat: r.lat,
@@ -925,7 +778,7 @@ function mountAtlas(model) {
       value: r.value,
       radius: 1.8 + 3.3 * Math.sqrt((r.value - min) / (max - min || 1)),
       label: r.label + " · " + number(r.value) + " " + source.unit,
-    }));
+    })).filter((r) => r.lat != null);
   const sites = ground.map((g, j) =>
     g.records.map((r, i) => ({
       ...r,
@@ -979,7 +832,9 @@ function mountAtlas(model) {
       setPlay(false);
       if (current && (globe?.following || selected != null)) returnToEarth();
       root.classList.toggle("present", current);
-      $("#timeline").hidden = current;
+      sidebar?.sync();
+      $("#timeline").hidden = current || !root.classList.contains("time-open");
+      $("#toggle-time").hidden = current;
       $("#present").hidden = !current;
     }
     now = current;
@@ -1015,6 +870,8 @@ function mountAtlas(model) {
     if (timed && !now) {
       const t = $("#time");
       t.value = frame;
+      const stamp = dateLabel(time) + " UTC";
+      if ($("#compact-time").textContent !== stamp) $("#compact-time").textContent = stamp;
       t.style.setProperty("--progress", (100 * frame) / end + "%");
       const date = new Date(time);
       $("#clock").innerHTML = `<span>${dateLabel(
@@ -1105,7 +962,7 @@ function mountAtlas(model) {
         if (marker.hidden) continue;
         const x = p.x,
           y = p.y;
-        const shift = clamp(x, 52, root.clientWidth - 52) - x;
+        const shift = clamp(x, 52, $("#scene").clientWidth - 52) - x;
         const above = y > $("#scene").clientHeight - (orbitFocus ? 125 : 62);
         marker.style.transform = `translate(${x}px,${y}px)`;
         marker.classList.toggle("above", above);
@@ -1123,31 +980,26 @@ function mountAtlas(model) {
 
   function layout() {
     const { clientWidth: w, clientHeight: h } = $("#scene");
-    const panelOpen = replay && !now && !$("#panel").hidden && w > 800;
+    // Globe, imagery and marker coordinates all use the map column's bounds.
     if (globe?.following) {
-      // Keep the subject centered in the sky left visible by the mission panel.
-      const left = panelOpen ? $("#panel").offsetLeft + $("#panel").offsetWidth : 0;
-      const spare = Math.max(0, w - left - 0.93 * h);
+      const spare = Math.max(0, w - 0.93 * h);
       const shift = globe.following.positions[0][2] > 30000 ? Math.min(spare / 3, h * 0.08) : 0;
-      return { x: (w + left) / 2 + shift, y: h * 0.49, r: h * 0.385 };
+      return { x: w / 2 + shift, y: h * 0.49, r: h * 0.385 };
     }
     if ((trueScale || orbitFocus) && !now) {
-      const left = panelOpen ? $("#panel").offsetLeft + $("#panel").offsetWidth : 0;
-      const width = w - left;
       const altitude = apogees.get(orbitFocus) ?? maxAltitude;
       const stackedControls = orbitFocus && w <= 800;
-      const availableRadius = Math.min(width / 2 - 48, h / 2 - (stackedControls ? 88 : 42));
+      const availableRadius = Math.min(w / 2 - 48, h / 2 - (stackedControls ? 88 : 42));
       return {
-        x: left + width / 2,
+        x: w / 2,
         y: h * (stackedControls ? 0.47 : 0.51),
         r: Math.max(10, availableRadius / scaleHeight(altitude)),
       };
     }
-    const offset = panelOpen ? Math.min(w * 0.095, 133) : 0;
     return {
-      x: w / 2 + offset,
+      x: w / 2,
       y: h * 0.49,
-      r: Math.min(w * (offset ? 0.237 : 0.311), h * (orbits ? 0.385 : 0.425)),
+      r: Math.min(w * 0.30, h * (orbits ? 0.355 : 0.425)),
     };
   }
   function switchMode(isFlat) {
@@ -1163,6 +1015,7 @@ function mountAtlas(model) {
     $("#toGlobe")?.classList.toggle("active", !flat);
     if ($("#clouds")) $("#clouds").hidden = flat;
     if ($("#sunlight")) $("#sunlight").hidden = flat;
+    if ($("#settings-toggle")) $("#settings-toggle").hidden = flat && !replay?.layers.length;
     if (flat && !map) {
       map = createTiles($("#tiles"), {
         lat: center[0],
@@ -1196,7 +1049,7 @@ function mountAtlas(model) {
           $("#sun-now").onclick = () => useClock(true);
           switchSolar(sceneMode);
         } else {
-          $(".modes").hidden = $("#solar-readout").hidden = $(".globe-options").hidden = true;
+          $(".modes").hidden = $("#solar-readout").hidden = $("#settings-toggle").hidden = true;
           $(".caption").textContent = "2012 composite · Sun + Earth requires WebGL 2";
         }
       }
@@ -1261,6 +1114,10 @@ function mountAtlas(model) {
   }
   function bindToolbar() {
     $("#info").onclick = about;
+    unbindClear = bindClearView(() => {
+      sidebar?.sync();
+      globe?.update();
+    });
     if (!studies) return;
     if (plots) {
       root.insertAdjacentHTML("beforeend", plots);
@@ -1270,7 +1127,7 @@ function mountAtlas(model) {
     if ($("#products"))
       $("#products").onclick = () =>
         showProducts(model, activeStormProduct(), { showDialog, link });
-    closeNotebooks = bindNotebookPicker($("#notebook-nav"));
+    unbindHeader = bindHeader();
     $("#fullscreen").onclick = async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -1301,11 +1158,19 @@ function mountAtlas(model) {
     root.classList.toggle("solar-disk", disk);
     root.scrollTop = 0;
     root.classList.toggle("volcanology", volcano);
-    root.classList.remove("true-scale", "present");
+    root.classList.remove("true-scale", "present", "time-open", "bodies-open", "bodies-pinned", "unobstructed");
+    root.classList.toggle("brief", report);
     root.classList.toggle("solar-system", system);
     const top =
       (studies ? header() : "") +
-      (!volcano && (study || storm) ? scienceHeading(model, storm, link, story, disk) : "");
+      (study ? notebookViews(model, { link, query, view, storm, disk, report }) :
+        storm ? scienceHeading(model) : "");
+    if (report) {
+      root.innerHTML = top + '<main id="briefing"></main><dialog></dialog>';
+      bindToolbar();
+      disposePlayer = mountReport(model, query, view);
+      return;
+    }
     if (disk) {
       root.innerHTML = top + solarDiskLayout(model.solarEvents) + "<dialog></dialog>";
       bindToolbar();
@@ -1331,34 +1196,11 @@ function mountAtlas(model) {
     const scene = `
       <div id="scene">
         <div id="space"></div><div id="tiles" hidden></div>
-        ${replay ? '<aside class="panel" id="panel"></aside>' : ""}
         ${
-          (study && !story) || replay
-            ? btn("open", study ? "Show observations" : "Show data sources", "layers", "panel")
+          study && !story
+            ? btn("open", "Show observations", "panel-left-open", "panel")
             : ""
         }
-        <div class="globe-options">
-        ${
-          lighting
-            ? `<button id="sunlight" class="panel" title="Daylight, current time and location">${icon(
-                "sun",
-                15,
-              )}Sunlight</button>`
-            : ""
-        }
-        ${
-          solar && !system
-            ? ""
-            : `<button id="clouds" class="panel" role="switch" aria-checked="${clouds}">${icon(
-                "cloud",
-                15,
-              )}Clouds<b></b></button>`
-        }
-        ${
-          orbits
-            ? '<button id="height-mode" class="panel" role="switch" aria-label="True altitude scale" aria-checked="false" title="Show orbital distances at the same scale as Earth">True scale<b></b></button>'
-            : ""
-        }</div>
         ${
           orbits
             ? `<div id="flight-nav" class="panel" hidden>${btn(
@@ -1376,18 +1218,15 @@ function mountAtlas(model) {
               )}Earth view</button>${btn("next-sat", "Next satellite", "chevron-right")}</div>`
             : ""
         }
-        ${
-          replay
-            ? `<button id="compact-layers" aria-label="Open active layers" class="panel" hidden></button>`
-            : ""
-        }
+        ${timed ? `<button id="toggle-time" class="panel" aria-controls="timeline" aria-label="Replay controls">
+          ${icon("play",14)}Replay<span id="compact-time"></span>${icon("chevron-up",14)}</button>` : ""}
         ${
           solar
             ? ""
-            : `<div class="panel modes"><button id="toGlobe">${icon(
+            : `<div class="panel modes"><button id="toGlobe" title="3D Globe" aria-label="3D Globe">${icon(
                 "globe",
                 16,
-              )}3D Globe</button><button id="toTiles">${icon("map", 16)}2D Map</button></div>`
+              )}3D Globe</button><button id="toTiles" title="2D Map" aria-label="2D Map">${icon("map", 16)}2D Map</button></div>`
         }
         ${
           system
@@ -1395,6 +1234,7 @@ function mountAtlas(model) {
         <div id="solar-readout"><div id="sun-distance"></div><strong id="sun-moment"></strong> <button id="sun-now" hidden>Now</button></div>`
             : ""
         }
+        ${!solar || system ? mapSettings({ replay, lighting, clouds, orbits }) : ""}
         <div class="tools"><div class="panel">${btn("plus", "Zoom in", "plus")}${btn(
           "minus",
           "Zoom out",
@@ -1411,7 +1251,8 @@ function mountAtlas(model) {
             ? "SGP4 estimates · Altitudes scaled"
             : "NASA Blue Marble · Natural Earth"
         }</div>
-        ${studies ? "" : btn("info", "About this visualization", "info", "panel")}
+        ${studies ? "" : btn("info", "About this visualization", "info", "panel") + btn("clear-view", "Hide floating controls", "eye-off", "panel")}
+        ${timed ? timeline() : ""}
         <output id="tip" hidden></output>
       </div>`;
     const content = story
@@ -1420,12 +1261,15 @@ function mountAtlas(model) {
       ? `<div class="dashboard-core">${scene}<aside id="panel" class="panel"></aside></div>${studyCharts(
           source,
         )}`
+      : bodies
+      ? `<div id="workspace">
+          ${studies ? "" : btn("bodies-toggle", "Show bodies", "panel-left-open")}
+          <aside class="panel" id="panel" aria-label="Bodies" inert></aside>${scene}</div>`
       : scene;
     root.innerHTML = `${top}${content}
       ${
         timed
-          ? timeline() +
-            '<section id="present" class="panel" hidden><strong>Now</strong><span id="present-stamp"></span><small>Archived layers paused</small><button id="archive">Return to replay</button></section>'
+          ? '<section id="present" class="panel" hidden><strong>Now</strong><span id="present-stamp"></span><small>Archived layers paused</small><button id="archive">Return to replay</button></section>'
           : ""
       }
       <dialog></dialog>`;
@@ -1435,7 +1279,6 @@ function mountAtlas(model) {
       $("#orbit-view").onclick = () => follow(orbitFocus || globe.following, !orbitFocus);
       $("#previous-sat").onclick = () => hop(-1);
       $("#next-sat").onclick = () => hop(1);
-      if (replay && studies) $("#craft-name").onclick = () => togglePanel($("#panel").hidden);
     }
     if (orbits)
       $("#height-mode").onclick = () => {
@@ -1447,19 +1290,16 @@ function mountAtlas(model) {
           : "SGP4 estimates · Altitudes scaled";
         globe.fit();
       };
-    if (!story && (studies || replay)) {
-      $("#open").onclick = () => togglePanel(true);
-      if (replay)
-        $("#compact-layers").onclick = () => {
-          tab = "layers";
-          selected = null;
-          groupList();
-          togglePanel(true);
-          render();
-        };
-      if (replay) groupList();
-      else studyPanel();
-      wide = matchMedia("(min-width:801px)");
+    if (timed) bindMapMenus(replay, render);
+    if (!story && (study || bodies)) {
+      if (bodies) {
+        sidebar = bindBodiesSidebar();
+        groupList();
+      } else {
+        $("#open").onclick = () => togglePanel(true);
+        studyPanel();
+      }
+      wide = matchMedia(bodies ? "(min-width:740px)" : "(min-width:801px)");
       togglePanel(wide.matches);
       wide.onchange = () => togglePanel(wide.matches);
     }
@@ -1474,11 +1314,12 @@ function mountAtlas(model) {
       } else (flat ? map : globe).reset();
     };
     if (lighting) {
-      daylight = createDaylight({ timed, change: render, useClock, focus: focusLocation });
+      daylight = createDaylight({ timed, useClock, focus: focusLocation });
       daylightTimer = setInterval(() => {
         if (now && !flat && !document.hidden) render();
       }, 10000);
     }
+    bindMapSettings(render);
     if ($("#clouds"))
       $("#clouds").onclick = () => {
         clouds = !clouds;
@@ -1513,6 +1354,10 @@ function mountAtlas(model) {
     }
     if (typeof createTerrainControls === "function" && (!solar || system)) terrain = createTerrainControls();
     switchMode(flat);
+    if (study && !story && query.has("row")) {
+      const index = Number(query.get("row"));
+      if (Number.isInteger(index) && rows[index]?.value >= filter) select(index, true);
+    }
     if (!solar && !flat && !story && !query.has("sat") && query.has("lat") && query.has("lon")) {
       const lat = Number.parseFloat(query.get("lat"));
       const lon = Number.parseFloat(query.get("lon"));
@@ -1528,6 +1373,7 @@ function mountAtlas(model) {
         chapter: Number(query.get("chapter")) || 1,
         select: (i) => select(i, true),
         show: (indices, peak) => {
+          setAnalysisParameter("row", null);
           storyGroup = indices;
           selected = null;
           reading = rows[peak];
@@ -1555,12 +1401,17 @@ function mountAtlas(model) {
         render();
       }
       if (platform) select(platform.id, true, view === "orbit");
-      if (query.get("play") === "1") setPlay(true);
+      if (query.get("play") === "1") {
+        $("#toggle-time").click();
+        setPlay(true);
+      }
     }
   }
   setup();
   return () => {
-    closeNotebooks?.();
+    unbindHeader?.();
+    unbindClear?.();
+    sidebar?.destroy();
     playing = false;
     cancelAnimationFrame(animation);
     clearInterval(daylightTimer);
@@ -1578,7 +1429,7 @@ if (pages) {
     unmount?.();
     const key = location.hash.slice(1).split("?")[0];
     const page = pages[Object.hasOwn(pages, key) ? key : initial];
-    document.title = "Orbital · " + (page.title || "Overview");
+    document.title = "Constellation Insights · " + (page.title || "Overview");
     unmount = mountAtlas(page);
   }
   window.addEventListener("hashchange", navigate);

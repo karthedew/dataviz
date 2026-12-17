@@ -1,14 +1,13 @@
 // A location is only needed for local elevation. No coordinates are sent to
 // the atlas server, saved to browser storage, or inferred from the time zone.
-function createDaylight({ timed, change, useClock, focus }) {
-  const host = $("#scene");
+function createDaylight({ timed, useClock, focus }) {
+  const host = $("#map-settings");
   const button = $("#sunlight");
   const dialog = document.createElement("section");
   dialog.id = "solar-location";
-  dialog.className = "panel";
+  dialog.hidden = true;
   dialog.setAttribute("aria-label", "Sunlight and location");
-  dialog.setAttribute("popover", "auto");
-  dialog.innerHTML = `<div class="panel-heading"><h2>${icon("sun")}Sunlight</h2>${btn("close-light", "Close sunlight", "x")}</div>
+  dialog.innerHTML = `${settingsHeading("light", "Sunlight")}
   <div class="sun-body">
     <div class="sun-state"><strong id="sun-utc"></strong><small id="sun-local"></small></div>
     <div id="time-source" class="tabs">
@@ -28,7 +27,6 @@ function createDaylight({ timed, change, useClock, focus }) {
     </form>
   </div>`;
   host.append(dialog);
-  button.setAttribute("popovertarget", dialog.id);
   const form = $("#find-location");
   let current,
     site,
@@ -51,11 +49,10 @@ function createDaylight({ timed, change, useClock, focus }) {
     computeAltitude();
     focus(lat, lon);
   }
-  $("#close-light").onclick = () => dialog.hidePopover();
   $(".center-sun").onclick = () => {
     const sun = sunAt(current);
     focus(sun.lat, sun.lon);
-    dialog.hidePopover();
+    host.hidePopover();
   };
   form.onsubmit = (event) => {
     event.preventDefault();
@@ -83,13 +80,6 @@ function createDaylight({ timed, change, useClock, focus }) {
       { timeout: 10000, maximumAge: 60000 },
     );
   };
-  dialog.ontoggle = () => {
-    if (!dialog.matches(":popover-open")) return;
-    const box = button.getBoundingClientRect();
-    dialog.style.right = `${Math.max(6, innerWidth - box.right)}px`;
-    dialog.style.top = `${clamp(box.bottom + 6, 6, innerHeight - dialog.offsetHeight - 8)}px`;
-    change();
-  };
   for (const control of dialog.querySelectorAll("[data-clock]")) {
     control.onclick = () => useClock(control.dataset.clock === "now");
   }
@@ -98,7 +88,7 @@ function createDaylight({ timed, change, useClock, focus }) {
     button.classList.toggle("current-light", now);
     const stamp = `${dateLabel(ms)} UTC`;
     if ($("#present-stamp") && now) $("#present-stamp").textContent = stamp;
-    if (!dialog.matches(":popover-open")) return;
+    if (dialog.hidden || !host.matches(":popover-open")) return;
     const sun = sunAt(ms);
     $("#sun-utc").textContent = stamp;
     $("#sun-local").textContent = local.format(ms);

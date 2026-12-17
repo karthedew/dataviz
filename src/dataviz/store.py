@@ -6,7 +6,9 @@ import os
 import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from functools import cached_property
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import icechunk as ic
 import numpy as np
@@ -14,9 +16,9 @@ import xarray as xr
 import zarr
 
 from . import solar
-from .catalog import ROOT, STUDIES
+from .catalog import OBSERVATIONS, PAGES, ROOT, STUDIES, _fields, _text
 from .products import ALGORITHMS, load_algorithms, materialize
-from .registry import apply_registry
+from .registry import Registry, apply_registry, load_registry
 
 SAMPLES = ROOT / "data"
 
@@ -75,9 +77,9 @@ def observations(doc: dict) -> xr.Dataset:
             )
         },
     )
-    for field in ("platform", "storm"):
+    for field in ("platform", "storm", "event", "body", "instrument"):
         if any(field in r for r in rows):
-            labels = np.array([r[field] for r in rows], dtype="T")
+            labels = np.array([r.get(field) or "" for r in rows], dtype="T")
             ds = ds.assign_coords({field: ("obs", labels)})
     # Keep optional USGS fields aligned with each event through the time sort.
     if any("url" in r for r in rows):
@@ -239,6 +241,87 @@ def ground(doc: dict) -> xr.Dataset:
     )
 
 
+def _operations(doc: dict, payloads: dict[str, bytes]) -> xr.Dataset:
+    """Validate read-only engineering history against this publication's bodies."""
+    inventory = json.loads(payloads["stations"])
+    sensors = {
+        sat["id"]: set(sat.get("instruments", []))
+        for sat in json.loads(payloads["orbits"])["satellites"]
+    }
+    for group in inventory["systems"]:
+        source = group["source"]
+        if source == "stations":
+            ids = {r["id"] for r in inventory["stations"]}
+        else:
+            ids = {
+                r.get("body", r["label"])
+                for r in json.loads(payloads[source])["records"]
+            }
+        if conflict := sensors.keys() & ids:
+            raise ValueError(f"Ambiguous body IDs {sorted(conflict)}")
+        for key in ids:
+            sensors[key] = {i["code"] for i in group["instruments"]}
+    _fields(doc, {"source_url", "records"})
+    url = _text(doc.get("source_url"), "source_url")
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or any(c.isspace() for c in url)
+    ):
+        raise ValueError(
+            "Expected an HTTPS source without credentials for operational data"
+        )
+    records = doc.get("records")
+    if not isinstance(records, list) or not records:
+        raise ValueError("Expected operational records")
+    fields = ("body", "instrument", "metric", "unit", "register")
+    seen = set()
+    for row in records:
+        _fields(row, {"time", "value", *fields})
+        body = _text(row.get("body"), "body")
+        if body not in sensors:
+            raise ValueError(f"Unknown operational body {body!r}")
+        if "instrument" in row:
+            code = _text(row["instrument"], "instrument")
+            if code not in sensors[body]:
+                raise ValueError(f"Unknown instrument {code!r} for {body}")
+        elif "register" in row:
+            raise ValueError("Register readback requires an instrument")
+        if "register" in row:
+            _text(row["register"], "register")
+        for key in ("metric", "unit", "time"):
+            _text(row.get(key), key)
+        row["time"] = _utc(row["time"])
+        if type(row.get("value")) not in (int, float) or not np.isfinite(row["value"]):
+            raise ValueError("Operational values must be finite numbers")
+        identity = (
+            body,
+            row.get("instrument"),
+            row["metric"],
+            row.get("register"),
+            row["time"],
+        )
+        if identity in seen:
+            raise ValueError("Duplicate operational record")
+        seen.add(identity)
+    return xr.Dataset(
+        data_vars={"value": ("obs", [r["value"] for r in records])},
+        coords={
+            "time": (
+                "obs",
+                np.array([r["time"] for r in records], dtype="datetime64[us]"),
+            ),
+            **{
+                field: ("obs", np.array([r.get(field, "") for r in records], dtype="T"))
+                for field in fields
+            },
+        },
+        attrs={"source_url": doc["source_url"]},
+    ).sortby("time")
+
+
 def ingest(
     repo: ic.Repository,
     source: Path = SAMPLES,
@@ -250,8 +333,10 @@ def ingest(
     files = {
         "orbits": source / "orbits.json",
         "stations": source / "stations.json",
-        **{f"observations/{s}": source / "samples" / f"{s}.json" for s in STUDIES},
+        **{f"observations/{s}": source / "samples" / f"{s}.json" for s in OBSERVATIONS},
     }
+    if (source / "operations.json").is_file():
+        files["operations"] = source / "operations.json"
     if (source / "storms.json").exists():
         files["storms"] = source / "storms.json"
     if (source / "volcanoes.json").exists():
@@ -262,6 +347,14 @@ def ingest(
         payloads["orbits"] = (
             json.dumps(orbits_doc, separators=(",", ":"), allow_nan=False) + "\n"
         ).encode()
+    # Store ground definitions with their published inventory, so an edit to a
+    # constellation never changes the meaning of an older snapshot.
+    systems = (
+        registry.ground if isinstance(registry, Registry) else load_registry().ground
+    )
+    inventory = json.loads(payloads["stations"])
+    inventory["systems"] = systems
+    payloads["stations"] = json.dumps(inventory, sort_keys=True).encode()
     regional = source / "volcano_events.json"
     if regional.exists():
         doc = json.loads(regional.read_bytes())
@@ -272,17 +365,26 @@ def ingest(
     solar_file = source / "solar_events.json"
     if solar_file.exists():
         payloads.update(solar.payloads(json.loads(solar_file.read_bytes())))
+    # Recheck even unchanged telemetry when an instrument or inventory changes.
+    operational_data = (
+        _operations(json.loads(payloads["operations"]), payloads)
+        if "operations" in payloads
+        else None
+    )
     hashes = {key: hashlib.sha256(buf).hexdigest() for key, buf in payloads.items()}
     session = repo.writable_session("main")
     group = zarr.open_group(session.store, mode="a", zarr_format=3)
     previous = group.attrs.get("inputs", {})
     optional = {
         *solar.GROUPS,
+        "operations",
         "storms",
         "volcanology/reports",
         "volcanology/fire",
         "volcanology/earthquake",
     }
+    # Unregistered feeds should only remain accessible on older snapshots.
+    optional.update(key for key in previous if key.startswith("observations/"))
     for missing in optional.intersection(previous) - payloads.keys():
         del group[missing]
     converters = {
@@ -294,10 +396,16 @@ def ingest(
     for name, buf in payloads.items():
         if previous.get(name) == hashes[name]:
             continue
-        convert = converters.get(name, observations)
-        doc = json.loads(buf)
-        ds = solar.dataset(name, doc) if name in solar.GROUPS else convert(doc)
-        if name.startswith("volcanology/") and convert is observations:
+        if name == "operations":
+            ds = operational_data
+        else:
+            doc = json.loads(buf)
+            ds = (
+                solar.dataset(name, doc)
+                if name in solar.GROUPS
+                else converters.get(name, observations)(doc)
+            )
+        if name in {"volcanology/fire", "volcanology/earthquake"}:
             start, end = _utc(doc["start"]), _utc(doc["end"])
             if (
                 "lat" not in ds
@@ -331,9 +439,79 @@ class Atlas:
         self.session = repo.readonly_session(snapshot_id=snapshot)
 
     def read(self, group: str) -> xr.Dataset:
-        return xr.open_zarr(
+        ds = xr.open_zarr(
             self.session.store, group=group, consolidated=False, chunks=None
         )
+        if "obs" in ds.dims and "body" not in ds.coords:
+            if "platform" in ds.coords:
+                ids = [self._platform_ids.get(p, "") for p in ds.platform.values]
+                ds = ds.assign_coords(body=("obs", np.asarray(ids, dtype="T")))
+            elif group.startswith("observations/"):
+                style = STUDIES.get(group.split("/")[1])
+                if style and style.mode == "stations":
+                    ds = ds.assign_coords(body=ds.label)
+        return ds
+
+    @cached_property
+    def _platform_ids(self) -> dict[str, str]:
+        return {
+            label: s["id"]
+            for s in self.read("orbits").attrs["catalog"]
+            for label in (s["name"], s["id"], *s.get("aliases", []))
+        }
+
+    def bodies(self, slug: str | None = None) -> list[dict]:
+        """Discover bodies with relevant sensors, independent of event attribution."""
+        from .domain import bodies
+
+        catalog = bodies(self)
+        if slug is None:
+            return catalog
+        codes = set(PAGES[slug].instruments)
+        if not codes:
+            return [body for body in catalog if slug in body["phenomena"]]
+        return [
+            body
+            for body in catalog
+            if any(
+                codes.intersection((sensor["code"], *sensor.get("aliases", [])))
+                for sensor in body["instruments"]
+            )
+        ]
+
+    def sources(self, slug: str) -> dict[str, xr.Dataset]:
+        """Read each declared input on its own native axes."""
+        return {
+            group: ds
+            for group in PAGES[slug].sources
+            if (ds := self._optional(group)) is not None
+        }
+
+    def event(self, slug: str, event: str, key: str) -> xr.Dataset:
+        """Select a tagged event from the named phenomenology."""
+        spec = next((e for e in PAGES[slug].events if e.name == event), None)
+        if spec is None:
+            raise KeyError(f"Unknown event {event!r} in {slug}")
+        data = self.read(spec.group)
+        tags = data[spec.tag]
+        return data.isel({tags.dims[0]: tags == key})
+
+    def operations(self) -> xr.Dataset | None:
+        return self._optional("operations")
+
+    def health(self, body: str) -> xr.Dataset | None:
+        return self._operational_history(body, "")
+
+    def calibration(self, body: str, instrument: str) -> xr.Dataset | None:
+        if not instrument:
+            raise ValueError("Select an instrument")
+        return self._operational_history(body, instrument)
+
+    def _operational_history(self, body: str, instrument: str) -> xr.Dataset | None:
+        ds = self.operations()
+        if ds is None:
+            return None
+        return ds.isel(obs=(ds.body == body) & (ds.instrument == instrument))
 
     def products(self, page: str | None = None) -> list[dict]:
         """Discover the products actually published in this snapshot."""

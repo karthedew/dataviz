@@ -1,0 +1,12 @@
+name = "Seismographs"
+order = 210
+agency = "EarthScope"
+phenomena = ["earthquake", "volcanology"]
+
+[ground]
+source = "stations"
+description = "Global Seismograph Network sites in the station inventory. Earthquake epicenters come from the separate USGS event catalog."
+
+[instruments.SEIS]
+name = "Seismometer"
+description = "Ground motion at a fixed station"

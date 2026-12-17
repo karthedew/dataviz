@@ -1,8 +1,6 @@
 /* A single sky behind each notebook. Science canvases clear to transparent. */
 #atlas {
-  --panel: #0d111ce3;
-  --dim: #b5bbca;
-  background-color: #03050c;
+  background-color: #05060a;
 }
 #atlas::before {
   content: "";
@@ -10,14 +8,14 @@
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(175deg, #070a1499, #0509104a 42%, #05071199),
-    radial-gradient(ellipse at 18% 40%, #27345152, transparent 67%),
+    linear-gradient(170deg, #05060966, #05060b33 45%, #04050a80),
+    radial-gradient(ellipse at 8% 20%, #34304442, transparent 58%),
+    radial-gradient(ellipse at 82% 76%, #19284538, transparent 60%),
     var(--star-map, none) center 46% / cover no-repeat;
   pointer-events: none;
 }
 #atlas > header {
-  background: linear-gradient(#080b13cc, #080b1380);
-  border-color: #d5deff1c;
+  background: var(--shell);
 }
 #atlas.science #scene, #atlas.science #space {
   background: none;
@@ -35,9 +33,9 @@
   padding-block: 6px 0;
 }
 #atlas .panel, #atlas #timeline, #atlas header {
-  border-color: #d9e1f621;
+  border-color: var(--line);
 }
-#atlas #timeline, #atlas .study-charts > section, #atlas #storm-player {
+#atlas #timeline, #atlas .study-charts > section {
   background-color: var(--panel);
 }
 #atlas .actions { gap: 3px; }

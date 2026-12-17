@@ -16,7 +16,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .catalog import ROOT, routes
+from .catalog import PAGES, ROOT, routes
 from .plots import ASSETS, Figure
 from .products import ALGORITHMS, load_algorithms
 from .registry import REGISTRY, load_registry
@@ -29,13 +29,16 @@ def run_notebooks() -> dict[str, Figure]:
     figures = {}
     for name, path in routes().items():
         app = runpy.run_path(str(path))["app"]
-        _, definitions = app.run(defs={"atlas": atlas})
+        inputs = {"atlas": atlas}
+        if path.stem == "phenomenology":
+            inputs["study_key"] = name
+        _, definitions = app.run(defs=inputs)
         figures[name] = definitions["overview" if name == "overview" else "dashboard"]
     return figures
 
 
 class DashboardCache:
-    """Swap all seven pages together after successfully rendering one pinned snapshot."""
+    """Swap all pages together after successfully rendering one pinned snapshot."""
 
     def __init__(self):
         self.lock = Lock()
@@ -110,7 +113,7 @@ def build_app() -> Starlette:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Orbital notebook tree")
+    parser = argparse.ArgumentParser(description="Constellation Insights notebook tree")
     parser.add_argument("--port", type=int, default=8765, help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command")
     server = sub.add_parser(
@@ -163,6 +166,8 @@ def main():
                 {
                     "products": [a.key for a in load_algorithms(args.algorithms)],
                     "satellites": len(fleet),
+                    "ground": [g["name"] for g in fleet.ground],
+                    "phenomenologies": list(PAGES),
                     "groups": list(dict.fromkeys(s["group"] for s in fleet.values())),
                     "feeds": sorted({s["feed"] for s in fleet.values()}),
                 }

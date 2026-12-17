@@ -178,6 +178,16 @@ function solarDiskGroups(events) {
   return [...groups.values()];
 }
 
+function filterFlares(events, day, locations = "all") {
+  return events.filter(e => {
+    if (day && !e.peak.startsWith(day)) return false;
+    if (!locations || locations === "all") return true;
+    if (!solarDiskPoint(e)) return false;
+    if (locations === "mapped") return true;
+    return locations === "region" ? e.position_source === "region" : e.position_source !== "region";
+  });
+}
+
 function mountSolarDisk(data, { query, showDialog, playback }) {
   const events = [...data.events].sort((a, b) => Date.parse(b.peak) - Date.parse(a.peak));
   const list = $("#sd-events");
@@ -190,6 +200,7 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
 
   function select(event, reveal = true) {
     current = event;
+    setAnalysisParameter("flare", event?.id);
     selection.innerHTML = solarDiskDetails(event, event && solarRegionFor(event, data.regions));
     for (const [i, button] of [...list.querySelectorAll("button")].entries()) {
       const selected = event === rows[i];
@@ -216,13 +227,9 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
   }
 
   function refresh(target) {
-    rows = events.filter((e) => {
-      if (day.value && !e.peak.startsWith(day.value)) return false;
-      if (filter.value === "all") return true;
-      if (!solarDiskPoint(e)) return false;
-      if (filter.value === "mapped") return true;
-      return filter.value === "region" ? e.position_source === "region" : e.position_source !== "region";
-    });
+    rows = filterFlares(events, day.value, filter.value);
+    setAnalysisParameter("day", day.value || null);
+    setAnalysisParameter("locations", filter.value === "all" ? null : filter.value);
     groups = solarDiskGroups(rows);
     $("#sd-total").textContent = rows.length;
     const mapped = groups.reduce((n, g) => n + g.events.length, 0);

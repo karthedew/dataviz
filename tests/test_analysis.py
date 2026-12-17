@@ -1,6 +1,7 @@
 import runpy
 import shlex
 from datetime import UTC, datetime, timedelta, timezone
+from urllib.parse import parse_qsl, urlsplit
 from xml.etree import ElementTree
 
 import icechunk as ic
@@ -136,3 +137,109 @@ def test_analysis_pins_requested_version(app, tmp_path, monkeypatch):
     _, default = app.run()
     assert pinned["atlas"].snapshot == first
     assert default["atlas"].snapshot == latest
+
+
+def test_storm_editor_replays_sources_and_window(app, atlas, monkeypatch):
+    monkeypatch.setenv("DATAVIZ_EDITOR_PORT", "8776")
+    params = {"study": "storms", "storm": "chaco", "snapshot": atlas.snapshot}
+    _, defs = app.run(defs={"atlas": atlas, "params": params})
+    link = urlsplit(defs["editor_link"])
+    assert link.netloc == "127.0.0.1:8776"
+    query = dict(parse_qsl(link.query))
+    assert params.items() <= query.items()
+    assert "access_token" not in query
+    assert query["body"] == "60133"
+    assert query["compare"] == "orbits,observations/weather"
+    tracks = defs["datasets"]["orbits"]
+    assert tracks.satellite.values.tolist() == ["60133"]
+    assert tracks.sizes["time"] > 0
+    readings = defs["datasets"]["observations/weather"]
+    assert (readings.time >= np.datetime64(query["start"])).all()
+    assert (readings.time < np.datetime64(query["end"])).all()
+    assert (
+        defs["aligned"]["observations/weather rows"].sum() == readings.sizes["obs"] > 0
+    )
+    assert "observations/weather (°C)" in defs["aligned"]
+    _, reopened = app.run(defs={"atlas": atlas, "params": query})
+    assert reopened["aligned"].equals(defs["aligned"])
+    assert reopened["selected"].identical(defs["selected"])
+
+
+def test_summit_filters_thermal_events_and_reports(app, atlas):
+    params = {
+        "study": "volcanology",
+        "volcano": "kilauea",
+        "radius": "25",
+        "variable": "fire",
+        "snapshot": atlas.snapshot,
+    }
+    _, defs = app.run(defs={"atlas": atlas, "params": params})
+    assert defs["selected"].attrs["unit"] == "MW"
+    assert defs["selected"].sizes["obs"] > 0
+    assert (defs["selected"].distance_km <= 25).all()
+    other = defs["datasets"]
+    assert (other["volcanology/earthquake"].distance_km <= 25).all()
+    assert set(other["volcanology/reports"].volcano.values) == {"kilauea"}
+    assert "--volcano=kilauea" in shlex.split(defs["edit_command"])
+    assert "--variable=fire" in shlex.split(defs["edit_command"])
+    assert "--radius=25" in shlex.split(defs["edit_command"])
+
+
+def test_observation_handoff_requires_same_snapshot(app, atlas):
+    params = {"study": "earthquake", "snapshot": atlas.snapshot, "row": "0"}
+    _, defs = app.run(defs={"atlas": atlas, "params": params})
+    assert defs["selected"].identical(atlas.study("earthquake").isel(obs=[0]))
+    assert "--row=0" in shlex.split(defs["edit_command"])
+    _, stale = app.run(defs={"atlas": atlas, "params": {**params, "snapshot": "old"}})
+    assert stale["row"] is None
+    assert len(stale["records"]) == atlas.study("earthquake").sizes["obs"]
+
+
+def test_generic_analysis_can_inspect_all_published_groups(app, atlas):
+    _, defs = app.run(defs={"atlas": atlas, "params": {"snapshot": atlas.snapshot}})
+    available = defs["available"]
+    assert "solar/forecast" in available
+    assert {p["group"] for p in atlas.products()} <= set(available)
+    tables = analysis.context_data(
+        atlas, available, datetime(2026, 12, 16), datetime(2026, 12, 17), body="IU.ADK"
+    )
+    assert tables["stations"].station.values.tolist() == ["IU.ADK"]
+    assert tables["solar/forecast"].sizes["day"] == 1
+    assert tables["orbits"].sizes["satellite"] == 0
+    assert tables["observations/weather"].sizes["obs"] > 0
+
+
+@pytest.mark.parametrize("port", [None, "", "-1", "0", "65536", "8776@remote.example"])
+def test_editor_url_requires_valid_loopback_port(port):
+    assert analysis.editor_url(port, {"study": "weather"}) is None
+
+
+def test_flare_handoff_keeps_linked_report_outside_day(app, atlas):
+    params = {
+        "study": "space_weather",
+        "snapshot": atlas.snapshot,
+        "flares": "1",
+        "day": "2026-12-09",
+        "locations": "region",
+        "flare": "20261209T161600-380",
+    }
+    _, defs = app.run(defs={"atlas": atlas, "params": params})
+    flares = defs["datasets"]["solar/flares"]
+    assert flares.id.values.tolist() == [params["flare"]]
+    assert defs["end"].value == datetime(2026, 12, 10)
+    assert defs["datasets"]["solar/regions"].sizes["report"] == 0
+    report = defs["sunspot"]
+    assert report.id.item() == flares.region.item()
+    assert report.time.values[0] == flares.region_time.values[0]
+    assert "--flare=" + params["flare"] in shlex.split(defs["edit_command"])
+    assert "--locations=region" in shlex.split(defs["edit_command"])
+
+
+def test_flare_position_sources_partition_visible_peaks(atlas):
+    events = atlas.read("solar/flares")
+    direct = set(analysis.flare_positions(events, "event").id.values)
+    proxies = set(analysis.flare_positions(events, "region").id.values)
+    mapped = set(analysis.flare_positions(events, "mapped").id.values)
+    assert direct and proxies and direct.isdisjoint(proxies)
+    assert direct | proxies == mapped
+    assert mapped < set(analysis.flare_positions(events, "all").id.values)

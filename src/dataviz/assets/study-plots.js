@@ -150,3 +150,89 @@ function studyPlots(model, { storm = false } = {}) {
   return charts ? `<section class="study-plots"><h2>Sample comparisons</h2>
     <p>${esc(scope)}</p><div class="cmp-grid">${charts}</div></section>` : "";
 }
+
+// Quantiles and the outlier screen use the same filtered observations as the map.
+// Keep the calendar fixed so increasing the minimum exposes gaps, not shorter days.
+function studyDiagnostics(model, sorted) {
+  const { rows, source } = model;
+  const unit = esc(source.unit);
+  const fmt = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 }).format;
+  const day = 86400000;
+  const first = Math.floor(rows[0].time / day);
+  const span = Math.floor(rows.at(-1).time / day) - first + 1;
+  const width = Math.ceil(span / 8);
+  const groups = Array.from({ length: Math.ceil(span / width) }, (_, i) => ({
+    time: (first + i * width) * day, values: [],
+  }));
+  // The ranking is descending. Traversing it backwards also sorts each time bin.
+  const values = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const { time, value } = sorted[i];
+    values.push(value);
+    groups[Math.floor((time / day - first) / width)].values.push(value);
+  }
+  const quartiles = (v) => [0.25, 0.5, 0.75].map((p) => studyQuantile(v, p));
+  const populated = groups.filter((g) => g.values.length);
+  if (!populated.length) return "";
+  for (const g of populated) [g.low, g.median, g.high] = quartiles(g.values);
+  const low = Math.min(...populated.map(g => g.low));
+  const high = Math.max(...populated.map(g => g.high));
+  const y = (v) => high > low ? 92 - (84 * (v - low)) / (high - low) : 50;
+  const x = (i) => 100 * (i + 0.5) / groups.length;
+  const delta = populated.at(-1).median - populated[0].median;
+  const change = populated.length < 2 ? "One populated interval"
+    : `${delta > 0 ? "+" : ""}${fmt(delta)} ${unit} from first to last populated interval`;
+  let path = "";
+  const bins = groups.map(({ values, time, low, median, high }, i) => {
+    const date = dateLabel(time, "date");
+    const n = values.length;
+    if (n) path += `${groups[i - 1]?.values.length ? "L" : "M"}${x(i)} ${y(median)} `;
+    const title = n
+      ? `${date} UTC · ${number(n)} readings · Q1 ${fmt(low)} · median ${fmt(median)} · Q3 ${fmt(high)} ${unit}`
+      : `${date} UTC · No selected readings`;
+    return `<div title="${title}" role="img" aria-label="${title}">
+        <b>${n ? fmt(median) : "—"}</b>
+        <div class="median-range">${n ? `<span style="top:${y(high)}%;height:${y(low) - y(high)}%"></span>
+          <i style="top:${y(median)}%"></i>` : ""}</div>
+        <span>${date}</span><small>n = ${number(n)}</small>
+      </div>`;
+  }).join("");
+
+  const [q1, q2, q3] = quartiles(values);
+  const iqr = q3 - q1;
+  const tail = (lower) => {
+    const limit = lower ? q1 - 1.5 * iqr : q3 + 1.5 * iqr;
+    const n = values.filter(v => lower ? v < limit : v > limit).length;
+    const extreme = lower ? sorted.at(-1) : sorted[0];
+    const inspect = n
+      ? `<button type="button" data-extreme="${extreme.id}" title="${esc(extreme.label)} · ${dateLabel(extreme.time)} UTC">
+          Inspect ${lower ? "lowest" : "highest"} · ${fmt(extreme.value)} ${unit} ${icon("arrow-up-right", 13)}</button>`
+      : "";
+    return `<div><strong>${number(n)}</strong> ${lower ? "below" : "above"} ${fmt(limit)} ${unit} ${inspect}</div>`;
+  };
+  const flags = values.length < 4 ? "Select at least four readings to screen for outliers."
+    : !iqr ? "The middle half has zero spread. Outlier screening is unavailable."
+    : tail(true) + tail(false);
+
+  return `<h2>Selected observations</h2><p>${number(values.length)} of ${number(rows.length)} readings · ${esc(source.variable)} (${unit})</p>
+    <div class="cmp-grid">
+      <section class="panel"><h3>${width === 1 ? "Daily" : width + "-day"} medians · UTC</h3><p>${change}</p>
+        <div class="cmp-plot">
+          <div class="median-trend" style="--bins:${groups.length}">
+            <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            </svg>${bins}
+          </div>
+        </div>
+        <p>Bars span the middle 50%. Gaps mark empty intervals. Partial days and changing coverage can shift medians.</p>
+      </section>
+      <section class="panel"><h3>Potential outliers</h3><p>Beyond 1.5 × the interquartile range from either quartile</p>
+        <div class="cmp-plot">
+          <div class="quartile-values">${["Q1", "Median", "Q3"].map((label, i) =>
+            `<span>${label}<strong>${fmt([q1, q2, q3][i])} ${unit}</strong></span>`).join("")}</div>
+          <div class="outlier-counts">${flags}</div>
+        </div>
+        <p>Quartiles pool the current selection. Skewed data and differences between locations can flag valid extremes.</p>
+      </section>
+    </div>`;
+}

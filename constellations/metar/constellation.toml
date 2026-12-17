@@ -1,0 +1,12 @@
+name = "Weather stations"
+order = 200
+agency = "Iowa State IEM"
+phenomena = ["weather"]
+
+[ground]
+source = "observations/weather"
+description = "Airport locations in the sample. The Weather layer shows timestamped air temperatures."
+
+[instruments.TEMP]
+name = "Air temperature sensor"
+description = "Ambient air temperature reported in airport METAR observations"

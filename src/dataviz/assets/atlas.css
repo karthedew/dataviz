@@ -3,11 +3,16 @@
 }
 :root {
   color-scheme: dark;
+  /* Keep interface colors independent of each study's --accent and data scales. */
+  --fg: #f3f2ef;
+  --dim: #bdbdc6;
   --gold: #e2c28d;
-  --line: #a2a2aa35;
-  --dim: #a8a9b0;
-  --panel: #101216f7;
-  --fg: #f2f0eb;
+  --selected: #e2c28d29;
+  --line: #e2e1e723;
+  --shell: #0b0c128f;
+  --panel: #101016df;
+  --popover: #131318f7;
+  --inset-fill: #03040987;
 }
 body {
   font:
@@ -67,7 +72,7 @@ svg {
 .child:hover,
 .row:hover {
   color: white;
-  background: #abbdd912;
+  background: #d7e2f613;
 }
 header,
 .actions,
@@ -133,7 +138,7 @@ header {
   gap: 10px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: #a2bbff0d;
+  background: #e3eaff0a;
 }
 .notebook-title {
   overflow: hidden;
@@ -152,7 +157,7 @@ header {
 .notebook-switch button:is(:hover, [aria-expanded=true]),
 #notebook-results a:is(:hover, :focus-visible, .active) {
   color: var(--fg);
-  background: #abc6ff17;
+  background: #e0e0ed16;
 }
 #notebook-picker {
   position: absolute;
@@ -161,7 +166,7 @@ header {
   width: 318px;
   border: 1px solid #b8cfff33;
   border-radius: 13px;
-  background: #0c101af7;
+  background: var(--popover);
   box-shadow: 0 16px 44px #0008;
   backdrop-filter: blur(20px);
 }
@@ -345,9 +350,9 @@ h2 svg {
 }
 .tabs,
 .modes {
-  border: 1px solid #667e9e3d;
+  border: 1px solid var(--line);
   padding: 3px;
-  background: #08090d;
+  background: var(--inset-fill);
   border-radius: 9px;
   gap: 2px;
 }
@@ -361,7 +366,7 @@ h2 svg {
   font-size: 12.5px;
   gap: 6px;
   font-weight: 530;
-  color: #aeafb5;
+  color: var(--dim);
   border-radius: 6px;
   height: 33px;
 }
@@ -369,7 +374,7 @@ h2 svg {
 .modes .active {
   background: #34312b;
   color: #ffe4b8;
-  box-shadow: inset 0 0 0 1px #50caff1a;
+  box-shadow: inset 0 0 0 1px #dbeaff12;
 }
 .tabs button:hover,
 .modes button:hover {
@@ -399,7 +404,7 @@ h2 svg {
   font-size: 11px;
   font-weight: 520;
   padding: 1px 6px;
-  background: #839ac616;
+  background: #d7e2f612;
   border-radius: 5px;
 }
 .group .icon,
@@ -419,7 +424,7 @@ h2 svg {
 }
 .child {
   padding-left: 29px;
-  color: #aabbcf;
+  color: #c1cad8;
 }
 .child svg:last-child,
 .study-link svg:last-child {
@@ -429,7 +434,7 @@ h2 svg {
   padding: 15px 20px;
   border-top: 1px solid var(--line);
   font-size: 13px;
-  color: #cac9c7;
+  color: #d3d8e4;
 }
 .panel-foot button {
   width: 100%;
@@ -441,7 +446,7 @@ h2 svg {
   width: 30px;
   height: 17px;
   border-radius: 9px;
-  background: #415168;
+  background: #464c59;
   padding: 3px;
   display: flex;
 }
@@ -456,7 +461,7 @@ h2 svg {
   justify-content: flex-end;
 }
 [aria-checked="true"] b:after {
-  background: #0d2737;
+  background: #19191d;
 }
 .ground {
   padding-bottom: 15px;
@@ -485,7 +490,7 @@ h2 svg {
   position: absolute;
   top: 24px;
   right: 24px;
-  background: #101216f7;
+  background: var(--panel);
   padding: 4px;
 }
 .modes button {
@@ -531,14 +536,14 @@ h2 svg {
   flex: none;
   padding: 20px 24px;
   gap: 30px;
-  background: #101216f7;
+  background: var(--panel);
 }
 .playback {
   gap: 8px;
 }
 #play {
   background: var(--gold);
-  color: #05202f;
+  color: #151515;
   border-radius: 50%;
   width: 43px;
   height: 43px;
@@ -783,7 +788,7 @@ dialog a {
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 12px;
-  background: #15161af5;
+  background: var(--popover);
   padding: 6px 10px;
   pointer-events: none;
 }
@@ -968,7 +973,7 @@ th {
     left: 12px;
     width: min(290px, 90vw);
     max-height: calc(100% - 24px);
-    background: #111217fc;
+    background: var(--popover);
   }
   #scene > #open,
   .modes {
@@ -1118,9 +1123,6 @@ th {
 }
 
 /* Shared observation controls in the overview and standalone notebook plot. */
-.composite #panel {
-  width: 284px;
-}
 .composite .tabs {
   margin-bottom: 6px;
 }
@@ -1142,7 +1144,7 @@ th {
   padding: 6px 8px;
   border: 1px solid var(--line);
   background: #1f2024;
-  color: #f2f0eb;
+  color: var(--fg);
   font-size: 12px;
 }
 .phenomenon {
@@ -1214,35 +1216,12 @@ th {
   background: white;
   box-shadow: 0 0 6px #fff9;
 }
-#compact-layers {
-  position: absolute;
-  left: 18px;
-  bottom: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  padding: 9px 13px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-#compact-layers span {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
 .composite.embedded #info {
   left: auto;
   right: 24px;
   bottom: 36px;
 }
-.composite.embedded #panel {
-  max-height: calc(100% - 44px);
-}
 @media (max-width: 1100px) and (min-width: 801px) {
-  .composite #panel {
-    width: 244px;
-  }
   .composite .tabs {
     margin-inline: 10px;
   }
@@ -1273,19 +1252,6 @@ th {
   }
 }
 @media (max-width: 800px) {
-  .composite #panel {
-    width: min(284px, 94vw);
-  }
-  #compact-layers {
-    left: 12px;
-    right: 12px;
-    bottom: 62px;
-    gap: 8px;
-    padding: 7px;
-    justify-content: space-evenly;
-    max-width: 390px;
-    font-size: 11px;
-  }
   .composite.embedded #info {
     left: 12px;
     right: auto;
@@ -1294,31 +1260,15 @@ th {
   .composite.embedded .caption {
     display: none;
   }
-  .composite #open {
-    width: auto;
-    padding-inline: 11px;
-  }
-  .composite #open:after {
-    content: "Layers";
-    font-size: 12px;
-  }
-  .composite #open[aria-label="Show mission details"]:after {
-    content: "Mission";
-  }
 }
 @media (max-width: 800px) and (max-height: 680px) {
-  #compact-layers {
-    bottom: 0;
-    left: 55px;
-    right: 170px;
-  }
   .composite .caption {
     display: none;
   }
 }
 
 .brand svg circle:first-child {
-  stroke: #eee9df;
+  stroke: var(--fg);
 }
 .brand svg ellipse {
   stroke: var(--gold);
@@ -1326,26 +1276,6 @@ th {
 .brand {
   font-weight: 550;
   letter-spacing: -0.04em;
-}
-.globe-options {
-  position: absolute;
-  right: 24px;
-  top: 80px;
-  gap: 6px;
-  display: flex;
-  align-items: center;
-}
-.globe-options button {
-  gap: 8px;
-  font-size: 12px;
-  color: #efece5;
-  padding: 8px 12px;
-}
-.globe-options button b {
-  background: #4d4f55;
-}
-.globe-options [aria-checked="true"] b {
-  background: var(--gold);
 }
 #flight-nav {
   position: absolute;
@@ -1415,12 +1345,6 @@ th {
   bottom: 4px;
   font-size: 10px;
 }
-#space:is(.following, .orbit-focus) ~ .globe-options #height-mode {
-  display: none;
-}
-#space:is(.following, .orbit-focus) ~ #compact-layers {
-  display: none;
-}
 .true-scale .craft.near-earth svg {
   width: 17px;
 }
@@ -1428,18 +1352,8 @@ th {
   display: none;
 }
 /* The spacecraft panel doubles as a mission reference in either projection. */
-.composite #panel:has(.mission) {
-  width: clamp(305px, 26vw, 360px);
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 44px);
-}
 .mission #back {
   margin-bottom: 10px;
-}
-#hide-mission {
-  position: absolute;
-  top: 8px;
-  right: 8px;
 }
 .mission h2 {
   font-size: 24px;
@@ -1568,40 +1482,18 @@ th {
 #tiles:not([hidden]) ~ .caption {
   display: none;
 }
-#tiles:not([hidden]) ~ #compact-layers {
-  bottom: 52px;
-}
 .embedded #tiles {
   --tile-credit-right: 68px;
 }
 .composite #tiles {
   --tile-credit-bottom: 4px;
 }
-.composite #panel {
-  max-height: calc(100% - 70px);
-}
-@media (max-width: 1150px) {
-  .globe-options {
-    right: 16px;
-  }
-}
 @media (max-width: 800px) {
-  .globe-options {
-    right: 12px;
-    top: 58px;
-  }
-  .globe-options button {
-    padding: 6px 9px;
-    font-size: 11px;
-  }
   #flight-nav {
     bottom: 65px;
   }
   #space:is(.following, .orbit-focus) ~ .caption {
     display: none;
-  }
-  #space:is(.following, .orbit-focus) ~ #panel {
-    max-height: calc(100% - 130px);
   }
   #tiles {
     --tile-credit-bottom: 64px;
@@ -1612,43 +1504,12 @@ th {
   #tiles:not([hidden]) ~ .tools {
     bottom: 62px;
   }
-  #tiles:not([hidden]) ~ #compact-layers {
-    bottom: 110px;
-  }
-  .composite #panel {
-    max-height: calc(100% - 76px);
-  }
-}
-
-.science .globe-options {
-  right: 14px;
-  top: 65px;
-}
-@media (max-width: 800px) {
-  .science .globe-options {
-    top: 60px;
-  }
 }
 
 #flight-nav #craft-name {
   margin-right: 8px;
 }
-#space:is(.following, .orbit-focus) ~ #flight-nav {
-  left: calc(50% + min(9.5vw, 133px));
-}
-@media (max-width: 800px) {
-  #space:is(.following, .orbit-focus) ~ #flight-nav {
-    left: 50%;
-  }
-}
 @media (min-width: 801px) and (max-width: 1000px) {
-  #space:is(.following, .orbit-focus) ~ #panel {
-    max-height: calc(100% - 32px);
-  }
-  .globe-options button {
-    font-size: 11px;
-    padding: 7px;
-  }
   .composite #panel .detail {
     padding-inline: 14px;
   }
@@ -1658,9 +1519,6 @@ th {
 }
 
 @media (max-width: 800px) {
-  .composite #space:is(.following, .orbit-focus) ~ #panel:has(.mission) {
-    max-height: calc(100% - 130px);
-  }
   .mission.detail {
     padding-inline: 14px;
   }
@@ -1757,7 +1615,7 @@ th {
   max-height: calc(100dvh - 16px);
   width: min(238px, calc(100vw - 90px));
   overflow: auto;
-  background: #121318fc;
+  background: var(--popover);
   border: 1px solid #ffffff23;
   box-shadow: 0 14px 45px #0009;
   color: var(--fg);

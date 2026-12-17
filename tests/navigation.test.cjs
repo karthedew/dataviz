@@ -26,20 +26,23 @@ function picker() {
   };
   const names = [...Array.from({ length: 100 }, (_, i) => "Topic " + i), "Space weather", "Weather"];
   const links = names.map((textContent) => ({
-    ...input, textContent, click() { ui.destination = textContent; },
+    ...input, textContent, dataset: textContent === "Space weather"
+      ? { category:"Solar", terms:"XRS Solar flares" } : { category:"Atmosphere" }, click() { ui.destination = textContent; },
   }));
+  const categories = { querySelectorAll: () => [] };
+  const category = value => categories.onclick({ target: { closest: () => ({dataset:{category:value}}) } });
   const status = {};
   const panel = {
     hidden: true,
-    querySelector: (s) => ({ input, "[role=status]": status, "#notebook-results": {} })[s],
+    querySelector: (s) => ({ input, "#categories": categories, "[role=status]": status, "#notebook-results": {} })[s],
     querySelectorAll: () => links,
     contains: (el) => el === input || links.includes(el),
   };
   const nav = { querySelector: (s) => ({ button: trigger, "#notebook-picker": panel })[s] };
   const dispose = context.bindNotebookPicker(nav);
-  const key = (key) => nav.onkeydown({ key, target: ui.focus, preventDefault() {} });
+  const key = (key) => nav.onkeydown({ key, target: ui.focus, preventDefault() {}, stopPropagation() {} });
   const filter = (name) => { input.value = name; input.oninput(); };
-  return { ui, events, panel, input, status, links, trigger, key, filter, dispose };
+  return { ui, events, panel, input, status, links, trigger, key, filter, category, dispose };
 }
 
 test("a large notebook list filters titles and skips hidden links on the keyboard", () => {
@@ -82,4 +85,169 @@ test("Escape restores focus, outside interactions dismiss, and unmount drops lis
   trigger.onclick();
   dispose();
   assert.deepEqual(events, {});
+});
+
+test("catalog search includes instrument and event metadata and composes with a category", () => {
+  const { trigger, links, filter, category, status } = picker();
+  trigger.onclick();
+  filter("xrs flare");
+  assert.deepEqual(links.filter(l => !l.hidden).map(l => l.textContent), ["Space weather"]);
+  category("Atmosphere");
+  assert.match(status.textContent, /No matching/);
+  category("Solar");
+  assert.equal(links.at(-2).hidden, false);
+  trigger.onclick();
+  trigger.onclick();
+  assert.ok(links.every(l => !l.hidden));
+});
+
+test("the title is the single home link and the responsive menu contains one shared action set", () => {
+  const context = vm.createContext({esc: String, icon: () => "", btn: id => '<button id="' + id + '"></button>'});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const link = (key, text) => '<a href="/' + key + '">' + text + '</a>';
+  const html = context.insightsHeader({studies:{}, kind:"overview",analysisUrl:"/analysis/"}, {link,camera:true});
+  assert.equal(html.match(/href="\/"/g).length, 1);
+  assert.match(html, /Constellation <b>Insights/);
+  assert.match(html, /popovertarget="toolbar-items"/);
+  assert.equal(html.match(/id="clear-view"/g).length, 1);
+  assert.doesNotMatch(html, /id="bodies-toggle"/);
+  const overview = context.insightsHeader({studies:{}, kind:"overview"}, {link, bodies:true});
+  assert.match(overview, /<header>\s*<button id="bodies-toggle".*\s*<a href="\/"/);
+});
+
+function bodiesSidebar() {
+  const document = {
+    addEventListener(type, callback) { this[type] = callback; },
+    removeEventListener(type) { delete this[type]; },
+  };
+  const classes = new Set();
+  const root = {
+    matches: () => classes.has("unobstructed") || classes.has("present"),
+    classList: { toggle(name, on) { on ? classes.add(name) : classes.delete(name); } },
+  };
+  const button = () => ({
+    contains(target) { return target === this; },
+    focus() { document.activeElement = this; },
+    setAttribute(key, value) { this[key] = value; },
+  });
+  const toggle = button(), craft = button(), panel = { ...button(), id: "panel" }, workspace = {};
+  const nodes = { "#workspace": workspace, "#bodies-toggle": toggle, "button#craft-name": craft, "#panel": panel };
+  let timer;
+  const context = vm.createContext({
+    document, root, $: selector => nodes[selector], icon: String, matchMedia: () => ({ matches: true }),
+    setTimeout(fn) { timer = fn; }, clearTimeout() { timer = null; },
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const sidebar = context.bindBodiesSidebar();
+  sidebar.pin(false);
+  const move = (clientX, target = workspace, buttons = 0) =>
+    workspace.onpointermove({ pointerType:"mouse", clientX, target, buttons });
+  return { ...sidebar, toggle, panel, craft, workspace, classes, document, move, flush: () => timer?.() };
+}
+
+test("edge or toolbar hover previews bodies without docking, and a click pins until dismissed", () => {
+  const { move, flush, toggle, classes, craft, panel, workspace, document } = bodiesSidebar();
+  move(4);
+  assert.equal(panel.inert, true);
+  flush();
+  assert.ok(classes.has("bodies-open"));
+  assert.ok(!classes.has("bodies-pinned"));
+  assert.equal(craft["aria-expanded"], "true");
+  move(500);
+  flush();
+  assert.ok(panel.inert);
+  toggle.onpointerenter({ pointerType: "mouse" });
+  flush();
+  toggle.onpointerleave();
+  move(150, panel);
+  flush();
+  assert.ok(!panel.inert);
+  toggle.onclick();
+  workspace.onpointerleave();
+  flush();
+  assert.ok(classes.has("bodies-pinned"));
+  panel.focus();
+  document.keydown({ key: "Escape", target: panel });
+  assert.equal(document.activeElement, toggle);
+  assert.equal(toggle["aria-expanded"], "false");
+  assert.ok(panel.inert);
+  craft.onclick();
+  assert.ok(classes.has("bodies-pinned"));
+  toggle.onclick();
+  assert.ok(!classes.has("bodies-open"));
+});
+
+test("drags, touch, brief crossings, hidden controls and unmount cannot trigger a hover preview", () => {
+  const { move, flush, toggle, panel, workspace, document, classes, sync, destroy } = bodiesSidebar();
+  move(4, workspace, 1);
+  toggle.onpointerenter({ pointerType: "touch" });
+  flush();
+  assert.ok(panel.inert);
+  move(3);
+  move(100);
+  flush();
+  assert.ok(panel.inert);
+  toggle.onclick();
+  classes.add("unobstructed");
+  sync();
+  move(2);
+  flush();
+  assert.ok(toggle.hidden && panel.inert);
+  classes.clear();
+  sync();
+  assert.ok(!panel.inert);
+  toggle.onclick();
+  move(4);
+  destroy();
+  flush();
+  assert.ok(panel.inert);
+  assert.equal(document.keydown, undefined);
+});
+
+test("one Settings popover adapts to a shared map's available layers and satellites", () => {
+  const context = vm.createContext({ icon: () => "", btn: () => "" });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const replay = { layers:[{}], controls:() => "<div>Trailing window</div>" };
+  const overview = context.mapSettings({ replay, lighting:true, clouds:true, orbits:{} });
+  assert.match(overview, /popovertarget="map-settings"/);
+  for (const id of ["toggle-layers","sunlight","clouds","height-mode"]) {
+    assert.equal(overview.split('id="' + id + '"').length, 2);
+  }
+  const study = context.mapSettings({ clouds:false, lighting:true });
+  assert.doesNotMatch(study, /height-mode|toggle-layers/);
+  assert.match(study, /id="clouds" role="switch" aria-checked="false"/);
+});
+
+test("Layers and Sunlight replace the menu in place, and reopening starts on Settings", () => {
+  const nodes = {};
+  const $ = selector => nodes[selector] ??= {
+    focus() { nodes.focus = this; },
+    setAttribute(key, value) { this[key] = value; },
+    getBoundingClientRect() { return {right:380, bottom:112}; },
+  };
+  const menu = $("#map-settings");
+  const home = $("#settings-home"), layers = $("#layer-picker"), light = $("#solar-location");
+  menu.children = [home, layers, light];
+  const context = vm.createContext({ $, innerHeight:740, innerWidth:390 });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  menu.style = {};
+  let redraws = 0;
+  context.bindMapSettings(() => redraws++);
+  const open = () => menu.onbeforetoggle({ newState:"open" });
+  open();
+  assert.equal(menu.style.right, "10px");
+  assert.equal(home.hidden, false);
+  $("#toggle-layers").onclick();
+  assert.equal(layers.hidden, false);
+  assert.equal(light.hidden, true);
+  $("#back-layers").onclick();
+  assert.equal(nodes.focus, $("#toggle-layers"));
+  $("#sunlight").onclick();
+  assert.equal(light.hidden, false);
+  assert.equal(layers.hidden, true);
+  assert.equal(redraws, 2);
+  menu.onbeforetoggle({ newState:"closed" });
+  open();
+  assert.equal(home.hidden, false);
+  assert.equal(light.hidden, true);
 });

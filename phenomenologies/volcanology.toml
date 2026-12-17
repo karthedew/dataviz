@@ -1,0 +1,15 @@
+title = "Volcanology"
+order = 60
+category = "Earth"
+description = "Replay thermal detections, earthquakes and USGS notices near a summit."
+icon = "mountain"
+color = "#e2c28d"
+center = [19.421, -155.287]
+overview = "skip"
+sources = ["volcanology/reports", "volcanology/fire", "volcanology/earthquake", "observations/fire", "observations/earthquake"]
+instruments = ["VIIRS", "SEIS"]
+
+[[events]]
+name = "Volcano notices"
+group = "volcanology/reports"
+tag = "volcano"

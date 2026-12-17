@@ -4,7 +4,7 @@ import asyncio
 import re
 
 from dataviz import cli
-from dataviz.catalog import STUDIES
+from dataviz.catalog import PAGES
 
 
 async def get(app, path, query=b""):
@@ -40,7 +40,7 @@ def test_analysis_is_mounted_in_read_mode_with_its_own_assets(tmp_path, monkeypa
     monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
     app = cli.build_app()
     html = asyncio.run(get(app, "/analysis/", b"study=storms&storm=chaco&min=10"))
-    assert "<title>Observation analysis · Orbital</title>" in html
+    assert "<title>Analysis · Constellation Insights</title>" in html
     assert re.search(r'"mode":\s*"read"', html)
     script = re.search(r'<script[^>]+src="\./(assets/[^"]+\.js)"', html)
     assert script
@@ -48,14 +48,14 @@ def test_analysis_is_mounted_in_read_mode_with_its_own_assets(tmp_path, monkeypa
     assert "scienceHeading" in asyncio.run(get(app, "/assets/science.js"))
 
 
-def test_only_served_studies_offer_analysis(tmp_path, monkeypatch):
+def test_only_served_pages_offer_analysis(tmp_path, monkeypatch):
     monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
     monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
     figures = cli.run_notebooks()
     monkeypatch.setattr(cli, "run_notebooks", lambda: figures)
     app = cli.build_app()
-    assert '"analysisUrl"' not in asyncio.run(get(app, "/"))
-    for key in STUDIES:
+    assert '"analysisUrl":"/analysis/"' in asyncio.run(get(app, "/"))
+    for key in PAGES:
         html = asyncio.run(get(app, f"/{key}/"))
         assert '"analysisUrl":"/analysis/"' in html
         # Reusing the same figure for a file export must not retain a server URL.

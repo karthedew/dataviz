@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import icechunk as ic
 import numpy as np
 
-from .catalog import ROOT, STUDIES
+from .catalog import OBSERVATIONS, ROOT
 from .products import ALGORITHMS, load_algorithms, materialize
 from .registry import REGISTRY, load_registry
 from .store import SAMPLES, Atlas, ingest, repository
@@ -101,7 +101,7 @@ def validate_window(folder: Path, requested: datetime | None) -> datetime:
             for layer in ("fire", "earthquake"):
                 if not isinstance(data.get(layer, {}).get("records"), list):
                     raise TypeError(f"Missing regional observations for {layer}")
-    for key in STUDIES:
+    for key in OBSERVATIONS:
         rows = read(f"samples/{key}.json")["records"]
         if not rows or any(
             not start <= datetime.fromisoformat(r["time"]) <= end for r in rows

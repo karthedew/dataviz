@@ -1,0 +1,11 @@
+title = "Fire & Thermal Anomalies"
+order = 30
+category = "Earth"
+description = "Explore VIIRS detections and compare radiative power."
+icon = "flame"
+color = "#ff985d"
+center = [4, 22]
+symbol = "diamond"
+overview = "on"
+sources = ["observations/fire"]
+instruments = ["VIIRS"]

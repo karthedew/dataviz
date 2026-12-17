@@ -173,25 +173,6 @@ function createReplay(spec) {
         points.push(r.marker);
       }
     }
-    const compact = $("#compact-layers");
-    if (compact) {
-      const summary = layers
-        .filter((l) => l.visible)
-        .map((l) => {
-          const value =
-            l.mode === "series"
-              ? l.slice[0]
-                ? number(l.slice[0].value) + " " + l.source.unit
-                : "—"
-              : number(l.slice.length);
-          return `<span style="color:${l.color}" title="${esc(l.title)}">${icon(l.icon, 14)} ${esc(value)}</span>`;
-        })
-        .join("");
-      if (compact.dataset.summary !== summary) {
-        compact.innerHTML = summary || "No active layers";
-        compact.dataset.summary = summary;
-      }
-    }
   }
   function sample(id) {
     const [, i, j] = id.split(":");

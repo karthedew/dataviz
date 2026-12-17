@@ -4,10 +4,12 @@ needed here so the isolated orbit collector uses the same schema as the app.
 
 import re
 import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
-from .catalog import PAGES, ROOT
+from .catalog import PAGES, ROOT, STUDIES, _fields, _strings, _text
 
 REGISTRY = ROOT / "constellations"
 _SHARED = {
@@ -28,28 +30,6 @@ _DIMENSIONS = {
     "secondary_radius": (0.1, 2),
     "dish_radius": (0.1, 2),
 }
-
-
-def _fields(table, allowed):
-    if not isinstance(table, dict):
-        raise TypeError("expected a TOML table")
-    if unknown := table.keys() - allowed:
-        raise ValueError(f"unknown field(s) {sorted(unknown)}")
-
-
-def _text(value, key):
-    if not isinstance(value, str) or not value.strip() or value.strip() != value:
-        raise ValueError(f"expected nonempty {key} without surrounding whitespace")
-    return value
-
-
-def _strings(values, key):
-    if not isinstance(values, list):
-        raise TypeError(f"{key} must be an array")
-    result = [_text(v, key) for v in values]
-    if len(set(result)) != len(result):
-        raise ValueError(f"duplicate {key}")
-    return result
 
 
 def _model(table):
@@ -131,6 +111,44 @@ def _feed(value):
     return query
 
 
+def _instruments(doc):
+    sensors = doc.get("instruments", {})
+    if not isinstance(sensors, dict):
+        raise TypeError("instruments must be a table of sensor codes")
+    for code, info in sensors.items():
+        _text(code, "instrument code")
+        _fields(info, {"name", "description", "aliases"})
+        for k in ("name", "description"):
+            _text(info.get(k), f"instruments.{code}.{k}")
+        _strings(info.get("aliases", []), "instrument aliases")
+    return sensors
+
+
+def _ground(doc):
+    _fields(doc, {"name", "agency", "order", "ground", "phenomena", "instruments"})
+    sites = doc["ground"]
+    _fields(sites, {"description", "source"})
+    source = _text(sites.get("source"), "ground.source")
+    if source != "stations" and source not in {
+        study.sources[0] for study in STUDIES.values() if study.mode == "stations"
+    }:
+        raise ValueError(
+            "ground.source must be stations or a station observation group"
+        )
+    pages = _phenomena(doc.get("phenomena", []))
+    if not pages or not (sensors := _instruments(doc)):
+        raise ValueError("ground systems require phenomena and instruments")
+    return {
+        "name": _text(doc["name"], "name"),
+        "agency": _text(doc.get("agency"), "agency"),
+        "description": _text(sites.get("description"), "ground.description"),
+        "source": source,
+        "study": pages[0],
+        "phenomena": pages,
+        "instruments": [{"code": code, **info} for code, info in sensors.items()],
+    }
+
+
 def _compile(doc):
     _fields(doc, _SHARED | {"order", "color", "satellites"})
     group = _text(doc.get("name"), "name")
@@ -146,15 +164,7 @@ def _compile(doc):
         _related(doc["related_notebooks"]) if "related_notebooks" in doc else None
     )
     default_feed = _feed(doc["feed"]) if "feed" in doc else None
-    sensors = doc.get("instruments", {})
-    if not isinstance(sensors, dict):
-        raise TypeError("instruments must be a table of sensor codes")
-    for code, info in sensors.items():
-        _text(code, "instrument code")
-        _fields(info, {"name", "description", "aliases"})
-        for k in ("name", "description"):
-            _text(info.get(k), f"instruments.{code}.{k}")
-        _strings(info.get("aliases", []), "instrument aliases")
+    sensors = _instruments(doc)
     members = doc.get("satellites")
     if not isinstance(members, dict) or not members:
         raise ValueError("expected at least one [satellites.NORAD_ID] table")
@@ -175,6 +185,10 @@ def _compile(doc):
         codes = _strings(sat.get("instruments", list(sensors)), "instruments")
         if missing := set(codes) - sensors.keys():
             raise ValueError(f"undeclared instruments {sorted(missing)}")
+        if pages and not codes:
+            raise ValueError(
+                f"{name} needs at least one instrument for science observations"
+            )
         summary = url = ""
         if "summary" in sat or "url" in sat:
             summary = _text(sat.get("summary"), "summary")
@@ -206,18 +220,45 @@ def _compile(doc):
         }
 
 
-def load_registry(path: Path = REGISTRY) -> dict[str, dict]:
+@dataclass(frozen=True)
+class Registry(Mapping[str, dict]):
+    """Keep orbit-only collectors indexed by NORAD ID and fixed sites separate."""
+
+    satellites: dict[str, dict]
+    ground: tuple[dict, ...]
+
+    def __getitem__(self, key: str) -> dict:
+        return self.satellites[key]
+
+    def __iter__(self):
+        return iter(self.satellites)
+
+    def __len__(self):
+        return len(self.satellites)
+
+
+def load_registry(path: Path = REGISTRY) -> Registry:
     """Discover packages in a deterministic order and reject ambiguous joins."""
     groups, names, ids = set(), set(), set()
-    packages = []
+    packages, fixed, sources = [], [], set()
     for file in sorted(path.glob("*/constellation.toml")):
         try:
             doc = tomllib.loads(file.read_text(encoding="utf-8"))
-            members = list(_compile(doc))
-            group = doc["name"].casefold()
+            group = _text(doc.get("name"), "name").casefold()
             if group in groups:
                 raise ValueError(f"duplicate group {group}")
             groups.add(group)
+            if "ground" in doc:
+                system = _ground(doc)
+                order = doc.get("order", 1000)
+                if type(order) is not int:
+                    raise ValueError("order must be an integer")
+                if system["source"] in sources:
+                    raise ValueError(f"duplicate ground source {system['source']}")
+                sources.add(system["source"])
+                fixed.append((order, group, system))
+                continue
+            members = list(_compile(doc))
             for sat in members:
                 if sat["id"] in ids:
                     raise ValueError(f"duplicate NORAD ID {sat['id']}")
@@ -233,10 +274,13 @@ def load_registry(path: Path = REGISTRY) -> dict[str, dict]:
         raise ValueError(f"No */constellation.toml under {path}")
     if ambiguous := names & ids:
         raise ValueError(f"Name or alias conflicts with NORAD ID {sorted(ambiguous)}")
-    return {s["id"]: s for _, _, members in sorted(packages) for s in members}
+    return Registry(
+        {s["id"]: s for _, _, members in sorted(packages) for s in members},
+        tuple(system for _, _, system in sorted(fixed)),
+    )
 
 
-def apply_registry(doc: dict, registry: dict[str, dict]) -> dict:
+def apply_registry(doc: dict, registry: Mapping[str, dict]) -> dict:
     """Rebind archived tracks by NORAD ID. Never guess a missing trajectory."""
     tracks = {sat["id"]: sat for sat in doc["satellites"]}
     if len(tracks) != len(doc["satellites"]):
