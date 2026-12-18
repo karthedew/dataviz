@@ -155,7 +155,7 @@ def _issued(text):
     return datetime.strptime(line, ":Issued: %Y %b %d %H%M UTC").replace(tzinfo=UTC)
 
 
-def _daily_kp(text, issued):
+def _kp_table(text, issued):
     """Match columns by calendar date. Forecast issues need not cover the same days."""
     lines = text.splitlines()
     line = next(i for i, s in enumerate(lines) if s.startswith("00-03UT"))
@@ -179,7 +179,7 @@ def _daily_kp(text, issued):
             if not 0 <= float(value) <= 9:
                 raise ValueError("Invalid NOAA Kp index")
             days[day].append(float(value))
-    return {d: max(v) for d, v in days.items()}
+    return days
 
 
 def forecast(predictions, outlook):
@@ -189,18 +189,29 @@ def forecast(predictions, outlook):
     if len(labels) != 3:
         raise ValueError("Invalid NOAA prediction dates")
     issued = _issued(outlook)
-    kp = _daily_kp(outlook, issued)
+    kp = _kp_table(outlook, issued)
     days = []
     for label in labels:
         date = datetime.strptime(label, "%Y %b %d").date().isoformat()
-        days.append({"date": date, "c": None, "kp": kp.get(date)})
+        days.append(
+            {"date": date, "c": None, "kp": max(kp.get(date, []), default=None)}
+        )
     for label, field in (("Class_M", "m"), ("Class_X", "x"), ("Proton", "proton")):
         values = next(s for s in lines if s.startswith(label)).split()[1:]
         for day, value in zip(days, values, strict=True):
             if not 0 <= int(value) <= 100:
                 raise ValueError("Invalid NOAA probability")
             day[field] = int(value)
-    return {"issued": iso(_issued(predictions)), "kp_issued": iso(issued), "days": days}
+    return {
+        "issued": iso(_issued(predictions)),
+        "kp_issued": iso(issued),
+        "kp_intervals": {
+            f"{date}T{3 * i:02}:00:00Z": value
+            for date, values in kp.items()
+            for i, value in enumerate(values)
+        },
+        "days": days,
+    }
 
 
 def collect(end):

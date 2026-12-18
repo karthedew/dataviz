@@ -63,7 +63,7 @@ Set `related_notebooks` before the first table header for a group default, or in
 ```toml
 related_notebooks = [
     "space_weather",
-    { page = "space_weather", title = "Solar flare replay", params = { view = "flares", play = 1 } },
+    { page = "space_weather", title = "Solar flare replay", params = { view = "observations", play = 1 } },
     { title = "Earthquake story", url = "https://marimo-team.github.io/marimo-studio/examples/earthquakes?view=story" },
 ]
 ```

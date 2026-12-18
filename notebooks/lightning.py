@@ -24,7 +24,7 @@ def _():
 
 @app.cell
 def _(watch_snapshots):
-    read_snapshot, refresh = watch_snapshots()
+    read_snapshot, refresh = watch_snapshots(ranges=True)
     refresh
     return read_snapshot, refresh
 
@@ -44,8 +44,10 @@ def _(atlas):
 
 @app.cell
 def _(plots, readings):
-    subset = readings.value >= readings.value.quantile(0.90)
-    limit = plots.subset_switch("Weekly sample · Top 10% by radiant energy", subset)
+    subset = readings.value >= (
+        readings.value.quantile(0.90) if readings.sizes["obs"] else 0
+    )
+    limit = plots.subset_switch("Top 10% by radiant energy", subset)
     limit
     return limit, subset
 

@@ -74,6 +74,9 @@ function volcanoTerrainLink({ id, lat, lon }, link) {
 function volcanoLayout(spec) {
   if (!spec)
     return `<section class="missing-volcano"><h2>Volcanology</h2><p>This snapshot predates the volcano catalog. Run <code>uv run dataviz ingest</code> and restart the atlas to load the bundled observations.</p></section>`;
+  const span = spec.end - spec.start, hours = span / 3600000;
+  const windows = [6, 12, 24, 48, 168].filter(h => h < hours);
+  const ticks = Math.min(7, Math.max(4, Math.ceil(hours / 24)));
   return `<div class="study-heading summit-heading">
     <div class="summit-picker"><select id="volcano" aria-label="Volcano">${spec.choices.map((site) => `<option value="${esc(site.id)}">${esc(site.name)}</option>`).join("")}</select><span id="volcano-region"></span></div>
   </div>
@@ -88,7 +91,7 @@ function volcanoLayout(spec) {
     </div>
     <aside class="panel volcano-rail">
       <div class="volcano-section">
-        <div class="v-section-title"><h2>Observations</h2><select id="v-hours" aria-label="Trailing window">${[6, 12, 24, 48, 168].map((h) => `<option value="${h}">Past ${h === 168 ? "7 days" : h + " hours"}</option>`).join("")}</select></div>
+        <div class="v-section-title"><h2>Observations</h2><select id="v-hours" aria-label="Trailing window">${windows.map(h => `<option value="${h}">Past ${h} hours</option>`).join("")}<option value="${hours}">Full range</option></select></div>
         <div class="v-readings">${volcanoLayers
           .slice(0, 2)
           .map(
@@ -114,7 +117,7 @@ function volcanoLayout(spec) {
       <div class="v-date"></div>
       <div class="v-clock"><strong id="v-time"></strong> UTC</div>
       <div class="playback">
-        ${btn("restart", "Restart seven-day replay", "rotate-ccw")}
+        ${btn("restart", "Restart replay", "rotate-ccw")}
         ${btn("play", "Play volcano replay", "play")}
         <select id="speed" aria-label="Playback speed">${[0.25, 1, 2, 4, 8, 12].map((h) => `<option value="${h}" ${h === 2 ? "selected" : ""}>${h < 1 ? "15 min" : h + " h"}/s</option>`).join("")}</select>
       </div>
@@ -127,7 +130,7 @@ function volcanoLayout(spec) {
         <div id="v-cursor"></div>
         <input type="range" min="0" max="${spec.end - spec.start}" step="1" id="v-seek" aria-label="Volcano replay time">
         <output id="v-hover" hidden></output>
-        <div class="dates">${Array.from({ length: 8 }, (_, i) => `<span style="left:${(100 * i) / 7}%">${dayLabel(spec.start + i * 86400000)}</span>`).join("")}</div>
+        <div class="dates">${Array.from({ length: ticks + 1 }, (_, i) => `<span style="left:${(100 * i) / ticks}%">${dateLabel(spec.start + span * i / ticks, hours < 48 ? "time" : "date")}</span>`).join("")}</div>
       </div>
     </div>
   </section>`;
@@ -197,7 +200,7 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
     const title = reports ? "USGS reports" : thermal ? "Thermal detections" : "Earthquakes";
     showDialog(
       title,
-      `<p>${esc(site.name)} · ${reports ? "Publication times for this week" : `Within ${radius} km · Past ${hours} hours`}</p>
+      `<p>${esc(site.name)} · ${reports ? "Publication times in range" : `Within ${radius} km · Past ${number(hours)} hours`}</p>
       <div class="v-list">${
         list
           .map(
@@ -226,7 +229,7 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
         const { rows, key, tone } = layer;
         const control = $(`[data-v-layer="${key}"]`);
         control.querySelector("small").textContent = number(rows.length);
-        control.title = `${rows.length} this week · Toggle ${layer.label}`;
+        control.title = `${rows.length} in range · Toggle ${layer.label}`;
         control.setAttribute("aria-checked", String(!hidden.has(key)));
         let marks;
         if (key === "reports") {
@@ -256,8 +259,8 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
     const fallback = !spec.fullCoverage
       ? "Report coverage is incomplete for this snapshot."
       : count
-        ? "No USGS report issued yet this week."
-        : "No USGS report for this site in the saved week.";
+        ? "No USGS report issued yet in this range."
+        : "No USGS report for this site in the selected range.";
     $("#v-report").innerHTML = off
       ? "<p>USGS layer hidden.</p>"
       : report
@@ -346,7 +349,7 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
       time =
         requested >= start && requested <= end
           ? requested
-          : (highestReading(layers[0].rows)?.time ?? site.reports.at(-1)?.time ?? end);
+          : hours * 3600000 === span ? end : (highestReading(layers[0].rows)?.time ?? site.reports.at(-1)?.time ?? end);
     }
     fit();
     timeline();

@@ -128,7 +128,10 @@ class Figure:
         if self.atlas is not None and not assets_url and pages is None:
             pages = {kind: self.model}
             if kind != "overview":
-                pages["overview"] = overview(self.atlas).model
+                parent = self.atlas
+                if parent.period:
+                    parent = Atlas(parent.repo, snapshot=parent.snapshot)
+                pages["overview"] = overview(parent).model
             for slug in STUDIES:
                 if slug != kind:
                     pages[slug] = dashboard(
@@ -137,11 +140,11 @@ class Figure:
             if kind != "volcanology":
                 pages["volcanology"] = volcanology(self.atlas).model
         earth = bool(pages) or (not chart and not solar)
-        system = bool(pages) or kind in {"space_weather", "sun_earth"}
+        system = kind == "sun_earth"
         names = ["day", "night", "specular", "clouds"] if earth or system else []
-        if not chart:
+        if not chart and (earth or kind != "space_weather"):
             names.append("stars")
-        if solar or pages:
+        if solar and kind != "space_weather":
             names.append("sun")
         textures = {k: asset(f"textures/{k}.webp", "image/webp") for k in names}
         files = ["atlas.css", "charts.js", "globe.js"]
@@ -179,7 +182,7 @@ class Figure:
             if not globe:
                 files.append("terrain.js")
             files.extend(["volcanology.css", "volcanology.js"])
-        if pages or model.get("solarEvents"):
+        if pages or kind == "space_weather":
             files.extend(
                 [
                     "solar-disk.css",
@@ -193,7 +196,7 @@ class Figure:
             )
         if pages or model.get("products"):
             files.extend(["products.css", "products.js"])
-        files.extend(["sky.css", "insights.css", "navigation.js"])
+        files.extend(["sky.css", "insights.css", "time-picker.js", "navigation.js"])
         if pages or kind in PAGES:
             files.extend(["reports.js", "reports.css"])
         files.append("app.js")
@@ -253,10 +256,13 @@ def _page(atlas: Atlas, slug: str) -> dict:
     page = {
         "kind": slug,
         "snapshot": atlas.snapshot,
+        "publication": atlas.publication,
         "studies": {k: asdict(study) for k, study in PAGES.items()},
     }
     if slug != "overview":
         page["products"] = _product_models(atlas, slug)
+        if atlas.period:
+            page["period"] = atlas.period
     if slug in {"overview", "fire", "earthquake"}:
         reports = atlas.volcano_reports()
         if reports is not None:
@@ -321,6 +327,13 @@ def replay(
     """Compose registered feeds or custom xarray slices on one seven-day UTC clock."""
     if view not in ("globe", "tiles") or window_hours not in (1, 3, 6, 12, 24):
         raise ValueError("Use globe or tiles with a 1, 3, 6, 12 or 24 hour window")
+    layers = list(layers)
+    atlas.prefetch(
+        [
+            "orbits",
+            *(f"observations/{item}" for item in layers if isinstance(item, str)),
+        ]
+    )
     tracks = atlas.read("orbits")
     times = tracks.time.values.astype("datetime64[ms]").astype("int64")
     start, end = int(times[0]), int(times[-1])
@@ -362,6 +375,9 @@ def overview(atlas: Atlas | None = None) -> Figure:
     atlas = atlas or Atlas()
     from .domain import attach_operations, ground_groups, overview_layers
 
+    atlas.prefetch(
+        ["stations", "orbits", *(f"observations/{slug}" for slug in STUDIES)]
+    )
     ground = ground_groups(atlas)
     composite = replay(atlas, overview_layers(atlas), satellites=True).model
     attach_operations(atlas, composite["orbits"]["satellites"])
@@ -476,20 +492,29 @@ def storm_replay(
 def dashboard(
     atlas: Atlas, slug: str, ds: xr.Dataset, *, prefer_weekly: bool = False
 ) -> Figure:
-    """Compose a linked surface or solar view with a distribution and records."""
-    rows = _rows(atlas.link_orbits(ds))
+    """Compose a linked surface or solar view with study plots and records."""
+    from .findings import compare
+
+    rows = _rows(atlas.link_orbits(ds)) if ds.sizes["obs"] else []
     model = {
         **_page(atlas, slug),
         **asdict(STUDIES[slug]),
         "source": ds.attrs,
         "rows": rows,
     }
+    if finding := compare(slug, rows):
+        model["finding"] = finding
     if slug == "space_weather":
-        from .solar import disk_model
+        from .solar import disk_model, kp_model, wind_model
 
+        model["solarWind"] = wind_model(
+            atlas.solar_wind(), atlas.publication["end"], atlas.period
+        )
         if (data := atlas.solar()) is not None:
             model["solarEvents"] = disk_model(data)
-    if slug in STORY_TITLES:
+            if "kp" in data:
+                model["kp"] = kp_model(data)
+    if slug in STORY_TITLES and rows:
         model["story"] = weekly_story(slug, rows)
     if slug == "lightning" and (flashes := atlas.storms()) is not None:
         model["storms"] = _storm_model(flashes, None, 5, 60)
@@ -504,7 +529,7 @@ def solar_disk(
     hours_per_second: float = 2,
     tail_hours: int = 6,
 ) -> Figure:
-    """Show the Sun with optional playback at a given number of data hours per second."""
+    """Open Space Weather Observations with the requested flare replay settings."""
     if hours_per_second not in (0.5, 1, 2, 4, 8) or tail_hours not in (1, 3, 6, 12, 24):
         raise ValueError("Invalid solar playback speed or flare tail")
     playback = {
@@ -516,7 +541,8 @@ def solar_disk(
     if "solarEvents" not in page.model:
         raise ValueError("This snapshot has no solar event catalog")
     return Figure(
-        {**page.model, "defaultView": "flares", "solarPlayback": playback}, atlas=atlas
+        {**page.model, "defaultView": "observations", "solarPlayback": playback},
+        atlas=atlas,
     )
 
 
@@ -610,6 +636,7 @@ def volcanology(
     window_hours: int = 24,
 ) -> Figure:
     """Compose regional VIIRS, seismicity and USGS notices on the atlas clock."""
+    from .findings import regional
     from .volcanology import nearby, report_coverage, report_rows
 
     if radius_km not in (5, 10, 25, 50) or window_hours not in (6, 12, 24, 48, 168):
@@ -622,8 +649,14 @@ def volcanology(
     ids = [site["id"] for site in sites]
     if volcano is not None and volcano not in ids:
         raise ValueError("Unknown volcano")
-    times = atlas.read("orbits").time.values.astype("datetime64[ms]").astype("int64")
-    start, end = int(times[0]), int(times[-1])
+    if atlas.period:
+        start, end = atlas.period["start"], atlas.period["end"]
+        window_hours = (end - start) / 3_600_000
+    else:
+        times = (
+            atlas.read("orbits").time.values.astype("datetime64[ms]").astype("int64")
+        )
+        start, end = int(times[0]), int(times[-1])
     reports = report_rows(notices, start, end)
     feeds = {k: atlas.volcano_observations(k) for k in ("fire", "earthquake")}
     choices = []
@@ -633,6 +666,7 @@ def volcanology(
             local = nearby(ds, site, 50)
             choice[key] = Layer(key, local, STUDIES[key]).model(start, end)["rows"]
         choices.append(choice)
+    model["finding"] = regional(choices)
     model["volcanology"] = {
         "choices": choices,
         "initial": volcano or ("kilauea" if "kilauea" in ids else ids[0]),

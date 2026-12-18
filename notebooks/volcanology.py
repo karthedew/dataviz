@@ -28,7 +28,7 @@ def _():
 
 @app.cell
 def _(watch_snapshots):
-    read_snapshot, refresh = watch_snapshots()
+    read_snapshot, refresh = watch_snapshots(ranges=True)
     refresh
     return read_snapshot, refresh
 
@@ -83,7 +83,8 @@ def _(atlas, catalog, mo, radius, volcano, volcanology):
             {ds.time.dims[0]: (ds.time >= _times[0]) & (ds.time <= _times[-1])}
         )
 
-    thermal, earthquakes, reports = map(_week, (thermal, earthquakes, reports))
+    if not atlas.period:
+        thermal, earthquakes, reports = map(_week, (thermal, earthquakes, reports))
     return earthquakes, reports, summit, thermal
 
 

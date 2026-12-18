@@ -226,6 +226,22 @@ proton = { units = "%", name = "Chance of a proton event" }
 kp = { units = "1", name = "Highest Kp" }
 
 [[dataset]]
+id = "kp_3h"
+title = "Three-hour planetary Kp forecast, every issue"
+frame = "space"
+key = ["time", "valid"]
+primary = "kp"
+partition = "month"
+keep = "forever"
+sampling = { design = "complete", note = "The eight three-hour UTC intervals per day in the three-day forecast. Time is the bulletin issue time." }
+
+[dataset.columns]
+time = { name = "Issued" }
+platform = {}
+valid = { type = "time", name = "Interval start" }
+kp = { units = "1", name = "Planetary Kp" }
+
+[[dataset]]
 id = "xrs_15m"
 title = "Solar X-ray flux, highest minute in 15"
 frame = "space"

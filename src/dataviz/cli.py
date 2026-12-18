@@ -20,15 +20,16 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from .catalog import PAGES, ROOT, routes
+from .history import RangeAtlas, publications, utc
 from .plots import ASSETS, Figure
 from .products import ALGORITHMS, load_algorithms
 from .registry import REGISTRY, load_registry
-from .store import SAMPLES, Atlas, ingest, repository
+from .store import SAMPLES, Atlas, ingest, repository, weeks
 
 
-def run_notebooks() -> dict[str, Figure]:
+def run_notebooks(atlas: Atlas | None = None) -> dict[str, Figure]:
     """Run each dashboard graph once with the same pinned reader."""
-    atlas = Atlas()
+    atlas = atlas or Atlas()
     figures = {}
     for name, path in routes().items():
         app = runpy.run_path(str(path))["app"]
@@ -48,9 +49,29 @@ class DashboardCache:
         self.pinned = bool(os.getenv("DATAVIZ_SNAPSHOT"))
         self.render()
         self.repo = repository()
+        self.previous = None
+
+    def historical(self, snapshot, slug):
+        """One extra rendered week at most. A history request never moves main."""
+        with self.lock:
+            if self.pinned or snapshot not in weeks(self.repo).values():
+                raise LookupError("This replay is no longer available")
+            if not self.previous or self.previous[0] != snapshot:
+                figures = run_notebooks(Atlas(self.repo, snapshot=snapshot))
+                self.previous = (
+                    snapshot,
+                    {
+                        key: fig.document(
+                            assets_url="/assets", analysis_url="/analysis/"
+                        )
+                        for key, fig in figures.items()
+                    },
+                )
+            return self.previous[1][slug]
 
     def render(self):
         figures = run_notebooks()
+        self.latest = figures["overview"].atlas
         snapshot = figures["overview"].model["snapshot"]
         pages = {
             slug: figure.document(
@@ -84,8 +105,67 @@ def build_app() -> Starlette:
             {"snapshot": snapshot}, headers={"Cache-Control": "no-store"}
         )
 
+    def history(request):
+        from .lake import Lake
+
+        sources = Lake().status().get("sources", {})
+        return JSONResponse(
+            {
+                "weeks": publications(cache.latest, pinned=cache.pinned),
+                "pinned": cache.pinned,
+                "latest": cache.latest.publication["end"],
+                "sources": [
+                    {
+                        "source": key,
+                        "last": value.get("last_success"),
+                        "state": value.get("state"),
+                        "added": value.get("added", 0),
+                        "revised": value.get("revised", 0),
+                    }
+                    for key, value in sorted(sources.items())
+                ],
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
     def serve_page(slug):
         def serve(request):
+            params = request.query_params
+            if slug in PAGES and ("from" in params or "to" in params):
+                from . import plots
+
+                cache.current()
+                try:
+                    atlas = RangeAtlas(
+                        cache.repo,
+                        publications(cache.latest, pinned=cache.pinned),
+                        utc(params.get("from", "")),
+                        utc(params.get("to", "")),
+                    )
+                except ValueError, OverflowError:
+                    return HTMLResponse(
+                        "<p>Choose an available UTC range of up to 30 days. "
+                        f'<a href="/{slug}/">Return to latest</a></p>',
+                        status_code=400,
+                    )
+                figure = (
+                    plots.volcanology(atlas)
+                    if slug == "volcanology"
+                    else plots.dashboard(atlas, slug, atlas.study(slug))
+                )
+                return HTMLResponse(
+                    figure.document(assets_url="/assets", analysis_url="/analysis/"),
+                    headers={"Cache-Control": "no-store"},
+                )
+            if pin := request.query_params.get("snapshot"):
+                try:
+                    html = cache.historical(pin, slug)
+                except LookupError:
+                    return HTMLResponse(
+                        '<p>Week unavailable. <a href="/">Return to latest</a></p>',
+                        status_code=404,
+                    )
+                return HTMLResponse(html, headers={"Cache-Control": "no-store"})
             _, pages = cache.current()
             return HTMLResponse(pages[slug], headers={"Cache-Control": "no-store"})
 
@@ -102,6 +182,7 @@ def build_app() -> Starlette:
         routes=[
             Mount("/assets", StaticFiles(directory=ASSETS)),
             Route("/api/snapshot", status),
+            Route("/api/history", history),
             *(
                 Route(
                     "/" if key == "overview" else f"/{key}/",
@@ -140,6 +221,12 @@ def add_pipeline(commands):
     past.add_argument("--source", required=True)
     past.add_argument("--start", type=moment, required=True, help="UTC")
     past.add_argument("--end", type=moment, required=True, help="UTC, exclusive")
+    repair = tasks.add_parser("repair", help="Recheck a source for gaps and revisions")
+    repair.add_argument("--source", required=True)
+    repair.add_argument(
+        "--end", type=moment, required=True, help="UTC, exclusive for dated requests"
+    )
+    repair.add_argument("--hours", type=int, default=24, help="Hours to recheck (1–24)")
     tasks.add_parser("gc", help="Drop expired rows and old versions")
     week = tasks.add_parser(
         "seed",
@@ -171,8 +258,11 @@ def run_pipeline(args, parser):
         if any("missing" in result for result in results.values()):
             raise SystemExit(1)
         return
-    if args.task not in ("run", "backfill"):
-        print(json.dumps(getattr(pipeline, args.task)(), indent=1))
+    if args.task not in ("run", "backfill", "repair"):
+        report = getattr(pipeline, args.task)()
+        print(json.dumps(report, indent=1))
+        if args.task == "gc" and any("error" in item for item in report.values()):
+            raise SystemExit(1)
         return
     if args.task == "run" and args.source and not args.once:
         parser.error("--source needs --once")
@@ -189,18 +279,22 @@ def run_pipeline(args, parser):
     try:
         if args.task == "run":
             results = pipeline.run_due(stop, args.source)
+        elif args.task == "repair":
+            results = [pipeline.repair(args.source, args.end, args.hours)]
         else:
             results = pipeline.backfill(args.source, args.start, args.end, stop)
         for result in results:
             print(json.dumps(asdict(result), default=str), flush=True)
             failed |= result.state not in fine
+            if args.task == "repair" and result.waiting:
+                failed = True
             if stop.is_set():
                 break
     except pipeline.SourceError as exc:
         parser.error(str(exc))
     if args.task == "run" and not args.no_publish and not stop.is_set():
         failed |= not pipeline.published(publish_week)
-    if failed:
+    if failed or stop.is_set():
         raise SystemExit(1)
 
 

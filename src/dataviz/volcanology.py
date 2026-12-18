@@ -40,6 +40,8 @@ def report_rows(notices: xr.Dataset, start: int, end: int) -> list[dict]:
 
 
 def report_coverage(notices: xr.Dataset, start: int, end: int) -> bool:
+    if "coverage" in notices.attrs:
+        return sum(b - a for a, b in notices.attrs["coverage"]) == end - start
     first, last = (
         np.datetime64(_utc(notices.attrs[k]), "ms").astype(int)
         for k in ("start", "end")

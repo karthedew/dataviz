@@ -29,7 +29,11 @@ import numpy as np
 
 # One launcher for each set of dependencies. uv keeps an environment per path, so
 # this stays in the checkout rather than in a lake or a temporary folder.
-LAUNCHERS = Path(__file__).resolve().parents[2] / ".local/adapters"
+LAUNCHERS = Path(
+    os.getenv(
+        "DATAVIZ_ADAPTERS", Path(__file__).resolve().parents[2] / ".local/adapters"
+    )
+)
 INSTALL_TIMEOUT = timedelta(minutes=10)
 # Files that may end the process in one call. The ones after them wait, so that a
 # broken adapter does not take the timeout of every file.

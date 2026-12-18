@@ -24,6 +24,7 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
   return `<header>
     ${bodies ? btn("bodies-toggle", "Show bodies", "panel-left-open") : ""}
     ${link("", brand, "brand")}
+    ${model.publication ? '<button id="week-status" title="Data freshness and history" aria-haspopup="dialog"></button>' : ""}
     <button id="menu" hidden popovertarget="toolbar-items" aria-controls="toolbar-items">
       Menu ${icon("chevron-down",15)}
     </button>
@@ -46,6 +47,10 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
       </div>
     </nav>
     <div class="actions">
+      ${model.publication && kind !== "overview" ? `<button class="icon" id="calendar" type="button" aria-label="Choose time range and live refresh" title="Choose time range and live refresh" aria-haspopup="dialog">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1M7 17h2m3 0h2"/>
+        </svg></button>` : ""}
       ${plots ? btn("more-plots", "Scroll to science plots", "chart-no-axes-column") : ""}
       ${model.products?.length ? productsButton() : ""}
       ${camera ? btn("clear-view", "Hide floating controls", "eye-off") : ""}
@@ -53,6 +58,71 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
     </div>
     </div>
   </header>`;
+}
+
+function bindWeeks(model, showDialog) {
+  const button = $("#week-status");
+  const { published, end, live } = model.publication;
+  const following = !!(model.snapshotUrl || model.publication.following);
+  const calendar = $("#calendar");
+  const stamp = iso => new Date(iso).toISOString().slice(0, 16).replace("T", " ");
+  function refresh() {
+    const age = Date.now() - Date.parse(end);
+    const current = live && age >= 0 && age < 2 * 3600000;
+    const label = following ? "Live" : "Historic";
+    const detail = following && !current ? (live ? "Delayed" : "Saved data")
+      : dateLabel(model.period?.end ?? end, following ? "time" : "date") + " UTC";
+    button.classList.toggle("fresh", following && current);
+    button.innerHTML = `<i></i>${label}<span> · ${detail}</span>`;
+  }
+  refresh();
+  button.refresh = refresh;
+  button.onclick = async () => {
+    showDialog("Time range & history", `<div class="week-info">
+      <p>Published ${stamp(published)} UTC · ${live ? "Airflow publishes hourly. Individual feeds may end earlier." : "Saved sample data."}</p>
+      <div id="week-choices">${model.analysisUrl ? "Loading available dates…" : "Use the notebook’s time controls to change the selected data. Static exports contain only the embedded selection."}</div></div>`);
+    if (!model.analysisUrl) return;
+    const host = $("#week-choices");
+    try {
+      const response = await fetch("/api/history", {cache:"no-store"});
+      if (!response.ok) throw Error();
+      const history = await response.json();
+      if (!host.isConnected) return;
+      const {weeks, sources = [], pinned} = history;
+      // Old servers serve current assets but cache the HTML and ignore from/to.
+      // Keep week selection usable until the server and page are both current.
+      const ranges = calendar && history.latest && typeof timePicker === "function";
+      const notice = !history.latest ? "Restart the dashboard server to enable custom dates."
+        : "Reload the page to enable the calendar.";
+      host.innerHTML = `<div id="time-picker">${calendar && !ranges ? notice : ""}</div>
+        ${pinned ? "" : `<details ${ranges ? "" : "open"}><summary>Published seven-day replays</summary>
+          <label>Ending (UTC) <select id="week-pick"><option value="">Latest publication</option>
+          ${Object.entries(weeks).map(([cutoff,id]) => `<option value="${esc(id)}" ${!following && id === model.snapshot ? "selected" : ""}>${stamp(cutoff)}</option>`).join("")}
+          </select></label><button id="week-open">Load week</button></details>`}
+        ${sources.length ? `<details><summary>Latest collection · all feeds</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Last success UTC</th><th>State</th><th>New / revised</th></tr></thead><tbody>
+        ${sources.map(s => `<tr><td>${esc(s.source)}</td><td>${s.last ? stamp(s.last) : "—"}</td><td>${esc(s.state || "—")}</td><td>${number(s.added)} / ${number(s.revised)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+        <a href="${esc(model.analysisUrl)}?study=${encodeURIComponent(model.kind === "overview" ? "weather" : model.kind)}&amp;snapshot=${encodeURIComponent(model.snapshot)}#full-archive">Full archive in Analysis ↗</a>`;
+      function open(params) {
+        const url = new URL(location.href);
+        const view = url.searchParams.get("view");
+        url.search = "";
+        if (view) url.searchParams.set("view", view);
+        if (typeof pollSeconds === "function") {
+          url.searchParams.set("poll", $("#live-poll")?.value || pollSeconds(location.search));
+        }
+        for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+        location.assign(url);
+      }
+      if (!pinned) $("#week-open").onclick = () => {
+        const snapshot = $("#week-pick").value;
+        open(snapshot ? {snapshot} : {});
+      };
+      if (ranges) timePicker($("#time-picker"), model, history, open);
+    } catch {
+      host.textContent = "Could not load history. Reopen to retry.";
+    }
+  };
+  if (calendar) calendar.onclick = button.onclick;
 }
 
 // Measure the actual one-line controls, including an optional update

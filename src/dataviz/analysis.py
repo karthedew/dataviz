@@ -62,6 +62,11 @@ def context_data(
     radius_km: int = 25,
 ) -> dict[str, xr.Dataset]:
     """Keep independent xarray axes intact for inspection, models and explicit joins."""
+    atlas.prefetch(
+        path
+        for path in paths
+        if not (summit and path in {"volcanology/fire", "volcanology/earthquake"})
+    )
     tables = {}
     for path in paths:
         if summit and path in {"volcanology/fire", "volcanology/earthquake"}:

@@ -1,0 +1,57 @@
+title = "Planetary Kp and the 27-day outlook"
+agency = "NOAA SWPC"
+access = "open"
+license = "U.S. Government work, public domain"
+url = "https://www.swpc.noaa.gov/products/planetary-k-index"
+hosts = ["services.swpc.noaa.gov"]
+every = "1h"
+timeout = "30s"
+max_mb_per_run = 1
+max_mb_per_day = 2
+adapter = "adapter.py"
+discards = "The running A index and the outlook's radio flux and planetary A index."
+
+[[request]]
+format = "json"
+dataset = "observations"
+urls = ["https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"]
+set = { platform = "NOAA SWPC" }
+
+[[request]]
+format = "text"
+urls = ["https://services.swpc.noaa.gov/text/27-day-outlook.txt"]
+set = { platform = "NOAA SWPC" }
+
+[[dataset]]
+id = "observations"
+title = "Observed planetary Kp"
+frame = "space"
+key = ["time"]
+primary = "kp"
+partition = "month"
+keep = "forever"
+cadence = "3h"
+sampling = { design = "complete", note = "NOAA estimated planetary index at the start of each three-hour UTC interval. Recent values are provisional." }
+where = [["Kp", ">=", 0], ["Kp", "<=", 9]]
+
+[dataset.columns]
+time = { from = "time_tag" }
+platform = {}
+kp = { from = "Kp", units = "1", name = "Planetary Kp" }
+stations = { from = "station_count", units = "1", type = "int64", name = "Reporting stations" }
+
+[[dataset]]
+id = "outlook"
+title = "27-day planetary Kp outlook, every issue"
+frame = "space"
+key = ["time", "day"]
+primary = "kp"
+partition = "month"
+keep = "forever"
+sampling = { design = "complete", note = "Forecast maximum Kp for each UTC date. Time is the bulletin issue time." }
+
+[dataset.columns]
+time = { name = "Issued" }
+platform = {}
+day = { type = "time", name = "Day forecast" }
+kp = { units = "1", name = "Highest Kp" }

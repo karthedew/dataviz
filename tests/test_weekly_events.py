@@ -257,6 +257,67 @@ def test_the_forecast_is_the_newest_issue_of_each_bulletin(put):
     ]
 
 
+def test_kp_week_uses_only_completed_intervals_and_bulletins_as_of_cutoff(put):
+    put(
+        "noaa_kp/observations",
+        [
+            {
+                "platform": "NOAA SWPC",
+                "time": f"2026-12-17T{hour}:00",
+                "kp": kp,
+                "stations": 8,
+            }
+            for hour, kp in [("12", 0), ("15", 6)]
+        ],
+    )
+    put(
+        "noaa_kp/outlook",
+        [
+            {
+                "platform": "NOAA SWPC",
+                "time": issued,
+                "day": f"2026-12-{day}T00:00",
+                "kp": kp,
+            }
+            for issued, day, kp in [
+                ("2026-12-14T02:30", 17, 5),
+                ("2026-12-14T02:30", 18, 2),
+                ("2026-12-14T02:30", 28, 6),
+                ("2026-12-18T02:30", 18, 8),
+            ]
+        ],
+    )
+    put(
+        "noaa_swpc/forecast",
+        [issue("2026-12-17T12:30", "3-day forecast", "2026-12-17", kp=3.67)],
+    )
+    put(
+        "noaa_swpc/kp_3h",
+        [
+            {
+                "time": f"2026-12-17T{hour}:30",
+                "platform": "NOAA SWPC",
+                "valid": "2026-12-17T18:00",
+                "kp": kp,
+            }
+            for hour, kp in [("00", 8), ("12", 3.67), ("16", 9)]
+        ],
+    )
+    data = solar.payloads(solar_events())
+    assert [r["kp"] for r in json.loads(data["solar/kp"])["rows"]] == [0]
+    week = json.loads(data["solar/kp_forecast"])["rows"]
+    assert [d["kp"] for d in week] == [3.67, 2, None, None, None, None, None]
+    assert week[1]["issued"] == "2026-12-14T02:30:00Z"
+    model = solar.kp_model(
+        {
+            path.split("/")[1]: solar.dataset(path, json.loads(payload))
+            for path, payload in data.items()
+        }
+    )
+    assert model["intervals"] == [{"time": "2026-12-17T18:00:00Z", "kp": 3.67}]
+    assert [row["kp"] for row in model["outlook"]] == [5, 2, 6]
+
+
 # Volcanoes
 
 

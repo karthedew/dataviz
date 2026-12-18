@@ -42,7 +42,7 @@ test("only the specified NOAA region report can populate spot measurements", () 
   assert.equal(disk.solarRegionFor({ region: "12" }, reports), null);
 });
 
-test("flare selection favors a region match and honors a specific unlocated event", () => {
+test("flare catalog opens at the latest report even without coordinates and honors deep links", () => {
   const regions = [{ id: "33", time: "2026-12-10T00:00:00Z" }];
   const matched = { region: "33", region_time: regions[0].time, lat: 20, lon: 30 };
   const events = [
@@ -51,9 +51,10 @@ test("flare selection favors a region match and honors a specific unlocated even
     { id: "c", class: "C9.9", ...matched },
     { id: "d", class: "M1.2", ...matched },
   ];
-  assert.equal(disk.solarDiskInitial(events, regions), events[3]);
-  assert.equal(disk.solarDiskInitial(events, regions, "a"), events[0]);
-  assert.equal(disk.solarDiskInitial([], regions), null);
+  assert.equal(disk.solarDiskInitial(events), events[0]);
+  assert.equal(disk.solarDiskInitial(events, "d"), events[3]);
+  assert.equal(disk.solarDiskInitial(events, "expired"), events[0]);
+  assert.equal(disk.solarDiskInitial([]), null);
   const groups = disk.solarDiskGroups(events);
   assert.equal(groups.length, 2);
   assert.deepEqual([...groups[1].events], events.slice(2));

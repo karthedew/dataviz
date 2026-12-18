@@ -120,6 +120,8 @@ Proton      4 2 1
     result = swpc.forecast(predictions, outlook)
     assert result["issued"] == "2026-12-31T22:00:00Z"
     assert result["kp_issued"] == "2026-12-31T12:30:00Z"
+    assert len(result["kp_intervals"]) == 24
+    assert result["kp_intervals"]["2027-01-01T03:00:00Z"] == 5
     assert [day["kp"] for day in result["days"]] == [5, 2.33, None]
     assert [day["m"] for day in result["days"]] == [15, 10, 5]
     assert [day["x"] for day in result["days"]] == [1, 1, 0]

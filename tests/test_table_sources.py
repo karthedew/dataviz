@@ -75,6 +75,7 @@ ROWS = {
         "flares": 7,
         "regions": 6,
         "forecast": 6,
+        "kp_3h": 24,
     },
     "noaa_rtsw": {"wind": 7, "mag": 6},
     "nasa_firms": {"detections": 5},
@@ -362,6 +363,12 @@ def test_the_outlook_keeps_each_bulletin_under_its_issue_time(feed):
     kp = rows[rows["product"] == "3-day forecast"].sort_values("day")
     assert kp["kp"].tolist() == [3.67, 2.67, 2.67]
     assert {str(t) for t in kp["time"]} == {"2026-12-17 00:30:00"}
+    intervals = table("noaa_swpc/kp_3h").sort_values("valid")
+    assert set(intervals["time"]) == set(kp["time"])
+    assert intervals["valid"].diff().dropna().eq(timedelta(hours=3)).all()
+    assert intervals["kp"].tolist()[:4] == [2.33, 2.33, 2.67, 3.67]
+    maxima = intervals.groupby(intervals["valid"].dt.date).kp.max()
+    assert maxima.tolist() == kp["kp"].tolist()
     chances = rows[rows["product"] == "3-day predictions"]
     assert chances[["class_m", "class_x", "proton"]].values.tolist() == [[1, 1, 1]] * 3
     assert chances["kp"].isna().all()

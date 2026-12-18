@@ -115,6 +115,26 @@ test("the title is the single home link and the responsive menu contains one sha
   assert.match(overview, /<header>\s*<button id="bodies-toggle".*\s*<a href="\/"/);
 });
 
+test("an older history service and page shell still allow loading a published week", async () => {
+  const end = "2026-12-17T22:00:00Z";
+  const nodes = {
+    "#week-status": { classList: { toggle() {} } }, "#calendar": {},
+    "#week-choices": { isConnected: true }, "#week-pick": { value: "saved" }, "#week-open": {},
+  };
+  let destination;
+  const context = vm.createContext({
+    $: key => nodes[key], URL, dateLabel: String, esc: String, number: String,
+    location: { href: "http://localhost/weather/", assign: url => { destination = url; } },
+    fetch: async () => ({ ok: true, json: async () => ({ weeks: { [end]: "saved" }, sources: [] }) }),
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  context.bindWeeks({ publication: { end, published: end }, analysisUrl: "/analysis/" }, () => {});
+  await nodes["#calendar"].onclick();
+  assert.doesNotMatch(nodes["#week-choices"].textContent || "", /Could not load history/);
+  nodes["#week-open"].onclick();
+  assert.equal(destination.searchParams.get("snapshot"), "saved");
+});
+
 function bodiesSidebar() {
   const document = {
     addEventListener(type, callback) { this[type] = callback; },

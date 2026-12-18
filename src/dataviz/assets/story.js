@@ -75,7 +75,7 @@ function storyScope(rows, bin) {
 
 // The comparison keeps the same axes across chapters. Depth increases downwards.
 // A logarithmic axis spreads out the many weak optical, thermal and solar signals.
-function storyAxes({ rows, kind, source }) {
+function storyAxes({ rows, kind, source, period }) {
   const depth = kind === "earthquake" && rows.every((r) => Number.isFinite(r.depth_km));
   const solar = kind === "space_weather";
   const log =
@@ -88,6 +88,7 @@ function storyAxes({ rows, kind, source }) {
     return low === high ? [low - 0.5, high + 0.5] : [low, high];
   };
   let [left, right] = depth || solar ? range(x) : [-90, 90];
+  if (solar && period) [left, right] = [period.start, period.end];
   if (depth) {
     left = Math.floor(left);
     right = Math.ceil(right);

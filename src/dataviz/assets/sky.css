@@ -45,24 +45,12 @@
   flex: 1 0 auto;
   height: clamp(430px, 58dvh, 900px);
 }
-#atlas.science .sd-body {
-  flex: 1 0 auto;
-  min-height: max(560px, 100dvh - 171px);
-}
 .study-plots, .solar-plots { order: 10; }
 .solar-plots {
   margin: calc(1.5 * var(--gap)) var(--page) var(--gap);
 }
-.solar-plots .sp-counts i { background: var(--tone); }
-@media (min-width: 871px) {
-  #atlas.science .sd-body { height: max(560px, 100dvh - 171px); }
-}
-@media (max-width: 870px) {
-  #atlas.science .sd-body { min-height: auto; }
-  #atlas.science .sd-body { grid-template-rows: 330px 260px auto; }
-}
+.solar-disk .solar-readings { order: 11; }
 @media (max-width: 675px) {
-  #atlas.science .sd-body { grid-template-rows: clamp(484px, 137vw, 630px) auto auto auto; }
   #atlas.science:not(.story) .dashboard-core { height: auto; min-height: max(480px, 60dvh); }
   .science .sd-map .sd-legend { gap: 4px 10px; }
 }

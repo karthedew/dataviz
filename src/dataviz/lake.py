@@ -1,6 +1,6 @@
 """Versioned storage for everything collected or computed.
 
-    .local/lake/<owner>/    one Icechunk repository per source or product
+    <owner>/                one Icechunk repository per source or product
         <dataset>/          what was collected: counts, dates, platforms, columns
             <partition>/    the rows of one day or month, in arrival order
 
@@ -14,11 +14,13 @@ import operator
 import os
 import re
 import shutil
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from threading import Lock
 
 import icechunk as ic
 import numpy as np
@@ -27,6 +29,7 @@ import xarray as xr
 import zarr
 from zarr.errors import GroupNotFoundError
 
+from . import polaris, reads
 from .contract import (
     EPOCH_UNITS,
     GRID_AXES,
@@ -122,15 +125,19 @@ class Lake:
         path: Path | str | None = None,
         pins: dict[str, str] | None = None,
         allow: set[str] | None = None,
+        *,
+        workers: int | None = None,
     ):
+        self.workers = reads.workers(workers)
         self.path = Path(path) if path else _root()
         self.pins: dict[str, str] = {}  # owner -> snapshot actually opened
         self._wanted = dict(pins or {})
         self._allow = allow
         self._opened = {}
+        self._locks = defaultdict(Lock)
 
     def at(self, pins: dict[str, str]) -> Lake:
-        return Lake(self.path, pins, self._allow)
+        return Lake(self.path, pins, self._allow, workers=self.workers)
 
     def info(self, id: str) -> DatasetInfo | None:
         """What is stored, read from attributes alone. None if never collected."""
@@ -163,9 +170,8 @@ class Lake:
         """
         group = self._dataset(id)
         if group is None:
-            owner, _ = _split(id)
             raise NotCollected(
-                f"{id} has no data in {self.path / owner}. Check the id, or run "
+                f"{id} has no data in the lake. Check the id, or run "
                 f"its source or product first"
             )
         schema = json.loads(group.attrs["variables"])
@@ -199,10 +205,21 @@ class Lake:
         parts = [
             {c: _blank(schema[c], (0, *cells) if c in _CELLS else 0) for c in load}
         ]
+
+        def select(name):
+            return _select(group[name], schema, load, start, end, where)
+
+        names = []
         for name in sorted(group.group_keys()):
             opens, closes = _span(name)
             if opens <= end and start < closes:
-                parts += _select(group[name], schema, load, start, end, where)
+                names.append(name)
+        selected = (
+            reads.parallel(select, names, self.workers)
+            if len(names) > 1
+            else map(select, names)
+        )
+        parts.extend(part for part in selected if part)
         rows = {c: np.concatenate([part[c] for part in parts]) for c in load}
         order = np.argsort(rows["time"], kind="stable")
         rows = {c: values[order] for c, values in rows.items()}
@@ -225,24 +242,40 @@ class Lake:
                 f"reads = {declared}"
             )
         owner, name = _split(id)
-        if owner not in self._opened:
-            repo = _repository(self.path, owner)
-            if repo is None:
-                return None
-            pin = self._wanted.get(owner, repo.lookup_branch("main"))
-            try:
-                session = repo.readonly_session(snapshot_id=pin)
-            except (ic.NotFoundError, ic.InvalidInputError) as exc:
-                raise SnapshotGone(
-                    f"{owner} no longer holds snapshot {pin}. Open the current data"
-                ) from exc
-            try:
-                self._opened[owner] = zarr.open_group(session.store, mode="r")
-            except GroupNotFoundError:
-                # The first commit is under way, or its process was killed.
-                return None
-            self.pins[owner] = pin
-        return self._opened[owner].get(name)
+        # Parallel queries for different datasets of one owner share one pin.
+        with self._locks[owner]:
+            if owner not in self._opened:
+                self._opened[owner] = self._open(owner)
+            root = self._opened[owner]
+        return None if root is None else root.get(name)
+
+    def _open(self, owner):
+        repo = _repository(self.path, owner)
+        if repo is None:
+            return None
+        pin = (
+            self._wanted[owner] if owner in self._wanted else repo.lookup_branch("main")
+        )
+        try:
+            session = repo.readonly_session(snapshot_id=pin)
+        except (ic.NotFoundError, ic.InvalidInputError) as exc:
+            raise SnapshotGone(
+                f"{owner} no longer holds snapshot {pin}. Open the current data"
+            ) from exc
+        try:
+            root = zarr.open_group(session.store, mode="r", use_consolidated=False)
+        except GroupNotFoundError:
+            # The first commit is under way, or its process was killed.
+            return None
+        self.pins[owner] = pin
+        return root
+
+    def status(self) -> dict:
+        if self.path is None:
+            root = self._open("_state")
+            return dict(root.attrs) if root is not None else {}
+        path = self.path / "status.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def write(
@@ -292,23 +325,34 @@ def replace(
     return _commit(owner, meta, change)
 
 
+def inventory(owner, dataset, since, platform=None, *, end=None) -> dict:
+    """Object key -> provider modification time, if the ledger records it."""
+    reader = Lake()
+    id = f"{owner}/{dataset}"
+    info = reader.info(id)
+    if not info:
+        return {}
+    columns = ["object"]
+    if "received" in json.loads(info.attrs["variables"]):
+        columns.append("received")
+    where = [("platform", "==", platform)] if platform else ()
+    rows = reader.read(id, start=since, end=end, where=where, columns=columns)
+    keys = rows["object"].values.tolist()
+    if "received" not in rows:
+        return dict.fromkeys(keys)
+    return dict(zip(keys, rows.received.values, strict=True))
+
+
 def seen(owner: str, dataset: str, since, platform: str | None = None) -> set[str]:
     """Objects already in a ledger, for granules that start at `since` or later."""
-    where = [("platform", "==", platform)] if platform else ()
-    try:
-        rows = Lake().read(
-            f"{owner}/{dataset}", start=since, where=where, columns=["object"]
-        )
-    except NotCollected:
-        return set()
-    return set(rows["object"].values.tolist())
+    return set(inventory(owner, dataset, since, platform))
 
 
 def tag(pins: dict[str, str], name: str) -> None:
     """Keep these snapshots readable for good, for a notebook copy that pins them."""
     for owner, snapshot in pins.items():
         with _locked(owner):
-            repo = _repository(_root(), owner)
+            repo = _repository(_root(), owner, write=True)
             if repo is None:
                 raise SnapshotGone(f"{owner} holds no data, so nothing can be pinned")
             if name in repo.list_tags() and repo.lookup_tag(name) == snapshot:
@@ -324,7 +368,8 @@ def tag(pins: dict[str, str], name: str) -> None:
 def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
     """Drop rows past `keep`, thin the history and give the space back."""
     with _locked(owner):
-        repo = _repository(_root(), owner)
+        root = _root()
+        repo = _repository(root, owner, write=True)
         if repo is None:
             return {}
         dropped = _drop_expired(repo, decls, now)
@@ -343,11 +388,15 @@ def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
         # Icechunk moves a copy of its repo file here on every commit and never
         # removes it. Nothing reads them again.
         limit = (now - KEEP_OVERWRITTEN).timestamp()
-        copies = [
-            path
-            for path in (_root() / owner / "overwritten").glob("*")
-            if path.stat().st_mtime < limit
-        ]
+        copies = (
+            []
+            if root is None
+            else [
+                path
+                for path in (root / owner / "overwritten").glob("*")
+                if path.stat().st_mtime < limit
+            ]
+        )
         freed_bytes = freed.bytes_deleted + sum(p.stat().st_size for p in copies)
         for path in copies:
             path.unlink()
@@ -362,7 +411,9 @@ def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
 # Opening and committing
 
 
-def _root() -> Path:
+def _root() -> Path | None:
+    if polaris.enabled():
+        return None
     return Path(os.environ.get("DATAVIZ_LAKE", ROOT / ".local/lake"))
 
 
@@ -372,10 +423,22 @@ def _split(id: str) -> tuple[str, str]:
     return (f"derived.{name}" if owner == "derived" else owner), name
 
 
-def _repository(root: Path, owner: str, create=False) -> ic.Repository | None:
+def _repository(
+    root: Path | None, owner: str, *, create=False, write=False
+) -> ic.Repository | None:
     # Owners arrive in page addresses, as part of the pins.
     if not re.fullmatch(r"_?[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?", owner):
         raise ValueError(f"{owner!r} is not a source or product name")
+    if root is None:
+        kind, dot, product = owner.partition(".")
+        name = (
+            f"{kind}_{product}"
+            if dot
+            else f"source_{owner}"
+            if not owner.startswith("_")
+            else owner[1:]
+        )
+        return polaris.repository(name, write=write, create=create)
     folder = (root / owner).resolve()
     storage = ic.local_filesystem_storage(str(folder))
     if ic.Repository.exists(storage):
@@ -394,14 +457,60 @@ def _repository(root: Path, owner: str, create=False) -> ic.Repository | None:
     return ic.Repository.create(storage)
 
 
+_LOCKS = defaultdict(Lock)
+
+
 @contextmanager
-def _locked(owner: str) -> Iterator[None]:
-    """Let one process or thread at a time change a repository."""
-    path = _root() / ".locks" / f"{owner}.write.lock"
+def lock(name: str, *, wait=True) -> Iterator[bool]:
+    """Local writers share flock; the Airflow pool serializes remote tasks.
+
+    One poll task also has several collector threads sharing the status log.
+    """
+    root = _root()
+    if root is None:
+        mutex = _LOCKS[name]
+        held = mutex.acquire(blocking=wait)
+        try:
+            yield held
+        finally:
+            if held:
+                mutex.release()
+        return
+    path = root / ".locks" / f"{name}.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as file:
-        fcntl.flock(file, fcntl.LOCK_EX)
-        yield
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except BlockingIOError:
+            yield False
+            return
+        yield True
+
+
+def _locked(owner: str):
+    return lock(f"{owner}.write")
+
+
+@contextmanager
+def edit_status() -> Iterator[dict]:
+    """Keep cursors and pending attempts durable across ephemeral Airflow workers."""
+    with lock("status"):
+        root = _root()
+        if root is None:
+            repo = _repository(None, "_state", create=True)
+            session = repo.writable_session("main")
+            group = zarr.open_group(session.store, mode="a")
+            state = dict(group.attrs)
+            yield state
+            group.attrs.update(state)
+            session.commit("Update collection status")
+        else:
+            state = Lake(root).status()
+            yield state
+            path = root / "status.json"
+            draft = path.with_suffix(".tmp")
+            draft.write_text(json.dumps(state, indent=1), encoding="utf-8")
+            draft.replace(path)
 
 
 def _commit(
@@ -752,11 +861,16 @@ def _column(group, name, schema) -> np.ndarray:
     return array[:]
 
 
-def _select(group, schema, load, start, end, where) -> list[dict]:
+def _select(group, schema, load, start, end, where) -> dict:
     time = group["time"][:]
+    loaded = {"time": time}
     keep = (time >= start) & (time <= end)
     for name, op, value in where:
-        values = _column(group, name, schema)
+        if not keep.any():
+            return {}
+        if name not in loaded:
+            loaded[name] = _column(group, name, schema)
+        values = loaded[name]
         if schema[name]["attrs"].get("units") == EPOCH_UNITS:
             # As dates, so that an open end is neither before nor after anything.
             values = values.astype("datetime64[us]")
@@ -765,8 +879,21 @@ def _select(group, schema, load, start, end, where) -> list[dict]:
             value = np.array(value, dtype="datetime64[us]")
         keep &= OPS[op](values, value)
     if not keep.any():
-        return []
-    return [{name: _column(group, name, schema)[keep] for name in load}]
+        return {}
+    # Don't fetch unrelated chunks (especially whole grid frames) or reread
+    # the columns used by the time, platform and bounding-box predicates.
+    index = np.flatnonzero(keep)
+    result = {}
+    for name in load:
+        if name in loaded:
+            result[name] = loaded[name][keep]
+        elif (array := group.get(name)) is None:
+            result[name] = _blank(schema[name], len(index))
+        elif len(index) == len(time):
+            result[name] = array[:]
+        else:
+            result[name] = array.oindex[index]
+    return result
 
 
 def _keys(rows, decl) -> np.ndarray:

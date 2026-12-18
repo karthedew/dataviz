@@ -439,6 +439,71 @@ def test_files_are_read_once_and_recorded(feed):
     assert readings()[1] == ("GOES-19", 9)
 
 
+def test_repair_finds_late_and_replaced_granules_without_replaying_good_ones(feed):
+    declare("demo", FILES, SAMPLED, GRANULES, adapter=DECODE)
+    start = NOW - timedelta(minutes=12)
+    objects = dict([glm(start), glm(start + timedelta(minutes=1))])
+    feed.bucket("bucket", objects)
+    assert pipeline.run_once("demo", now=NOW).added == 4
+    due = entry()["next"]
+    changed, (_, published) = glm(start)
+    objects[changed] = (b"2", published + timedelta(hours=1))
+    objects.update([glm(start + timedelta(minutes=2), b"3")])
+    feed.bucket("bucket", objects)
+    before = len(feed.asked)
+    result = pipeline.repair("demo", NOW, hours=1)
+    assert (result.state, result.added, result.revised) == ("ok", 2, 2)
+    assert readings() == [("GOES-19", 2), ("GOES-19", 1), ("GOES-19", 3)]
+    assert len([p for _, p, _ in feed.asked[before:] if "?" not in p]) == 2
+    assert entry()["next"] == due
+    assert not pipeline.repair("demo", NOW, hours=1).changed
+
+
+def test_rolling_repair_ignores_stale_validator_and_preserves_other_rows(feed):
+    plain("demo")
+    url = "feed.example.gov/demo.csv"
+    feed.answers[url] = (200, CSV.encode(), {"ETag": "a"})
+    assert pipeline.run_once("demo", now=NOW).added == 2
+    feed.answers[url] = (200, b"time,platform,value\n2026-12-16T12:00:00Z,G19,4\n")
+    result = pipeline.repair("demo", NOW)
+    assert result.revised == 1
+    assert "If-None-Match" not in feed.asked[-1][2]
+    assert readings() == [("GOES-19", 4), ("GOES-18", 2)]
+
+
+def test_remote_poll_and_repair_share_durable_state_across_workers(feed, monkeypatch):
+    import icechunk as ic
+
+    from dataviz import polaris
+
+    repos = {}
+
+    def remote(name, *, create=False, write=False):
+        if create and name not in repos:
+            repos[name] = ic.Repository.create(ic.in_memory_storage())
+        return repos.get(name)
+
+    monkeypatch.setenv("DATAVIZ_STORAGE", "polaris")
+    monkeypatch.setattr(polaris, "repository", remote)
+    plain("demo")
+    feed.answers["feed.example.gov/demo.csv"] = (200, CSV.encode())
+    assert pipeline.run_due(threading.Event())[0].added == 2
+    pinned = Lake()
+    assert pinned.info("demo/readings").rows == 2
+    assert pipeline.run_due(threading.Event()) == []
+    feed.answers["feed.example.gov/demo.csv"] = (
+        200,
+        CSV.replace("G18,2", "G18,5").encode(),
+    )
+    assert pipeline.repair("demo", NOW).revised == 1
+    assert readings()[-1] == ("GOES-18", 5)
+    assert pinned.read("demo/readings").value.values.tolist() == [1, 2]
+    assert set(repos) == {"source_demo", "state", "runs"}
+    assert Lake().info("_runs/attempts").rows == 2
+    assert entry()["bytes_today"] == 2 * len(CSV)
+    assert not feed.lake.exists()
+
+
 def test_a_damaged_file_does_not_hold_up_the_others(feed):
     declare("demo", FILES, SAMPLED, GRANULES, adapter=DECODE)
     good, bad = glm(NOW - timedelta(minutes=1)), glm(NOW - timedelta(minutes=2), b"?")

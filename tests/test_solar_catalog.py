@@ -7,6 +7,7 @@ import shutil
 import icechunk as ic
 import numpy as np
 import pytest
+import xarray as xr
 
 from dataviz import plots, solar
 from dataviz.catalog import routes
@@ -26,6 +27,9 @@ def test_solar_publication_and_notebook_are_lossless_and_optional(tmp_path):
     _, defs = app.run(defs={"atlas": original})
     model = defs["dashboard"].model
     assert model["solarEvents"] == catalog()
+    assert len(model["kp"]["outlook"]) == 27
+    assert model["kp"]["outlook"][-1] == {"date": "2027-01-09", "kp": 2}
+    assert len(model["solarWind"]["speed"]) == len(model["solarWind"]["bz"]) == 7 * 144
     assert defs["forecast"].m.attrs["units"] == "%"
     assert (
         defs["sunspot_regions"].area.attrs["units"]
@@ -35,7 +39,7 @@ def test_solar_publication_and_notebook_are_lossless_and_optional(tmp_path):
     assert defs["flares"].peak.dtype.kind == "M"
     assert len(defs["flares"].peak) == len(catalog()["events"])
     page = plots.solar_disk(original)
-    assert page.model["defaultView"] == "flares"
+    assert page.model["defaultView"] == "observations"
     markup = page.document(assets_url="/assets")
     for script in (
         "solar-disk",
@@ -72,6 +76,25 @@ def test_solar_publication_and_notebook_are_lossless_and_optional(tmp_path):
     _, defs = app.run(defs={"atlas": legacy})
     assert "solarEvents" not in defs["dashboard"].model
     assert plots.solar_disk(original).model["solarEvents"] == catalog()
+
+
+def test_wind_means_align_on_utc_boundaries_without_filling_missing_samples():
+    def feed(minutes, values):
+        times = np.datetime64("2026-12-09T00:00") + np.array(minutes, "timedelta64[m]")
+        return xr.Dataset({"value": ("obs", values)}, coords={"time": ("obs", times)})
+
+    data = {
+        "solar_wind": feed(
+            [-1, 0, 9, 10, 11, 10080], [800, 400, 440, 390, np.nan, 700]
+        ),
+        "imf_bz": feed([10, 14, 29, 40], [-2, 2, -3, 5]),
+    }
+    model = solar.wind_model(data, "2026-12-16T00:00Z")
+    assert model["step"] == 600_000
+    assert model["speed"][:3] == [420, 390, None]
+    assert model["bz"][:5] == [None, 0, -3, None, 5]
+    assert sum(x is not None for x in model["speed"]) == 2
+    json.dumps(model, allow_nan=False)
 
 
 def test_solar_positions_need_provenance_and_correct_region_time():

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from . import analysis
+from . import analysis, reads
 from .declare import load as declarations
 from .lake import ROOT, DatasetInfo, Lake
 
@@ -45,6 +45,7 @@ BEHIND = {
     "space_weather": [
         ("noaa_swpc/xrs", "noaa_swpc/xrs_15m"),
         ("noaa_swpc/flares",),
+        ("noaa_kp/observations",),
     ],
     "volcanology": [
         ("usgs_quakes_all/events", "usgs_quakes/events"),
@@ -71,10 +72,11 @@ NEARBY_KM = {"lightning": 100, "earthquake": 100, "fire": 50, "weather": 50}
 def catalog(lake: Lake) -> dict[str, DatasetInfo]:
     """Every declared dataset that holds rows. Reads no rows."""
     decls, _ = declarations(ROOT)
-    found = {d.id: lake.info(d.id) for d in decls.datasets.values()}
+    ids = list(decls.datasets)
+    found = zip(ids, reads.parallel(lake.info, ids, lake.workers), strict=True)
     return {
         id: info
-        for id, info in found.items()
+        for id, info in found
         if info and info.rows and info.attrs["shape"] == "rows"
     }
 
@@ -218,6 +220,17 @@ def load(
     if info is None:
         raise LookupError(f"{id} has not been collected")
     return _read(lake, id, start, end, platforms, around, _wanted(info, columns))
+
+
+def load_many(lake: Lake, queries: dict[str, dict]) -> dict[str, xr.Dataset]:
+    """Run a notebook selection on the pins used to estimate its size."""
+
+    def query(name):
+        return load(lake, **queries[name])
+
+    if len(queries) == 1:
+        return {name: query(name) for name in queries}
+    return dict(zip(queries, reads.parallel(query, queries, lake.workers), strict=True))
 
 
 def estimate(

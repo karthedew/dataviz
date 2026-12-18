@@ -1,12 +1,12 @@
 // Charts accept the same normalized observations as the globe and tile layers.
-function chartView(host, rows, type, color, unit, select, scatter = false) {
+function chartView(host, rows, type, color, unit, select, scatter = false, period) {
   const histogram = type === "histogram";
   const values = rows.map((r) => r.value);
   const low = Math.min(...values),
     high = Math.max(...values),
     range = high - low || 1;
-  const start = rows[0].time,
-    duration = rows.at(-1).time - start || 1;
+  const start = period?.start ?? rows[0].time,
+    duration = (period?.end ?? rows.at(-1).time) - start || 1;
   const bins = Array.from({ length: 24 }, () => []);
   rows.forEach((r, i) => bins[Math.min(23, Math.floor((24 * (r.value - low)) / range))].push(i));
   const ceiling = histogram ? Math.max(...bins.map((b) => b.length)) : high;

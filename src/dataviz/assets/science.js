@@ -9,7 +9,7 @@ function scienceHeading(model) {
 
 // Keep the native link current for keyboard, middle-click and copy-link actions.
 function setAnalysisParameter(key, value) {
-  const links = document.querySelectorAll("#analyze, .view-link");
+  const links = document.querySelectorAll("#analyze, a.view-link");
   for (const link of links) {
     const offline = link.hash.startsWith("#");
     const params = new URLSearchParams(offline ? link.hash.split("?")[1] : link.search);
@@ -20,7 +20,9 @@ function setAnalysisParameter(key, value) {
   }
 }
 
-function studyCharts(source) {
+function studyCharts({source, kind}) {
+  const diagnostics = `<section class="study-plots" id="study-diagnostics" aria-label="Selected observations"></section>`;
+  if (kind === "space_weather") return diagnostics;
   return `<div class="study-charts">${["series", "hist"]
     .map(
       (key, i) => `
@@ -30,13 +32,12 @@ function studyCharts(source) {
       <small>${esc(source.variable)} (${esc(source.unit)})</small></h3>
       <div class="chart-area" id="${key}"></div></section>`,
     )
-    .join("")}</div>
-    <section class="study-plots" id="study-diagnostics" aria-label="Selected observations"></section>`;
+    .join("")}</div>${diagnostics}`;
 }
 
 function studySummary(model, { legend, min, max, peak, compareLayers }) {
   const { source, rows } = model;
-  return `<div class="panel-heading"><h2>${esc(source.variable)}</h2>${btn(
+  return `<div class="panel-heading"><h2>${esc(source.variable)}</h2>${model.kind === "space_weather" ? "" : btn(
     "collapse",
     "Hide observations",
     "panel-left-close",
@@ -71,18 +72,13 @@ function drawStudy(model, filter, select) {
   const { rows, source, color } = model;
   const visible = rows.map((r, id) => ({ ...r, id })).filter((r) => r.value >= filter);
   setAnalysisParameter("min", visible.length < rows.length ? filter : null);
-  const highlight = chartView(
-    $("#series"),
-    visible,
-    "timeseries",
-    color,
-    source.unit,
-    (i) => select(visible[i].id, true),
-    model.body !== "sun" || visible.length < rows.length,
-  );
-  chartView($("#hist"), visible, "histogram", color, source.unit, (i) =>
-    select(visible[i].id, true),
-  );
+  let highlight;
+  if ($("#series")) {
+    const inspect = i => select(visible[i].id, true);
+    highlight = chartView($("#series"), visible, "timeseries", color, source.unit, inspect,
+      model.body !== "sun" || visible.length < rows.length, model.period);
+    chartView($("#hist"), visible, "histogram", color, source.unit, inspect);
+  }
   if (!$("#count")) return highlight;
   const sorted = visible.slice().sort((a, b) => b.value - a.value);
   const diagnostic = $("#study-diagnostics");

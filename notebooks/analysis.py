@@ -57,9 +57,9 @@ def _(mo, params):
         Choose a primary measurement or event. Add data from other bodies on the
         same UTC timeline, then edit the Python to test your own model.
 
-        This snapshot covers one week and samples some feeds. The
+        The notebook selection uses published samples. The
         [Full archive](#full-archive) below holds the collected rows themselves, for any
-        window they cover.
+    window they cover, up to seven days per query.
         """),
             mo.accordion({"Change snapshot": version}),
         ]
@@ -68,14 +68,29 @@ def _(mo, params):
 
 
 @app.cell
-def _(Atlas, ic, mo, version):
+def _(Atlas, ic, mo, params, version):
+    from dataviz import history as _history
+
     try:
         atlas = Atlas(snapshot=version.value.strip() or None)
+        if (
+            "from" in params
+            and "to" in params
+            and atlas.snapshot == params.get("snapshot")
+        ):
+            atlas = _history.RangeAtlas(
+                atlas.repo,
+                _history.publications(atlas),
+                _history.utc(params["from"]),
+                _history.utc(params["to"]),
+            )
+    except ValueError, OverflowError:
+        mo.stop(True, mo.md("The requested time range is unavailable."))
     except ic.InvalidInputError, ic.SnapshotNotFoundError:
         mo.stop(
             True,
             mo.callout(
-                "Snapshot unavailable. Enter a local ID above or clear it to use the current version.",
+                "Snapshot unavailable. Enter a snapshot ID above or clear it to use the current version.",
                 kind="warn",
             ),
         )
@@ -183,6 +198,7 @@ def _(
     else:
         study = feed.value
         original = storms if study == "storms" else atlas.study(study)
+        mo.stop(not original.sizes["obs"], mo.md("No observations in this range."))
     _same = study == params.get("study") and atlas.snapshot == params.get("snapshot")
     story_group = (
         plots.story_selection(study, original, params["story"])
@@ -297,7 +313,12 @@ def _(
         _default = "1 minute"
     else:
         _times = (
-            atlas.read("orbits").time.values
+            [
+                pd.Timestamp(atlas.period["start"], unit="ms"),
+                pd.Timestamp(atlas.period["end"] - 1, unit="ms"),
+            ]
+            if atlas.period
+            else atlas.read("orbits").time.values
             if study == "volcanology"
             else original.time.values
             if row is not None
@@ -845,6 +866,40 @@ def _(
 
 
 @app.cell(hide_code=True)
+def _(atlas, mo):
+    from dataviz import polaris as _polaris
+
+    _backend = "Polaris · RustFS" if _polaris.enabled() else "Local filesystem"
+    benchmark_reads = mo.ui.run_button(label="Compare serial and parallel reads")
+    mo.vstack(
+        [
+            mo.md(
+                f"## Icechunk read performance\n{_backend} · Snapshot `{atlas.snapshot}`"
+            ),
+            mo.md(
+                "Time five reads each of the weekly overview groups with fresh xarray datasets. Storage caches can still be warm. Excludes sign-in, rendering and result checks."
+            ),
+            benchmark_reads,
+        ]
+    )
+    return (benchmark_reads,)
+
+
+@app.cell(hide_code=True)
+def _(atlas, benchmark_reads, mo):
+    mo.stop(not benchmark_reads.value)
+    from dataviz.benchmark import measure as _measure
+
+    read_timings = _measure(atlas)
+    mo.md(
+        f"Median for {len(read_timings['groups'])} groups: **{read_timings['serial_ms']} ms** serial, "
+        f"**{read_timings['parallel_ms']} ms** with {read_timings['workers']} workers "
+        f"(**{read_timings['speedup']}×**). All xarray datasets matched."
+    )
+    return (read_timings,)
+
+
+@app.cell(hide_code=True)
 def _(Lake, archive, mo):
     lake = Lake()
     archive_sets = archive.catalog(lake)
@@ -864,8 +919,8 @@ def _(Lake, archive, mo):
                 archive_heading,
                 mo.callout(
                     mo.md("""
-    **The archive is empty.** Start the pipeline from the project folder, then reload
-    this page. The first rows arrive within minutes.
+    **The archive is empty.** Run `constellation_poll` in Airflow or start the
+    local pipeline from the project folder, then reload this page.
 
     ```sh
     uv run --locked dataviz pipeline run
@@ -1072,6 +1127,13 @@ def _(
         not _from or not _to or _from >= _to,
         mo.callout("Choose an end time later than the start.", kind="warn"),
     )
+    mo.stop(
+        _to - _from > pd.Timedelta(days=7),
+        mo.callout(
+            "Choose at most seven days per archive query. Move both dates to explore another week.",
+            kind="warn",
+        ),
+    )
     _place = (archive_lat.value, archive_lon.value)
     if _place == (None, None):
         _around = None
@@ -1177,10 +1239,16 @@ def _(archive, archive_queries, lake, mo):
 @app.cell
 def _(archive, archive_fits, archive_load, archive_queries, lake, mo):
     mo.stop(not (archive_fits and archive_load.value))
+    from time import perf_counter as _timer
+
     # One xarray dataset by plain name, for example loaded["flashes"].
-    loaded = {
-        name: archive.load(lake, **query) for name, query in archive_queries.items()
-    }
+    _start = _timer()
+    loaded = archive.load_many(lake, archive_queries)
+    _seconds = _timer() - _start
+    _rows = sum(_data.sizes["obs"] for _data in loaded.values())
+    mo.md(
+        f"Loaded **{_rows:,} rows** in **{_seconds:.3f} s** · up to {lake.workers} read workers."
+    )
     return (loaded,)
 
 

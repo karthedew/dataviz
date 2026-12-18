@@ -78,7 +78,7 @@ function studyPlots(model, { storm = false } = {}) {
       return lat >= 0 ? 2 - band : 3 + band;
     });
   const bin = (cuts) => (r) => cuts.filter((cut) => r.value >= cut).length;
-  let scope = "Weekly notebook sample · Independent of the minimum filter";
+  let scope = "Notebook sample · Independent of the minimum filter";
   let charts;
   if (storm || kind === "storm") {
     const cases = model.storms?.choices;
@@ -95,7 +95,7 @@ function studyPlots(model, { storm = false } = {}) {
   } else if (kind === "volcanology") {
     const sites = model.volcanology?.choices;
     if (!sites?.length) return "";
-    scope = "Full week · 50 km around each summit, independent of replay controls";
+    scope = "Full range · 50 km around each summit, independent of replay controls";
     const groups = sites.map((s) => ({
       label: s.name,
       rows: s.earthquake,
@@ -120,7 +120,7 @@ function studyPlots(model, { storm = false } = {}) {
     const groups = bands(rows);
     charts = ranges(groups, "Air temperature by latitude", "Latitude", "°C",
       "Each airport report has equal weight. Station density and reporting frequency vary by latitude.")
-      + matrix(groups, hours, "Daily temperature cycle", "Median difference from each airport’s weekly median · °C",
+      + matrix(groups, hours, "Daily temperature cycle", "Difference from each airport’s median · °C",
         "Latitude", (g, i) => {
           const values = g.rows.filter((r) => hourBin(r) === i).map((r) => r.value - baseline.get(r.label));
           return values.length ? studyQuantile(values.sort((a, b) => a - b), 0.5) : null;
@@ -147,8 +147,21 @@ function studyPlots(model, { storm = false } = {}) {
         "Earthquake counts by reported magnitude", "Latitude", countBy(bin([3, 3.5, 4, 4.5, 5])),
         "Magnitude bins include the lower edge. Magnitude scales and reporting coverage vary across regions.");
   }
-  return charts ? `<section class="study-plots"><h2>Sample comparisons</h2>
+  return charts ? `<section class="study-plots">${!storm && model.finding ? findingPlot(model.finding) : ""}<h2>Sample comparisons</h2>
     <p>${esc(scope)}</p><div class="cmp-grid">${charts}</div></section>` : "";
+}
+
+function findingPlot({question, answer, method, bars, unit}) {
+  const extent = Math.max(...bars.map(([, value]) => Math.abs(value))) || 1;
+  const signed = bars.some(([, value]) => value < 0);
+  const baseline = signed ? 50 : 0;
+  const plot = bars.map(([label, value]) => {
+    const width = Math.abs(value) / extent * (100 - baseline);
+    return `<div><span>${esc(label)}</span><i><b style="left:${value < 0 ? baseline - width : baseline}%;width:${width}%;background:${value < 0 ? "#e6ae76" : "#69c7c0"}"></b></i><strong>${number(value)}</strong></div>`;
+  }).join("");
+  return `<article class="panel finding"><div><small>FINDING</small><h2>${esc(question)}</h2>
+    <strong>${esc(answer)}</strong><p>${esc(method)}</p></div>
+    <div class="finding-bars"><small>${esc(unit)}</small>${plot}</div></article>`;
 }
 
 // Quantiles and the outlier screen use the same filtered observations as the map.
@@ -158,8 +171,9 @@ function studyDiagnostics(model, sorted) {
   const unit = esc(source.unit);
   const fmt = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 }).format;
   const day = 86400000;
-  const first = Math.floor(rows[0].time / day);
-  const span = Math.floor(rows.at(-1).time / day) - first + 1;
+  const first = Math.floor((model.period?.start ?? rows[0].time) / day);
+  const last = model.period ? model.period.end - 1 : rows.at(-1).time;
+  const span = Math.floor(last / day) - first + 1;
   const width = Math.ceil(span / 8);
   const groups = Array.from({ length: Math.ceil(span / width) }, (_, i) => ({
     time: (first + i * width) * day, values: [],

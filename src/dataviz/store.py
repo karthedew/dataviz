@@ -7,7 +7,7 @@ import os
 import re
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager, nullcontext
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,7 +17,7 @@ import numpy as np
 import xarray as xr
 import zarr
 
-from . import solar
+from . import polaris, reads, solar
 from .catalog import OBSERVATIONS, PAGES, ROOT, STUDIES, _fields, _text
 from .products import ALGORITHMS, load_algorithms, materialize
 from .registry import Registry, apply_registry, load_registry
@@ -38,7 +38,12 @@ def writing(path: Path) -> Iterator[None]:
         yield
 
 
-def repository(path: Path | None = None) -> ic.Repository:
+def repository(path: Path | None = None, *, write=False) -> ic.Repository:
+    if path is None and polaris.enabled():
+        repo = polaris.repository("atlas", create=write)
+        if repo is None:
+            raise LookupError("No Polaris atlas yet. Run the publication DAG first.")
+        return repo
     path = path or _path()
     path.mkdir(parents=True, exist_ok=True)
     return ic.Repository.open_or_create(
@@ -237,7 +242,9 @@ def orbits(doc: dict) -> xr.Dataset:
         {k: v for k, v in s.items() if k != "positions"} for s in satellites
     ]
     for v in ds.data_vars:
-        ds[v].encoding["chunks"] = (1, 86400 // step)
+        # Overview reads all tracks together. Keep the whole (~260 KiB) week
+        # per field together, rather than making 70 tiny S3 requests per field.
+        ds[v].encoding["chunks"] = ds[v].shape
     return ds
 
 
@@ -361,6 +368,7 @@ def ingest(
     registry: dict | None = None,
     algorithms: Path = ALGORITHMS,
     branch: str = "main",
+    live: bool = False,
 ) -> str:
     """Publish only complete batches. Identical inputs reuse the current version."""
     files = {"orbits": source / "orbits.json", "stations": source / "stations.json"}
@@ -398,7 +406,10 @@ def ingest(
                 payloads[f"volcanology/{key}"] = json.dumps(layer).encode()
     solar_file = source / "solar_events.json"
     if solar_file.exists():
-        payloads.update(solar.payloads(json.loads(solar_file.read_bytes())))
+        solar_doc = json.loads(solar_file.read_bytes())
+        if (source / "kp.json").exists():
+            solar_doc["geomagnetic"] = json.loads((source / "kp.json").read_bytes())
+        payloads.update(solar.payloads(solar_doc))
     # Recheck even unchanged telemetry when an instrument or inventory changes.
     operational_data = (
         _operations(json.loads(payloads["operations"]), payloads)
@@ -456,31 +467,99 @@ def ingest(
     changed = materialize(session, hashes, load_algorithms(algorithms))
     if previous == hashes and not changed:
         return session.snapshot_id
-    return session.commit("Publish observations, tracks and derived products")
+    start = datetime.fromisoformat(json.loads(payloads["orbits"])["start"])
+    end = (start + timedelta(days=7)).astimezone(UTC).isoformat()
+    # materialize() updated the root product manifest via another Zarr handle.
+    zarr.open_group(session.store, mode="a").attrs["publication"] = {
+        "end": end,
+        "live": live,
+    }
+    return session.commit(
+        "Publish observations, tracks and derived products", {"week_end": end}
+    )
+
+
+def weeks(repo: ic.Repository) -> dict[str, str]:
+    """UTC cutoff -> newest publication for each retained seven-day replay."""
+    result = {}
+    for snap in repo.ancestry(branch="main"):
+        if end := snap.metadata.get("week_end"):
+            result.setdefault(end, snap.id)
+    for name in repo.list_tags():
+        if re.fullmatch(r"atlas-day-\d{4}-\d\d-\d\d", name):
+            result.setdefault(name[10:] + "T00:00:00+00:00", repo.lookup_tag(name))
+    for name in repo.list_branches():
+        if re.fullmatch(r"week-\d{4}-\d\d-\d\dT\d\dZ", name):
+            result[name[5:-1] + ":00:00+00:00"] = repo.lookup_branch(name)
+    return dict(sorted(result.items(), reverse=True))
 
 
 class Atlas:
     """Pin one consistent snapshot across notebook cells and joins."""
 
-    def __init__(self, repo: ic.Repository | None = None, snapshot: str | None = None):
+    period = None
+
+    def __init__(
+        self,
+        repo: ic.Repository | None = None,
+        snapshot: str | None = None,
+        *,
+        workers: int | None = None,
+    ):
+        self.workers = reads.workers(workers)
+        self._cache: dict[str, xr.Dataset] = {}
         shared = repo is None
         repo = repo or repository()
         snapshot = snapshot or os.environ.get("DATAVIZ_SNAPSHOT")
         if not snapshot:
             snapshot = repo.lookup_branch("main")
             if repo.lookup_snapshot(snapshot).parent_id is None:
+                if polaris.enabled():
+                    raise LookupError(
+                        "Empty Polaris atlas. Run the publication DAG first."
+                    )
                 # The first publication may be under way. It has better data.
                 with writing(_path()) if shared else nullcontext():
                     snapshot = repo.lookup_branch("main")
                     if repo.lookup_snapshot(snapshot).parent_id is None:
                         snapshot = ingest(repo)
+        self.repo = repo
         self.snapshot = snapshot
         self.session = repo.readonly_session(snapshot_id=snapshot)
 
+    @cached_property
+    def _root(self):
+        return zarr.open_group(self.session.store, mode="r", use_consolidated=False)
+
+    @cached_property
+    def publication(self):
+        info = self.repo.lookup_snapshot(self.snapshot)
+        start = datetime.fromisoformat(self._root["orbits"].attrs["start"])
+        return {
+            "published": info.written_at.isoformat(),
+            "end": (start + timedelta(days=7)).isoformat(),
+            **self._root.attrs.get("publication", {}),
+        }
+
+    def prefetch(self, groups: Iterable[str]) -> None:
+        """Materialize each small published group once per immutable snapshot."""
+        missing = [g for g in dict.fromkeys(groups) if g not in self._cache]
+        if missing:
+            self._cache.update(
+                reads.load_groups(self.session.store, missing, self.workers)
+            )
+
+    def read_many(self, groups: Iterable[str]) -> dict[str, xr.Dataset]:
+        """Read independent xarray groups concurrently, retaining their native axes."""
+        names = list(dict.fromkeys(groups))
+        self.prefetch(names)
+        return {group: self.read(group) for group in names}
+
     def read(self, group: str) -> xr.Dataset:
-        ds = xr.open_zarr(
-            self.session.store, group=group, consolidated=False, chunks=None
-        )
+        self.prefetch([group])
+        # A cell can edit its own arrays and attributes without corrupting
+        # other pages that share this reader.
+        ds = self._cache[group].copy(deep=True)
         if "obs" in ds.dims and "body" not in ds.coords:
             if "platform" in ds.coords:
                 ids = [self._platform_ids.get(p, "") for p in ds.platform.values]
@@ -495,7 +574,7 @@ class Atlas:
     def _platform_ids(self) -> dict[str, str]:
         return {
             label: s["id"]
-            for s in self.read("orbits").attrs["catalog"]
+            for s in self._root["orbits"].attrs["catalog"]
             for label in (s["name"], s["id"], *s.get("aliases", []))
         }
 
@@ -520,11 +599,7 @@ class Atlas:
 
     def sources(self, slug: str) -> dict[str, xr.Dataset]:
         """Read each declared input on its own native axes."""
-        return {
-            group: ds
-            for group in PAGES[slug].sources
-            if (ds := self._optional(group)) is not None
-        }
+        return self.read_many(g for g in PAGES[slug].sources if g in self._root)
 
     def event(self, slug: str, event: str, key: str) -> xr.Dataset:
         """Select a tagged event from the named phenomenology."""
@@ -554,10 +629,9 @@ class Atlas:
 
     def products(self, page: str | None = None) -> list[dict]:
         """Discover the products actually published in this snapshot."""
-        root = zarr.open_group(self.session.store, mode="r", use_consolidated=False)
         return [
             p
-            for p in root.attrs.get("products", [])
+            for p in self._root.attrs.get("products", [])
             if page is None or page in p["pages"]
         ]
 
@@ -602,14 +676,16 @@ class Atlas:
 
     def solar(self) -> dict[str, xr.Dataset] | None:
         """Return the solar catalog with its dated region reports and issued forecasts."""
-        flares = self._optional("solar/flares")
-        if flares is None:
+        if "solar/flares" not in self._root:
             return None
-        return {
-            "flares": flares,
-            "regions": self.read("solar/regions"),
-            "forecast": self.read("solar/forecast"),
-        }
+        data = self.read_many(g for g in solar.GROUPS if g in self._root)
+        return {name.split("/")[1]: ds for name, ds in data.items()}
+
+    def solar_wind(self) -> dict[str, xr.Dataset]:
+        """The active spacecraft's speed and GSM Bz feeds can have different gaps."""
+        groups = ("observations/solar_wind", "observations/imf_bz")
+        data = self.read_many(g for g in groups if g in self._root)
+        return {name.split("/")[1]: ds for name, ds in data.items()}
 
     def volcano_reports(self) -> xr.Dataset | None:
         return self._optional("volcanology/reports")
@@ -650,6 +726,8 @@ class Atlas:
 
     def daily_counts(self, studies: Iterable[str] = STUDIES) -> xr.Dataset:
         """Outer-align sampled row counts by UTC day. Missing coverage stays missing."""
+        studies = list(studies)
+        self.prefetch(f"observations/{slug}" for slug in studies)
         counts = []
         for slug in studies:
             days, n = np.unique(

@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import icechunk as ic
 import numpy as np
 
+from . import polaris
 from .catalog import OBSERVATIONS, ROOT
 from .lake import KEEP_OVERWRITTEN, KEEP_SNAPSHOTS, Lake
 from .products import ALGORITHMS, load_algorithms, materialize
@@ -129,7 +130,10 @@ def validate_window(folder: Path, requested: datetime | None) -> datetime:
 
 @contextmanager
 def local_writer():
-    """Serialize publishers that use the same local filesystem repository."""
+    """Remote publication is serialized by the Airflow writer pool."""
+    if polaris.enabled():
+        yield repository(write=True)
+        return
     with writing(_path()):
         yield repository(_path())
 
@@ -168,6 +172,7 @@ def publish(
     *,
     algorithms: Path = ALGORITHMS,
     branch: str = "main",
+    live: bool = False,
 ) -> dict:
     previous = repo.lookup_branch(branch)
     if branch == "main" and repo.lookup_snapshot(previous).parent_id is not None:
@@ -175,7 +180,7 @@ def publish(
         if np.datetime64(end.replace(tzinfo=None)) < old:
             raise ValueError("Refusing to replace a newer replay with a delayed batch")
     snapshot = ingest(
-        repo, folder, registry=registry, algorithms=algorithms, branch=branch
+        repo, folder, registry=registry, algorithms=algorithms, branch=branch, live=live
     )
     return {
         "snapshot": snapshot,
@@ -218,8 +223,24 @@ def publish_week(
         with local_writer() as repo:
             with _branch(repo, branch):
                 result = publish(
-                    repo, folder, fleet, end, algorithms=algorithms, branch=branch
+                    repo,
+                    folder,
+                    fleet,
+                    end,
+                    algorithms=algorithms,
+                    branch=branch,
+                    live=True,
                 )
+            if branch == "main" and end.hour == 0:
+                name = f"atlas-day-{end:%Y-%m-%d}"
+                if name not in repo.list_tags():
+                    repo.create_tag(name, result["snapshot"])
+                for tag in repo.list_tags():
+                    if (
+                        tag.startswith("atlas-day-")
+                        and tag < f"atlas-day-{end - timedelta(days=90):%Y-%m-%d}"
+                    ):
+                        repo.delete_tag(tag)
             _thin(repo)
     return result | facts
 
@@ -257,6 +278,8 @@ def _thin(repo) -> None:
     limit = next((time for time in in_use if time <= limit), limit)
     repo.expire_snapshots(older_than=limit)
     repo.garbage_collect(limit)
+    if polaris.enabled():
+        return
     # Icechunk moves a copy of its repo file here on every commit and never reads it.
     limit = (now - KEEP_OVERWRITTEN).timestamp()
     for path in (_path() / "overwritten").glob("*"):

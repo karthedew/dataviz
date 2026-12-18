@@ -8,6 +8,7 @@ function watchDashboard(model, page, document, interval = 60000) {
     page.addEventListener(name, interact, { capture: true, passive: true, once: true });
 
   async function check() {
+    document.querySelector("#week-status")?.refresh?.();
     if (busy || offered || document.hidden) return;
     busy = true;
     try {
@@ -37,4 +38,5 @@ function watchDashboard(model, page, document, interval = 60000) {
   page.addEventListener("pageshow", (e) => { if (e.persisted) check(); });
 }
 
-watchDashboard(initial, window, document);
+watchDashboard(initial, window, document,
+  typeof pollSeconds === "function" ? pollSeconds(window.location.search) * 1000 : 60000);

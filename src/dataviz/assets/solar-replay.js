@@ -214,9 +214,10 @@ function mountSolarReplay(data, { select, rememberSelection, showCatalog, playba
       const height = 18 + 82 * Math.sqrt(solarFlareStrength(r.event) / peak);
       return `<i style="left:${pct}%;height:${height}%"></i>`;
     }).join("");
-    const n = day ? 4 : 7;
+    const short = span < 2 * solarDayMs;
+    const n = short ? 4 : Math.min(7, Math.ceil(span / solarDayMs));
     $(".sd-dates").innerHTML = Array.from({length: n + 1}, (_, i) =>
-      `<span style="left:${100*i/n}%">${dateLabel(period.start + span * i / n, day ? "time" : "date")}</span>`).join("");
+      `<span style="left:${100*i/n}%">${dateLabel(period.start + span * i / n, short ? "time" : "date")}</span>`).join("");
     if (active) seek(clock.time);
     else {
       slider.setAttribute("aria-valuetext", dateLabel(period.start) + " UTC");

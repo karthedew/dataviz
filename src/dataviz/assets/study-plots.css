@@ -217,3 +217,14 @@
 .outlier-counts button:hover {
   text-decoration: underline;
 }
+.finding { display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:var(--inset); gap:28px; margin-bottom:18px; }
+.finding small { color:#71d5c7; font-size:11px; letter-spacing:1px; }
+.finding h2 { margin:8px 0 14px; }
+.finding strong { font-weight:550; font-size:15px; line-height:1.45; }
+.finding p { margin-top:10px; color:var(--dim); font-size:13px; line-height:1.55; }
+.finding-bars small { display:block; text-align:right; margin-bottom:6px; }
+.finding-bars > div { display:grid; grid-template-columns:minmax(95px,1fr) 2fr 58px; gap:8px; align-items:center; font-size:13px; margin-block:6px; }
+.finding-bars strong { text-align:right; font-size:13px; }
+.finding-bars i { position:relative; height:9px; background:#ffffff0a; border-radius:2px; }
+.finding-bars b { position:absolute; height:100%; border-radius:2px; }
+@media(max-width:760px) { .finding { grid-template-columns:1fr; gap:12px; } }

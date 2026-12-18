@@ -1,31 +1,32 @@
 // One navigation contract for served, embedded and exported notebook views.
-function notebookViews(model, { link, query, view, storm, disk, report }) {
+function notebookViews(model, { link, query, view, storm, report }) {
   const { kind, snapshot, analysisUrl, rows, solarEvents, volcanology } = model;
   const event = storm || (report && model.storms && query.has("storm"));
-  const flares = disk || (report && solarEvents && query.has("flares"));
-  const periods = flares ? solarEvents : volcanology;
+  const flares = solarEvents && view !== "story" && (!report || query.has("flares"));
+  const periods = model.period || (flares ? solarEvents : volcanology);
   const start = periods?.start ?? rows?.[0]?.time;
   const end = periods?.end ?? rows?.at(-1)?.time;
-  const range = !start || event ? "" : `${dateLabel(start, "date")} – ${dateLabel(end, "date")}, ${new Date(end).getUTCFullYear()} UTC`;
+  const range = model.period ? `${dateLabel(start)} – ${dateLabel(end)} UTC`
+    : !start || event ? "" : `${dateLabel(start, "date")} – ${dateLabel(end, "date")}, ${new Date(end).getUTCFullYear()} UTC`;
   const selected = new URLSearchParams();
   for (const key of ["min", "row", "story", "storm", "product", "volcano", "radius", "locations", "flare", "day"]) {
     if (query.has(key)) selected.set(key, query.get(key));
   }
-  if (flares) selected.set("flares", "1");
-  else for (const key of ["locations", "flare", "day"]) selected.delete(key);
+  if (!flares) for (const key of ["locations", "flare", "day"]) selected.delete(key);
   if (!event) {
     selected.delete("storm");
     selected.delete("product");
   }
   if (!report || event || flares) selected.delete("story");
-  if (event || flares || view === "story") {
+  if (event || view === "story") {
     selected.delete("min");
     selected.delete("row");
   }
   const modes = (key, text, active) => {
     const params = new URLSearchParams(selected);
     if (key === "story" || key === "observations") params.delete("story");
-    if (key === "storm" || key === "flares") {
+    if (flares && (key === "bulletin" || key === "presentation")) params.set("flares", "1");
+    if (key === "storm") {
       params.delete("row");
       params.delete("min");
     }
@@ -33,24 +34,29 @@ function notebookViews(model, { link, query, view, storm, disk, report }) {
     return link(kind, text, "view-link" + (active ? " current" : ""), "?" + esc(params.toString()));
   };
   const special = [
+    model.finding && !storm && !report && view !== "story" && '<button class="view-link" id="finding-jump">Findings ↓</button>',
     model.storms && modes("storm", "Storm replay", storm),
-    solarEvents && modes("flares", "2D flares &amp; forecast", disk),
     model.story && modes("story", "Story", view === "story"),
   ].filter(Boolean).join("");
   const analyze = new URLSearchParams({study:event ? "storms" : kind, snapshot});
+  if (model.period) {
+    analyze.set("from", new Date(start).toISOString());
+    analyze.set("to", new Date(end).toISOString());
+  }
+  if (flares) analyze.set("flares", "1");
   for (const [key,value] of selected) analyze.set(key,value);
   return `<div class="study-heading study-nav">
     <div class="study-title">${icon(model.icon || model.studies[kind]?.icon,23)}
       <h1>${esc(model.title || model.studies[kind].title)}</h1></div>
     <span class="date-range" id="study-period">${range}</span>
     <div class="study-modes" aria-label="Notebook views">
-      ${modes("observations", "Observations", !report && !storm && !disk && view !== "story")}
+      ${modes("observations", "Observations", !report && !storm && view !== "story")}
       ${modes("presentation", "Presentation", view === "presentation")}
       ${modes("bulletin", "Bulletin", view === "bulletin")}
     </div>
     ${special ? `<div class="special">${special}</div>` : ""}
     ${analysisUrl ? `<a id="analyze" target="_blank" rel="noopener noreferrer" href="${esc(analysisUrl + "?" + analyze)}">Analysis ${icon("arrow-up-right",15)}</a>` : ""}
-  </div>`;
+  </div>${model.period?.partial ? `<p class="period-notice">Partial coverage · Available UTC intervals: ${model.period.coverage.map(p => `${dateLabel(p.start)} – ${dateLabel(p.end)}`).join("; ")}. Uncovered times have no published data.</p>` : ""}`;
 }
 
 // A single set of findings feeds both formats. Each bar counts records,
@@ -96,7 +102,8 @@ function measurementBrief(model, query) {
   const point = !storm && query.has("row") ? rows[Number(query.get("row"))] : null;
   const selected = point && visible.includes(point) ? point : peak;
   const unit = v => number(v) + " " + source.unit;
-  const start = rows[0].time, end = rows.at(-1).time;
+  const start = !storm && model.period ? model.period.start : rows[0].time;
+  const end = !storm && model.period ? model.period.end - 1 : rows.at(-1).time;
   const bins = observationBins(visible, storm ? 60_000 : 86400000, start, end);
   const busiest = bins.reduce((a,b) => a.count >= b.count ? a : b);
   const sample = storm ? "flashes" : "observations";
@@ -167,7 +174,7 @@ function flareBrief(spec, query) {
   const bins = summary.classes.map(label => ({label, count:summary.counts[label]}));
   const where = {mapped:"On disk",event:"Flare positions",region:"Region centers"};
   return {
-    title:"Solar flares", scope:(where[query.get("locations")] || "All locations") + " · " + (day || "Full week"),
+    title:"Solar flares", scope:(where[query.get("locations")] || "All locations") + " · " + (day || "Full range"),
     start:day ? Math.max(summary.from, Date.parse(day)) : summary.from,
     end:day ? Math.min(summary.to, Date.parse(day)+86399999) : summary.to,
     metrics:[[number(events.length),"Flares"],[peak.class,"Strongest"],[number(mapped),"On disk"]],

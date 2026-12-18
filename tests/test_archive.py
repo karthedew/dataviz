@@ -274,6 +274,24 @@ def test_notebook_refuses_a_query_above_the_limit(app, atlas, stored, monkeypatc
     assert "loaded" not in defs
 
 
+def test_seven_day_guard_precedes_even_the_size_scan(app, atlas, stored, monkeypatch):
+    monkeypatch.setattr(
+        archive, "estimate", lambda *a, **kw: pytest.fail("unbounded scan")
+    )
+    _, defs = app.run(
+        defs={
+            "atlas": atlas,
+            "params": {"study": "lightning"},
+            "archive_start": SimpleNamespace(value=pd.Timestamp("2026-12-01")),
+            "archive_end": SimpleNamespace(value=pd.Timestamp("2026-12-08T00:01")),
+            "archive_lat": SimpleNamespace(value=None),
+            "archive_lon": SimpleNamespace(value=None),
+            "archive_km": SimpleNamespace(value=None),
+        }
+    )
+    assert "archive_rows" not in defs
+
+
 def test_notebook_asks_for_the_distance_of_a_place(app, atlas, stored):
     chosen = {
         "archive_start": pd.Timestamp("2026-12-14"),

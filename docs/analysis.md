@@ -85,7 +85,7 @@ operational telemetry.
 
 The pages and the cells above read one weekly snapshot. **Full archive**, at the
 end of the notebook, reads everything `dataviz pipeline run` has collected from
-all constellations and ground networks, for any window the rows cover. Some
+all constellations and ground networks, for up to seven days at a time. Some
 datasets drop their oldest rows: `keep` in `sources/*/source.toml` says after how
 long. Without collected data it
 shows how to start the pipeline, and the rest of the notebook works as before.
@@ -130,6 +130,6 @@ flashes = archive.load(
 
 `archive.catalog(lake)` lists what is stored, and `archive.estimate` takes the same
 arguments as `archive.load`. Only the days or months that a window touches are
-read. The archive is in `.local/lake`. Set the same `DATAVIZ_LAKE` for the
+read. [Polaris](airflow.md) uses the same credentials as the weekly view. The local archive is in `.local/lake`. Set the same `DATAVIZ_LAKE` for the
 pipeline, the editor and the server if you keep it elsewhere. All of these
 functions only read.

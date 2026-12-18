@@ -26,7 +26,7 @@ def _():
 
 @app.cell
 def _(watch_snapshots):
-    read_snapshot, refresh = watch_snapshots()
+    read_snapshot, refresh = watch_snapshots(ranges=True)
     refresh
     return read_snapshot, refresh
 
@@ -51,12 +51,34 @@ def _(atlas):
     flares = _solar.get("flares")
     sunspot_regions = _solar.get("regions")
     forecast = _solar.get("forecast")
-    return flares, forecast, sunspot_regions
+    measured_kp = _solar.get("kp")
+    weekly_kp = _solar.get("kp_forecast")
+    three_hour_kp = _solar.get("kp_3h")
+    kp_outlook = _solar.get("kp_outlook")
+    return (
+        flares,
+        forecast,
+        kp_outlook,
+        measured_kp,
+        sunspot_regions,
+        three_hour_kp,
+        weekly_kp,
+    )
+
+
+@app.cell
+def _(atlas):
+    _wind = atlas.solar_wind()
+    solar_wind = _wind.get("solar_wind")
+    imf_bz = _wind.get("imf_bz")
+    return imf_bz, solar_wind
 
 
 @app.cell
 def _(plots, readings):
-    subset = readings.value >= readings.value.quantile(0.90)
+    subset = readings.value >= (
+        readings.value.quantile(0.90) if readings.sizes["obs"] else 0
+    )
     limit = plots.subset_switch("Only the top 10% of sampled X-ray flux peaks", subset)
     limit
     return limit, subset

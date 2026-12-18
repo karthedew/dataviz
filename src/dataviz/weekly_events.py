@@ -98,6 +98,7 @@ def solar_events(lake: Lake, start: datetime, end: datetime) -> dict:
         "events": sorted(events.values(), key=lambda event: event["peak"]),
         "regions": regions,
         "forecast": _forecast(lake, start, end),
+        "geomagnetic": _geomagnetic(lake, start, end),
         "sources": [
             {"name": "NOAA SWPC edited events", "url": EVENTS},
             {
@@ -112,6 +113,11 @@ def solar_events(lake: Lake, start: datetime, end: datetime) -> dict:
                 "name": "NOAA SWPC three-day outlook",
                 "url": SWPC + "text/3-day-forecast.txt",
             },
+            {
+                "name": "NOAA planetary Kp",
+                "url": SWPC + "products/noaa-planetary-k-index.json",
+            },
+            {"name": "NOAA 27-day outlook", "url": SWPC + "text/27-day-outlook.txt"},
         ],
         "description": description,
     }
@@ -176,6 +182,25 @@ def _position(row) -> dict:
     return {"location": code, "lat": lat, "lon": lon}
 
 
+def _geomagnetic(lake, start, end):
+    # NOAA timestamps denote the beginning of the measured three-hour bin.
+    observed = load(
+        lake, "noaa_kp/observations", start=start, end=end - timedelta(hours=3)
+    )
+    outlook = _rows(load(lake, "noaa_kp/outlook", start=end - 27 * DAY, end=end))
+    issued = max((row["time"] for row in outlook), default=None)
+    return {
+        "end": _iso(end),
+        "observed": {_iso(row["time"]): row["kp"] for row in _rows(observed)},
+        "issued": _iso(issued) if issued else None,
+        "outlook": {
+            row["day"].date().isoformat(): row["kp"]
+            for row in outlook
+            if row["time"] == issued
+        },
+    }
+
+
 def _forecast(lake, start, end) -> dict:
     """The newest issue of each bulletin, matched by the day that is forecast."""
     rows = _rows(load(lake, "noaa_swpc/forecast", start=start, end=end))
@@ -189,10 +214,18 @@ def _forecast(lake, start, end) -> dict:
             if row["time"] == newest
         }
     chances, kp = tables.values()
+    # Earlier collections kept just daily maxima. Don't pair them with
+    # intervals from a different issue, even if the valid dates overlap.
+    intervals = _rows(load(lake, "noaa_swpc/kp_3h", start=start, end=end))
     return {
         **{
             name: time and _iso(time)
             for name, time in zip(("issued", "kp_issued"), issued.values())
+        },
+        "kp_intervals": {
+            _iso(row["valid"]): row["kp"]
+            for row in intervals
+            if row["time"] == issued["3-day forecast"]
         },
         "days": [
             {
@@ -203,7 +236,7 @@ def _forecast(lake, start, end) -> dict:
                 "x": chances.get(date, {}).get("class_x"),
                 "proton": chances.get(date, {}).get("proton"),
             }
-            for date in sorted(chances or kp)
+            for date in sorted(chances.keys() | kp.keys())
         ],
     }
 

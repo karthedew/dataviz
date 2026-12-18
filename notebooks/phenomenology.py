@@ -35,7 +35,7 @@ def _(STUDIES, mo):
 
 @app.cell
 def _(watch_snapshots):
-    read_snapshot, refresh = watch_snapshots()
+    read_snapshot, refresh = watch_snapshots(ranges=True)
     refresh
     return read_snapshot, refresh
 

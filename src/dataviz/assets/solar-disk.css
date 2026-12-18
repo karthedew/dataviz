@@ -1,12 +1,13 @@
 /* Solar event catalog, schematic disk, linked region and forecast. */
 .sd-body {
-  flex: 1;
-  min-height: 535px;
+  flex: none;
+  height: clamp(735px, min(69vw + 86px, 96dvh), 1040px);
   margin-inline: var(--page);
   display: grid;
-  grid-template-columns: clamp(225px, 21vw, 290px) minmax(0, 1fr) clamp(304px, 26vw, 375px);
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "list map detail" "list map forecast";
+  grid-template-columns: minmax(0, 1fr) clamp(295px, 32vw, 470px);
+  /* Keep the list stationary when the selection has no region report. */
+  grid-template-rows: 288px minmax(0, 1fr);
+  grid-template-areas: "map detail" "map list";
   gap: var(--gap);
   font-variant-numeric: tabular-nums;
 }
@@ -16,7 +17,7 @@
   min-height: 0;
   padding: var(--inset);
 }
-.sd-body h2 {
+.sd-body h2, .sd-forecast h2 {
   font-size: 15px;
   gap: 6px;
 }
@@ -119,7 +120,7 @@
 }
 .sd-sun {
   position: relative;
-  width: min(100cqw - 58px, 100cqh - 60px);
+  width: min(100cqw - 44px, 100cqh - 54px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at center, #ffc764 1%, #ffae48 45%, #ff8922 77%, #dc440c 98%, #ffb943);
@@ -158,8 +159,8 @@
   transform: translate(-50%, -50%);
 }
 .sd-pin {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
 }
 .sd-pin i,
@@ -240,7 +241,6 @@
   scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
 }
 .sd-detail h2 b {
   font-size: 24px;
@@ -274,7 +274,9 @@
   letter-spacing: -.025em;
 }
 .sd-forecast {
-  grid-area: forecast;
+  flex: none;
+  margin: 0 var(--page) var(--gap);
+  padding: var(--inset);
 }
 .sd-forecast table {
   margin: 9px 0;
@@ -287,9 +289,6 @@
   line-height: 1.55;
 }
 @media (max-width: 1050px) {
-  .sd-body {
-    grid-template-columns: 210px minmax(0, 1fr) 273px;
-  }
   .sd-body section, .sd-body aside {
     padding: 11px;
   }
@@ -297,29 +296,21 @@
   .sd-legend, .sd-legend span, .sd-legend button {
     font-size: 11px;
   }
-  #sd-events button { font-size: 11px; }
   .sd-detail .sd-top { flex-wrap: wrap; }
   .sd-detail .sd-top span { font-size: 11px; }
 }
 @media (max-width: 870px) {
-  .sd-body {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    grid-template-rows: 305px 244px;
-    grid-template-areas: "map detail" "map forecast" "list list";
-  }
-  .sd-list { height: 295px; }
-  .sd-body .sd-list { padding-inline: var(--inset); }
-  #sd-events button { font-size: 13px; }
   .solar-disk .study-heading { flex-wrap: wrap; }
   .solar-disk .study-heading .date-range { white-space: normal; }
 }
-@media (max-width: 675px) {
+@media (max-width: 760px) {
   .sd-body {
+    height: auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(390px, 121vw, 536px) auto auto auto;
-    grid-template-areas: "map" "detail" "forecast" "list";
+    grid-template-rows: max(535px, 100vw + 200px) auto 340px;
+    grid-template-areas: "map" "detail" "list";
   }
+  #sd-events button { font-size: 13px; }
   .solar-disk .study-heading .study-modes {
     grid-column: 1/-1;
   }

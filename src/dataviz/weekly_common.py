@@ -1,6 +1,5 @@
 """What the parts of a weekly batch share."""
 
-import json
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
@@ -43,10 +42,7 @@ def spoken(time: datetime) -> str:
 def read_until(lake: Lake, source: str, end: datetime) -> datetime:
     """How far a week is known from a feed that repeats its past, such as a list of
     events. Its rows cannot tell, because a quiet day has none either."""
-    path = lake.path / "status.json"
-    if not path.exists():
-        return end
-    state = json.loads(path.read_text(encoding="utf-8"))["sources"].get(source, {})
+    state = lake.status().get("sources", {}).get(source, {})
     if "last_success" not in state:
         return end
     last = datetime.fromisoformat(state["last_success"])

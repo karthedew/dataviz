@@ -1,7 +1,7 @@
 title = "Space weather"
 order = 50
 category = "Solar"
-description = "Track GOES X-ray flux, flare classes, solar regions and forecasts."
+description = "Locate flares, explore solar wind and compare measured Kp with NOAA’s 3-day forecast and 27-day outlook."
 icon = "sun"
 color = "#ffc361"
 body = "sun"
@@ -12,6 +12,10 @@ sources = [
     "solar/flares",
     "solar/regions",
     "solar/forecast",
+    "solar/kp",
+    "solar/kp_forecast",
+    "solar/kp_3h",
+    "solar/kp_outlook",
     "observations/solar_wind",
     "observations/solar_wind_density",
     "observations/imf_bz",

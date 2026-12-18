@@ -39,6 +39,21 @@ Run these in the project environment. The notebooks import the editable Python p
 
 ## Run with live data
 
+Open the **calendar** beside **Scroll to science plots** or select the **Live / Historic** badge in the toolbar. **Live** follows the latest publication. Choose a polling interval of 15 seconds to 15 minutes (default one minute), then select **Live**. Airflow checks for due sources every five minutes and publishes hourly at :08 UTC. A green badge indicates a rolling publication less than two hours old. Individual feeds may end earlier.
+
+For **Historic**, choose the first and last calendar days or enter exact UTC times, then **Apply time range**. The interval includes the start and excludes the end. Presets anchor to the latest publication. A range of up to 30 days follows you between phenomenology notebooks and their views. Overlapping published weeks contribute each time interval once. A partial-coverage notice identifies gaps; the offline sample covers just one week. Historical Kp charts show completed measurements within the range. For historical forecasts, open a published seven-day replay. The publisher retains midnight UTC snapshots for 90 days. **Analysis → Full archive** supports raw queries of up to seven days and 200 MB per load.
+
+**Lakehouse:** [Install the Airflow DAGs and connect the notebooks](docs/airflow.md) to the Polaris Icechunk repositories on RustFS. Scheduled jobs poll, repair late data, publish the weekly view and maintain the archive. You can also trigger a historical backfill or seed a week. To open the read-only dashboard from the host with the sibling kind deployment:
+
+```sh
+POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100 \
+  uv run --locked --env-file ../lakehouse/k8s/.env.reader dataviz serve
+```
+
+In **Analysis → Icechunk read performance**, compare serial and parallel xarray loads on the same snapshot. **Full archive** reports the elapsed time for your actual selection. `DATAVIZ_READ_WORKERS` defaults to four; set it to one for serial reads.
+
+**Local filesystem:** With no lakehouse settings, use the following commands for a standalone installation:
+
 ```sh
 uv run --locked dataviz pipeline seed    # once, or after days without collecting
 uv run --locked dataviz pipeline run     # keeps running, stop with Ctrl-C
@@ -84,12 +99,12 @@ For a camera link, use `lat` and `lon` in signed degrees, `tilt` from 0° (overh
 2. Open **Settings** below the **3D Globe / 2D Map** switch. Choose **Layers** to select feeds in either view. The globe also offers **Sunlight**, **Clouds** and **True scale**. Each frame includes observations in the preceding 1, 3, 6, 12 or 24 hours, through the displayed time and excluding the lower boundary. The default is six hours. Older points fade. Select a point to pause and inspect its reading, timestamp, coordinates and source.
 3. Blue dots show the latest temperature per airport within the window. Purple bolts, orange diamonds and green rings mark individual flashes, thermal detections and earthquakes. Solar X-ray flux has no terrestrial location. Its seven-day trace uses a square-root vertical scale, with a cursor and the latest eligible reading. An empty window means the sample has no reports in that interval.
 4. Drag to rotate Earth and scroll to zoom. Use **Settings → Clouds** to show or hide the static cloud overlay. The browser remembers your choice for this origin when storage is available. Switch to **2D Map** to see the same data on Web Mercator tiles. Open **Bodies** and use **Satellites** to hide groups or inspect platforms, instruments and related notebooks. **Ground** adds fixed airport and seismograph locations. The information button lists sources and sampled rows by UTC day.
-5. Open **Phenomenologies** at the right of the toolbar. Narrow windows group the actions under **Menu**. Filter the directory by subject or search for a notebook, event or instrument. Use ↑ and ↓ to move between matches, Enter to open one, and Escape to close the list. Five single-feed dashboards display data from separate marimo notebooks. The weekly views show time series and distributions side by side with a map or solar globe. Adjust **Minimum** to update the readings, statistics and charts, or click **Observations** to browse records. **Compare layers at peak** opens the overview at the peak reading's time. Select a weekly flash, fire detection or X-ray reading to follow its observing spacecraft. The standalone marimo notebooks also let you recompute an xarray subset.
+5. Open **Phenomenologies** at the right of the toolbar. Narrow windows group the actions under **Menu**. Filter the directory by subject or search for a notebook, event or instrument. Select **Findings** to explore paired airport temperatures, concentration of flash energy, repeated thermal detections, earthquake frequency by magnitude or earthquake density near volcanic summits. The standalone marimo notebooks also let you recompute an xarray subset.
 6. Scroll below any of the six science dashboards or choose **Scroll to science plots**. Compare temperature by latitude, flash energy by solar hour, thermal detections by time of day, magnitude by focal depth, flare classes or reports around each volcano. These plots keep the weekly sample in view as you change map controls. Storm replay compares the saved regional windows.
 
 ### Share the current selection
 
-From **Observations**, set a minimum, inspect an individual reading or open a specialized view. For example, choose [Storm replay](http://127.0.0.1:8765/lightning/?view=storm), select a region or a derived cluster and open **Bulletin**. The report uses that storm's flashes and minute counts. Select a summit and radius in Volcanology for regional findings, or filter **2D flares & forecast** for a solar-event report. **Presentation** uses the same data. Advance with the arrow buttons or the left and right arrow keys.
+From **Observations**, set a minimum, inspect an individual reading or open a specialized view. For example, choose [Storm replay](http://127.0.0.1:8765/lightning/?view=storm), select a region or a derived cluster and open **Bulletin**. The report uses that storm's flashes and minute counts. Select a summit and radius in Volcanology for regional findings, or filter the flare catalog in Space Weather for a solar-event report. **Presentation** uses the same data. Advance with the arrow buttons or the left and right arrow keys.
 
 On weekly dashboards, the UTC median, quartiles and outlier screen respond to the minimum filter. A flagged point is a reason to inspect the observation. Coverage, sensor characteristics and the sampling method all affect the distribution.
 
@@ -122,23 +137,27 @@ Expand **Start a separate editor from the terminal** for a command that preserve
 
 In the 3D overview, **Settings → Sunlight** shows the UTC and browser-local times plus the coordinates where the Sun is overhead. **Now** pauses and hides archived layers. **Return to replay** restores the saved frame. Use **Center daylight** or [open the daylight-facing view](http://127.0.0.1:8765/?now=1). Enter signed latitude and longitude for the geometric solar elevation at a site. **Use my location** requests browser location only on click. Exact coordinates stay in memory on the device. Online tile requests reveal the area in view to EOX and, for 3D terrain, AWS. See the [calculation and comparison with JPL Horizons](scripts/orbits/SUN.md).
 
-In **Space weather**, drag to orbit the pair, scroll to zoom or choose **Sun** or **Earth**. Click **Highest** or a time-series point to mark a GOES reading and orient Earth at the observation time. **Now** restores current illumination. Earth and Sun sizes and separation are schematic. The light time uses the calculated distance and [JPL's light time per AU](https://ssd.jpl.nasa.gov/astro_par.html). No additional delay is applied to the measurement timestamp. GOES measures X-ray flux integrated over the solar disk. The fixed 2012 image cannot show the location or evolution of a sampled flare. Browsers without WebGL 2 show the Sun-only globe.
+**Space weather → Observations** starts with seven daily forecast cards. **Max Kp** is the highest planetary index forecast for that UTC date. NOAA’s three-day forecast takes priority for matching dates. The [27-day outlook](https://services.swpc.noaa.gov/text/27-day-outlook.txt) fills the rest.
+
+The **Planetary Kp** plot below the cards compares [measured three-hour Kp](https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json) in teal, NOAA’s three-day forecast in gold and the full outlook’s daily maxima in purple. The bundled week and older snapshots with only daily forecast peaks label those as daily maxima. The [NOAA geomagnetic storm levels](https://www.swpc.noaa.gov/noaa-scales-explanation) G1 through G5 start at Kp 5, 6, 7, 8 and 9 respectively.
 
 #### Inspect flares and the forecast
 
-Open the [seven-day solar replay](http://127.0.0.1:8765/space_weather/?view=flares&play=1). Flares pulse at their reported X-ray peaks. Set **Flare tail** to 1, 3, 6, 12 or 24 hours to control how long markers remain visible. Select a row to pause at its peak, or select a sunspot group to inspect the nearest dated report.
+Open the [seven-day solar replay](http://127.0.0.1:8765/space_weather/?view=observations&play=1). Flares pulse at their reported X-ray peaks. Set **Flare tail** to 1, 3, 6, 12 or 24 hours to control how long markers remain visible. Select a row to pause at its peak, or select a sunspot group to inspect the nearest dated report.
 
 The north-up solar disk is schematic. The replay interpolates active-region centers between consecutive daily NOAA reports, leaving gaps when a day is missing. It estimates up to 24 hours of motion at either end of a track using [latitude-dependent solar rotation](https://repository.library.noaa.gov/view/noaa/66661/noaa_66661_DS1.pdf#page=56). The surface texture and spot sizes are illustrative.
 
-Choose **All flares** to return to the [catalog](http://127.0.0.1:8765/space_weather/?view=flares). Filter by UTC date or location source. Click a shared marker again to cycle through its events. The catalog combines coordinates from the times of the reports, so a rotating region can appear at several longitudes.
+Choose **All flares** to return to the [catalog](http://127.0.0.1:8765/space_weather/?view=observations). Filter by UTC date or location source. Click a shared marker again to cycle through its events. The catalog combines coordinates from the times of the reports, so a rotating region can appear at several longitudes.
 
 - **Filled dots** use [NOAA SWPC event coordinates](https://services.swpc.noaa.gov/json/edited_events.json) from the X-ray report or an optical report matching the event, peak and region.
 - **Hollow rings** mark the nearest [daily center of the assigned NOAA region](https://services.swpc.noaa.gov/json/solar_regions.json) within 24 hours of peak. These are approximate positions. Events without either location remain in the list.
 - When available, the dated region report gives the spot count, group area in millionths of a solar hemisphere, spot classification and magnetic class. A flare position alone does not identify a sunspot group.
 - The [three-day probabilities](https://services.swpc.noaa.gov/text/3-day-solar-geomag-predictions.txt) apply to the whole Sun. The daily peak Kp uses the largest three-hour value from the [geomagnetic outlook](https://services.swpc.noaa.gov/text/3-day-forecast.txt) for that UTC date. The two bulletins have separate issue times. The forecast stays fixed when you select historical flares.
 - **Flares by class** and **Daily flare activity** count all catalog peaks in the week, including unlocated events. A, B, C, M and X appear even for zero counts. Asterisks mark partial UTC days.
+- **Cumulative flares above each peak flux** plots the number of flares at or above each distinct peak flux on logarithmic axes. Tied peaks count together. With at least three thresholds, the dashed line fits `log₁₀ N(≥F) = a − β log₁₀ F` by least squares, weighting each threshold equally. R² describes the fit in log space.
+- **Speed and Bz** averages the available solar wind speed and north–south magnetic field readings independently in ten-minute UTC intervals. Move the pointer or use the arrow keys to compare both at the same time. Negative GSM Bz points south. Missing intervals appear as gaps.
 
-Live publications take flares, regions and the forecast from the lake. The bundled flare sample ends on December 16, 2026 at 14:00 UTC, ten hours later than the bundled weekly X-ray sample. The [Space weather notebook](notebooks/space_weather.py) exposes `flares`, `sunspot_regions` and `forecast` as xarray datasets independent of the X-ray filter. For an older store without these groups, publish a new snapshot to add them.
+Live publications take flares, regions and the forecast from the lake. The bundled flare sample ends on December 16, 2026 at 14:00 UTC, ten hours later than the bundled weekly X-ray and solar wind samples. The [Space weather notebook](notebooks/space_weather.py) exposes `flares`, `sunspot_regions`, `forecast`, `measured_kp`, `weekly_kp`, `three_hour_kp`, `kp_outlook`, `solar_wind` and `imf_bz` as xarray datasets independent of the X-ray filter. For an older store without these groups, publish a new snapshot to add them.
 
 ### Explore a spacecraft
 
@@ -301,9 +320,9 @@ The server checks the branch on requests and swaps all registered pages after a 
 
 To reproduce a result, use `Atlas(snapshot="…")` or launch with `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve`. The explicit `dataviz ingest` command can restore an older bundled sample over the latest publication. Prefer `pipeline run` or `publish` for regular jobs because they never replace a newer week on the main branch.
 
-### Schedule with cron or Airflow
+### Schedule with Airflow
 
-`dataviz pipeline run` schedules itself. To use your own scheduler, call `dataviz pipeline run --once` every ten minutes. It skips sources that are not due.
+Use [the Airflow 3 DAGs](dags/constellation.py) and [deployment and backfill instructions](docs/airflow.md). The poll task runs `dataviz pipeline run --once --no-publish` every five minutes and skips sources that are not due. Publication reads only the stored data. The examples below describe an alternative local deployment.
 
 For the older refresh, run one task from the checkout with `uv` available and the same absolute `DATAVIZ_STORE` path as the dashboard. The local default is `.local/atlas`. Supply the scheduled interval end in UTC as an environment variable, aligned to a whole hour.
 

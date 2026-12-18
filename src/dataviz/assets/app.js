@@ -115,10 +115,16 @@ function mountAtlas(model) {
   let unbindHeader, unbindClear, sidebar;
   let wide, refreshChart, highlight, disposePlayer, daylight, daylightTimer, terrain;
   const query = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
+  // Older spacecraft links and bookmarks requested the former standalone view.
+  if (model.kind === "space_weather" && query.get("view") === "flares") {
+    query.set("view", "observations");
+    history.replaceState(history.state, "", (pages ? "#space_weather?" : "?") + query);
+  }
   const view = query.get("view") ?? model.defaultView;
   const report = !!model.studies && model.kind !== "overview" && ["presentation", "bulletin"].includes(view);
   const story = !!model.story && view === "story";
-  const disk = !!model.solarEvents && view === "flares";
+  const solarNotebook = model.kind === "space_weather";
+  const disk = solarNotebook && !!model.solarEvents && !story && !report;
   let storyGroup;
   const storm =
     !story &&
@@ -137,7 +143,7 @@ function mountAtlas(model) {
   } = model;
   const volcano = kind === "volcanology",
     solar = body === "sun",
-    system = solar && !disk && kind !== "sun" && typeof createSolarSystem === "function",
+    system = kind === "sun_earth" && typeof createSolarSystem === "function",
     lighting = !volcano && !storm && (!solar || system) && typeof createDaylight === "function",
     overview = kind === "overview",
     study = !!studies && !overview;
@@ -196,10 +202,21 @@ function mountAtlas(model) {
   const hidden = new Set(),
     enabledGround = new Set();
   const visibleSatellite = (s) => !hidden.has(s.group) && (!orbitFocus || orbitFocus === s);
-  const link = (slug, text, cls = "", query = "") =>
-    `<a class="${cls}" href="${
-      pages ? "#" + (slug || "overview") : "/" + (slug ? slug + "/" : "")
-    }${query}">${text}</a>`;
+  const link = (slug, text, cls = "", search = "") => {
+    const target = pages ? "#" + (slug || "overview") : "/" + (slug ? slug + "/" : "");
+    const params = new URLSearchParams(search.replaceAll("&amp;", "&"));
+    if (!pages) {
+      if (query.has("poll")) params.set("poll", query.get("poll"));
+      if (model.period && slug) {
+        params.set("from", new Date(model.period.start).toISOString());
+        params.set("to", new Date(model.period.end).toISOString());
+      } else if (model.period && params.has("t")) {
+        const part = model.period.coverage.find(p => p.start <= +params.get("t") && +params.get("t") < p.end);
+        if (part) params.set("snapshot", part.snapshot);
+      } else if (query.has("snapshot")) params.set("snapshot", model.snapshot);
+    }
+    return `<a class="${cls}" href="${target}${params.size ? "?" + esc(params) : ""}">${text}</a>`;
+  };
   const compareLayers = (time, label) =>
     link("", icon("layers", 16) + label + icon("arrow-right", 15), "study-link", "?t=" + time);
   function eventMetadata(row) {
@@ -246,11 +263,11 @@ function mountAtlas(model) {
     );
   }
   // Keep the scientific context available on both the map and replay views.
-  const plots = !study || story || report ? "" : model.solarEvents
-    ? solarPlots(model.solarEvents)
+  const plots = !study || story || report ? "" : solarNotebook
+    ? solarPlots(model.solarEvents, model.solarWind)
     : !solar ? studyPlots(model, { storm }) : "";
   function header() {
-    return insightsHeader(model, { link, plots, bodies, camera: !report && !volcano && !storm && !disk, view });
+    return insightsHeader(model, { link, plots, bodies, camera: !report && !volcano && !storm && !solarNotebook, view });
   }
   function showDialog(title, html) {
     const d = $("dialog");
@@ -311,7 +328,7 @@ function mountAtlas(model) {
        }
        ${
          story
-           ? "<p>Each chapter uses the notebook’s weekly selection. Selecting a bar shows its records on the map and highlights them in the comparison plot. Faint points preserve the rest of the sample for context. The outlined point marks the peak or your chosen reading. Earth’s lighting follows that time until you choose Now.</p>"
+           ? "<p>Each chapter uses the notebook’s selection. Selecting a bar shows its records on the map and highlights them in the comparison plot. Faint points preserve the rest of the sample for context. The outlined point marks the peak or your chosen reading. Earth’s lighting follows that time until you choose Now.</p>"
            : ""
        }
        ${
@@ -369,7 +386,7 @@ function mountAtlas(model) {
          © Environment Agency copyright or database right (UK, 2015, all rights reserved)
          and Crown copyright © 2011 Land Information New Zealand and the New Zealand Government (all rights reserved).</p></details>` : ""}
        <p>Static NASA Earth Observatory Blue Marble (2004) and Black Marble (2016), water mask by Matt Eason, borders by Natural Earth. Resized <a target="_blank" href="https://www.solarsystemscope.com/textures/">Solar System Scope clouds</a> under <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cloud cover is static. Star panorama by <a href="https://svs.gsfc.nasa.gov/4851/" target="_blank" rel="noopener">NASA Goddard Scientific Visualization Studio and ESA/Gaia/DPAC</a>. Zooming into the Cesium globe or 2D map requests Sentinel-2 imagery from EOX. This static 2016 mosaic is for geographic context. Night lights and clouds fade at close range to reveal the surface. The solar globe uses a NASA JPL STEREO/SDO 304 Å composite from 2012.</p>
-       ${model.snapshotUrl ? "<p>This dashboard checks for newly published data every minute. Provider coverage and collection times vary.</p>" : ""}
+        ${model.snapshotUrl ? "<p>Choose the dashboard polling interval in History. Provider coverage and collection times vary.</p>" : ""}
        ${model.snapshot ? `<small>Icechunk snapshot · ${esc(model.snapshot)}</small>` : ""}`,
     );
   }
@@ -668,6 +685,10 @@ function mountAtlas(model) {
                link(ground[g].study, "Open notebook " + icon("arrow-right", 16), "study-link")
          }`;
     }
+    if (solarNotebook) {
+      showDialog(title, html);
+      return;
+    }
     if (story) {
       if (focus && lat != null) (flat ? map : globe).setView(lat, lon);
       render();
@@ -707,7 +728,7 @@ function mountAtlas(model) {
     $("#panel").innerHTML = studySummary(model, { legend, min, max, peak, compareLayers });
     refreshChart?.();
     $("#peak").onclick = () => select(peak, true);
-    $("#collapse").onclick = () => togglePanel(false);
+    if ($("#collapse")) $("#collapse").onclick = () => togglePanel(false);
     $("#threshold").value = filter;
     $("#threshold").oninput = (e) => {
       filter = Math.min(max, +e.target.value);
@@ -716,7 +737,7 @@ function mountAtlas(model) {
         now = true;
         reading = undefined;
       }
-      render();
+      if (!solarNotebook) render();
       refreshChart();
     };
     $("#records").onclick = () => {
@@ -1121,6 +1142,8 @@ function mountAtlas(model) {
     if (!studies) return;
     if (plots) {
       root.insertAdjacentHTML("beforeend", plots);
+      if ($("#finding-jump")) $("#finding-jump").onclick = () =>
+        $(".finding")?.scrollIntoView({block:"start", behavior:"smooth"});
       $("#more-plots").onclick = () =>
         root.lastElementChild.scrollIntoView({ block: "start", behavior: "smooth" });
     }
@@ -1128,6 +1151,7 @@ function mountAtlas(model) {
       $("#products").onclick = () =>
         showProducts(model, activeStormProduct(), { showDialog, link });
     unbindHeader = bindHeader();
+    if ($("#week-status")) bindWeeks(model, showDialog);
     $("#fullscreen").onclick = async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -1163,18 +1187,50 @@ function mountAtlas(model) {
     root.classList.toggle("solar-system", system);
     const top =
       (studies ? header() : "") +
-      (study ? notebookViews(model, { link, query, view, storm, disk, report }) :
+      (study ? notebookViews(model, { link, query, view, storm, report }) :
         storm ? scienceHeading(model) : "");
+    if (study && !volcano && !solarNotebook && !storm && !rows.length) {
+      root.innerHTML = top + '<p class="period-notice">No observations in this time range. Choose another range in History.</p><dialog></dialog>';
+      bindToolbar();
+      return;
+    }
     if (report) {
       root.innerHTML = top + '<main id="briefing"></main><dialog></dialog>';
       bindToolbar();
       disposePlayer = mountReport(model, query, view);
       return;
     }
-    if (disk) {
-      root.innerHTML = top + solarDiskLayout(model.solarEvents) + "<dialog></dialog>";
+    if (solarNotebook && story) {
+      const flux = `<section class="panel flux-card"><h2>GOES X-ray flux · ${esc(source.unit)}</h2>
+        <div id="flux-chart"></div><small>Whole-disk flux · Each point is a sampled interval peak, not a distinct flare.</small></section>`;
+      const trace = visible => {
+        if (visible.length) chartView($("#flux-chart"), visible, "timeseries", color, source.unit,
+          i => select(rows.indexOf(visible[i])), true, model.period);
+      };
+      root.innerHTML = top + storyLayout(model, flux) + "<dialog></dialog>";
       bindToolbar();
-      disposePlayer = mountSolarDisk(model.solarEvents, { query, showDialog, playback: model.solarPlayback });
+      disposePlayer = mountStory(model, { chapter: Number(query.get("chapter")) || 1,
+        select, show: indices => trace(indices ? rows.filter((_, i) => indices.has(i)) : rows) }).destroy;
+      return;
+    }
+    if (solarNotebook) {
+      root.innerHTML = top + (model.kp?.days.length ? forecastWeek(model.kp.days, model.solarEvents.forecast) : "")
+        + (model.kp ? planetaryKp(model.kp) : "")
+        + (disk ? solarDiskLayout(model.solarEvents, model.kp) : "<p>Flare catalog unavailable for this snapshot.</p>")
+        + (rows.length ? `<div class="dashboard-core solar-readings"><aside id="panel" class="panel"></aside>${studyCharts(model)}</div>` : "")
+        + "<dialog></dialog>";
+      bindToolbar();
+      if (model.solarWind) mountSolarWind(model.solarWind);
+      if (disk) disposePlayer = mountSolarDisk(model.solarEvents, { query, showDialog, playback: model.solarPlayback });
+      if (rows.length) {
+        refreshChart = () => {
+          highlight = drawStudy(model, filter, select);
+          highlight?.(reading);
+        };
+        studyPanel();
+        const index = Number(query.get("row"));
+        if (query.has("row") && Number.isInteger(index) && rows[index]?.value >= filter) select(index);
+      }
       return;
     }
     if (volcano) {
@@ -1259,7 +1315,7 @@ function mountAtlas(model) {
       ? storyLayout(model, scene)
       : study
       ? `<div class="dashboard-core">${scene}<aside id="panel" class="panel"></aside></div>${studyCharts(
-          source,
+          model,
         )}`
       : bodies
       ? `<div id="workspace">

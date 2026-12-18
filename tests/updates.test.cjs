@@ -4,14 +4,14 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 
-function dashboard() {
+function dashboard(search = "") {
   const events = {};
   const ui = { requests: 0, reloads: 0, buttons: [], snapshot: "first" };
   const on = (name, fn) => { events[name] = fn; };
   const window = {
     addEventListener: on,
     setInterval(fn, ms) { ui.tick = fn; ui.ms = ms; },
-    location: { reload() { ui.reloads++; } },
+    location: { search, reload() { ui.reloads++; } },
     async fetch(url, options) {
       ui.requests++;
       assert.equal(url, "/api/snapshot");
@@ -29,10 +29,16 @@ function dashboard() {
     createElement() { return {}; },
   };
   const initial = { snapshot: "first", snapshotUrl: "/api/snapshot" };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/updates.js"), "utf8"),
-    { window, document, initial });
+  const context = vm.createContext({ window, document, initial, URLSearchParams });
+  for (const name of ["time-picker.js", "updates.js"])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", name), "utf8"), context);
   return { ui, document, events };
 }
+
+test("Live uses the chosen polling interval and rejects unbounded timer values", () => {
+  assert.equal(dashboard("?poll=300").ui.ms, 300000);
+  assert.equal(dashboard("?poll=0").ui.ms, 60000);
+});
 
 test("idle dashboards follow changed snapshots and recover after a missed poll", async () => {
   const { ui, document, events } = dashboard();

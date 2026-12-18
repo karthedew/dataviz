@@ -55,6 +55,14 @@ _TABLES = {
             "kp": "Kp",
         },
     ),
+    "kp": ("interval", "time", {"time": "utc", "kp": "Kp"}),
+    "kp_3h": ("interval", "time", {"time": "utc", "kp": "Kp"}),
+    "kp_outlook": ("day", "date", {"date": "date", "kp": "Kp"}),
+    "kp_forecast": (
+        "day",
+        "date",
+        {"date": "date", "kp": "Kp", "product": "str", "issued": "utc"},
+    ),
 }
 GROUPS = tuple(f"solar/{name}" for name in _TABLES)
 
@@ -73,6 +81,62 @@ def _position(row):
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("Invalid heliographic coordinates")
     return True
+
+
+def _kp_tables(data, forecast):
+    end = _utc(data["end"])
+    measured = []
+    for stamp, kp in data.get("observed", {}).items():
+        if not (
+            end - timedelta(days=7) <= _utc(stamp) <= end - timedelta(hours=3)
+            and 0 <= kp <= 9
+        ):
+            raise ValueError("Invalid measured Kp interval")
+        measured.append({"time": stamp, "kp": kp})
+
+    def check(kp, issued):
+        if not 0 <= kp <= 9 or not issued or _utc(issued) > end:
+            raise ValueError("Invalid or future Kp forecast")
+
+    # Keep both original products, including overlapping dates. Only the cards
+    # collapse the forecast to one maximum per day and stop after seven days.
+    near = {day["date"]: day["kp"] for day in forecast["days"]}
+    intervals = []
+    for stamp, kp in forecast.get("kp_intervals", {}).items():
+        check(kp, forecast.get("kp_issued"))
+        time = _utc(stamp)
+        if time.hour % 3 or time.minute or time.second or time.microsecond:
+            raise ValueError("Invalid three-hour Kp forecast interval")
+        intervals.append({"time": stamp, "kp": kp})
+    peaks = data.get("outlook", {})
+    outlook = []
+    for day, kp in peaks.items():
+        if kp is not None:
+            check(kp, data.get("issued"))
+            outlook.append({"date": day, "kp": kp})
+    days = []
+    for offset in range(7):
+        day = (end.date() + timedelta(days=offset)).isoformat()
+        value, issue, product = near.get(day), forecast.get("kp_issued"), "3-day"
+        if value is None:
+            value = peaks.get(day)
+            issue, product = data.get("issued"), "27-day"
+        if value is not None:
+            check(value, issue)
+        days.append(
+            {
+                "date": day,
+                "kp": value,
+                "issued": issue if value is not None else None,
+                "product": product if value is not None else None,
+            }
+        )
+    return {
+        "kp": {"end": data["end"], "rows": measured},
+        "kp_forecast": {"end": data["end"], "rows": days},
+        "kp_3h": {"issued": forecast.get("kp_issued"), "rows": intervals},
+        "kp_outlook": {"issued": data.get("issued"), "rows": outlook},
+    }
 
 
 def payloads(doc: dict) -> dict[str, bytes]:
@@ -140,10 +204,14 @@ def payloads(doc: dict) -> dict[str, bytes]:
         "regions": {**meta, "rows": doc["regions"]},
         "forecast": {
             "sources": doc["sources"],
-            **{k: v for k, v in forecast.items() if k != "days"},
+            **{k: v for k, v in forecast.items() if k not in ("days", "kp_intervals")},
             "rows": forecast["days"],
         },
     }
+    if doc.get("geomagnetic") or forecast.get("kp_intervals"):
+        parts.update(
+            _kp_tables(doc.get("geomagnetic") or {"end": doc["end"]}, forecast)
+        )
     return {
         f"solar/{name}": json.dumps(data, allow_nan=False, sort_keys=True).encode()
         for name, data in parts.items()
@@ -196,6 +264,49 @@ def _rows(name: str, ds: xr.Dataset) -> list[dict]:
                 value = None
             row[field] = value
     return rows
+
+
+def kp_model(data: dict[str, xr.Dataset]) -> dict:
+    if "start" in data["kp"].attrs:
+        # Fixed historical charts end at the selected bound, not at the end
+        # of a forecast that could extend weeks beyond it.
+        return {
+            **data["kp"].attrs,
+            "observed": _rows("kp", data["kp"]),
+            "days": [],
+        }
+    days = _rows("kp_forecast", data["kp_forecast"])
+    return {
+        "observed": _rows("kp", data["kp"]),
+        "days": days,
+        "intervals": _rows("kp_3h", data["kp_3h"]) if "kp_3h" in data else [],
+        "outlook": _rows("kp_outlook", data["kp_outlook"])
+        if "kp_outlook" in data
+        else [day for day in days if day["product"] == "27-day"],
+        "end": data["kp"].attrs["end"],
+    }
+
+
+def wind_model(data: dict[str, xr.Dataset], end: str, period=None) -> dict:
+    """Bin independently on the published UTC week, even when a feed starts late."""
+    from .analysis import aggregate, select
+
+    stop = _utc(end)
+    start = stop - timedelta(days=7)
+    if period:
+        start, stop = [
+            datetime.fromtimestamp(period[k] / 1000, UTC).replace(tzinfo=None)
+            for k in ("start", "end")
+        ]
+    step = 600_000
+    first = int(np.datetime64(start, "ms").astype(int))
+    model = {"start": first - first % step, "step": step}
+    for key, field in (("solar_wind", "speed"), ("imf_bz", "bz")):
+        if key in data:
+            rows = select(data[key], start, stop)
+            bins = aggregate(rows, start, stop, "10min", "mean")
+            model[field] = [float(v) if np.isfinite(v) else None for v in bins.value]
+    return model
 
 
 def disk_model(data: dict[str, xr.Dataset]) -> dict:

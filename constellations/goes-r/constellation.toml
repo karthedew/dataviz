@@ -9,7 +9,7 @@ related_notebooks = [
     "lightning",
     "fire",
     "space_weather",
-    { title = "Solar flare replay", page = "space_weather", params = { view = "flares", play = 1 } },
+    { title = "Solar flare replay", page = "space_weather", params = { view = "observations", play = 1 } },
 ]
 
 [model]

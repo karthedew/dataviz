@@ -7,6 +7,9 @@ const catalog = require("../data/solar_events.json");
 
 const context = vm.createContext({
   number: String,
+  esc: String,
+  icon: () => "",
+  solarDate: String,
   dateLabel(ms, mode) {
     const iso = new Date(ms).toISOString();
     return mode === "date" ? iso.slice(0, 10) : iso.slice(11, 16);
@@ -14,6 +17,82 @@ const context = vm.createContext({
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/solar-plots.js"), "utf8"), context);
 const { solarPlots, solarFlareCounts } = context;
+
+test("Kp retains the outlook alongside overlapping forecast intervals, including zeroes", () => {
+  const end = "2026-12-16T14:00:00Z";
+  const days = [{ date: "2026-12-16", product: "3-day", kp: 4 }];
+  const observed = [{ time: "2026-12-16T09:00Z", kp: 0 }];
+  const outlook = [{ date: "2026-12-16", kp: 3 }, { date: "2027-01-08", kp: 5 }];
+  const intervals = [{ time: "2026-12-16T12:00Z", kp: 0 }, { time: "2026-12-16T15:00Z", kp: 4 }];
+  const html = context.planetaryKp({ end, observed, days, intervals, outlook });
+  assert.match(html, /Measured Kp 0/);
+  assert.match(html, /3-day forecast 0/);
+  assert.match(html, /3-day forecast 4/);
+  assert.match(html, /2027-01-08 daily max UTC · 27-day outlook 5/);
+  assert.doesNotMatch(html, /NaN|Infinity|undefined/);
+  const legacy = context.planetaryKp({ end, observed, days });
+  assert.match(legacy, /3-day forecast · daily max/);
+  assert.match(legacy, /27-day outlook · unavailable/);
+});
+
+test("cumulative thresholds count every tied peak once and omit nonnumeric classes", () => {
+  const peak = catalog.events[0].peak;
+  const events = ["M1", "C2.5", "B5", "C2.50", "C", "unknown"].map(code => ({ class: code, peak }));
+  const {points} = solarFlareCounts({...catalog, events});
+  const steps = context.cumulativeFlares(points);
+  assert.deepEqual(Array.from(steps, s => s.count), [4, 3, 1]);
+  assert.equal(steps[0].code, "B5");
+  assert.equal(steps.at(-1).code, "M1");
+});
+
+test("the fitted exponent uses log counts, one point per distinct flux", () => {
+  const peak = catalog.events[0].peak;
+  // Doubling peak flux quarters the cumulative count: N ∝ F^-2.
+  const events = [...Array(12).fill("C1"), "C2", "C2", "C2", "C4"].map(code => ({ class: code, peak }));
+  const {points} = solarFlareCounts({...catalog, events});
+  const fit = context.flarePowerLaw(context.cumulativeFlares(points));
+  assert.ok(Math.abs(fit.beta - 2) < 1e-10);
+  assert.ok(Math.abs(fit.r2 - 1) < 1e-10);
+  assert.ok(Math.abs(fit.predict(-6) - Math.log10(16)) < 1e-10);
+  const single = context.flareThresholdPlot(points.slice(0, 12));
+  assert.match(single, /≥ C1 · 12 flares/);
+  assert.doesNotMatch(single, /R²|NaN|Infinity/);
+});
+
+test("wind traces break at missing bins, even when the other instrument is reporting", () => {
+  const html = context.windPlot({ start: 0, step: 600000, speed: [400, null, 400], bz: [-1, 0, 1] });
+  const paths = [...html.matchAll(/<path d="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(paths.map(d => d.match(/M/g).length), [2, 1]);
+  assert.doesNotMatch(html, /NaN|Infinity|undefined/);
+});
+
+test("the count scale stays at 1–300 without relabeling larger counts as 300", () => {
+  const peak = catalog.events[0].peak;
+  for (const n of [10, 301]) {
+    const events = Array.from({length: n}, (_, i) => ({peak, class: i ? "C1" : "M1"}));
+    const html = context.flareThresholdPlot(solarFlareCounts({...catalog, events}).points);
+    assert.match(html, /bottom:0%"><span>1<\/span>/);
+    assert.match(html, /bottom:100%"><span>300<\/span>/);
+    assert.match(html, /≥ M1 · 1 flare/);
+    if (n > 300) {
+      assert.doesNotMatch(html, /≥ C1 · 300 flares/);
+      assert.match(html, /301 flares/);
+    }
+  }
+});
+
+test("flare positions use the class decade and numeric multiplier, not the event count", () => {
+  const peak = catalog.events[0].peak;
+  const data = {...catalog, events: ["C1", "C2.5", "M1", "X20", "unknown"].map(c => ({class: c, peak}))};
+  const {points} = solarFlareCounts(data);
+  assert.equal(points.length, 4);
+  assert.equal(points[2].logFlux - points[0].logFlux, 1);
+  assert.ok(Math.abs(10 ** points[1].logFlux - 2.5e-6) < 1e-15);
+  const html = solarPlots(data);
+  assert.match(html, /2 C-class flares this week/);
+  assert.match(html, /1 M-class flare this week/);
+  assert.match(html, /1 without a numeric flux class/);
+});
 
 test("all flare classes include zeroes and unlocated events in a single peak window", () => {
   const { classes, days, total, counts } = solarFlareCounts(catalog);

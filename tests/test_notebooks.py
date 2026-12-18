@@ -92,16 +92,17 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
     solar = plots.sun().document(assets_url="/assets")
     assert "cesium.js" not in solar
     assert "sun.webp" in solar and "leaflet.js" not in solar
-    for pair in (
-        plots.sun_earth(),
-        plots.dashboard(atlas, "space_weather", atlas.study("space_weather")),
-    ):
-        html = pair.document(assets_url="/assets")
-        assert "cesium-globe.js" in html
-        assert "day.webp" in html and "sun.webp" in html and "leaflet.js" not in html
-        assert (
-            html.index("ephemeris.js") < html.index("solar.js") < html.index("app.js")
-        )
+    weather = plots.dashboard(atlas, "space_weather", atlas.study("space_weather"))
+    html = weather.document(assets_url="/assets")
+    assert "solar-disk.js" in html and "solar.js" not in html
+    assert "cesium.js" not in html and "vendor/three.js" not in html
+    assert [d["product"] for d in weather.model["kp"]["days"]] == ["3-day"] * 3 + [
+        "27-day"
+    ] * 4
+    html = plots.sun_earth().document(assets_url="/assets")
+    assert "cesium-globe.js" in html
+    assert "day.webp" in html and "sun.webp" in html and "leaflet.js" not in html
+    assert html.index("ephemeris.js") < html.index("solar.js") < html.index("app.js")
     assert plots.storm_replay(atlas).model["storms"]["speed"] == 60
     assert plots.storm_replay(atlas, speed=240).model["storms"]["speed"] == 240
     for kind in ["timeseries", "histogram"]:

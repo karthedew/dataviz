@@ -15,6 +15,10 @@ function productAnalysisLink(model, product) {
     product: product.key,
     snapshot: model.snapshot,
   });
+  if (model.period) {
+    params.set("from", new Date(model.period.start).toISOString());
+    params.set("to", new Date(model.period.end).toISOString());
+  }
   return `<a href="${esc(model.analysisUrl + "?" + params)}" target="_blank" rel="noopener noreferrer">
     Analyze ${icon("arrow-up-right", 14)}</a>`;
 }
@@ -107,7 +111,7 @@ function showProductSeries(host, model, product) {
       </div>
     </div>
     <p class="product-coverage">${esc(product.source)} · ${populated} of ${rows.length} intervals with data</p>
-    <p>Values use the published data before dashboard filters. Times mark the start of each interval.</p>`;
+    <p>${model.period ? "Intervals are recomputed from the selected range, including the start and excluding the end." : "Values use the published data before dashboard filters."} Times mark the start of each interval.</p>`;
   const input = host.querySelector("#product-time");
   const marker = host.querySelector(".product-marker");
   const dot = marker.firstElementChild;

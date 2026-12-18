@@ -3,12 +3,11 @@
     source.toml -> fetch -> decode -> contract check -> keyed upsert -> one commit
 
 Each source succeeds or fails alone. A run commits all of its datasets or none,
-and running it again changes nothing. `status.json` in the lake says what is due,
+and running it again changes nothing. The lake status says what is due,
 blocked or failing, and is shared by every process. The history of attempts is the
 dataset `_runs/attempts`.
 """
 
-import fcntl
 import json
 import logging
 import os
@@ -34,6 +33,7 @@ from .adapter_host import AdapterError
 from .contract import build
 from .declare import Column, Dataset, DeclarationError, Source, duration, load, suggest
 from .fetch import MB, Blocked, Client, FetchError, Granule, Missing, Object, OverBudget
+from .lake import lock as _lock
 from .platforms import narrow
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -124,6 +124,7 @@ def run_once(
     *,
     now: datetime | None = None,
     window: tuple[datetime, datetime] | None = None,
+    repair: bool = False,
 ) -> RunResult:
     """Collect one source now, whether it is due or not.
 
@@ -146,7 +147,7 @@ def run_once(
             return replace(result, state="blocked", error=entry["error"])
         state = _begin(source, result, scheduled=window is None)
         used = _bytes_today(state, now).get(source_id, 0)
-        result, memory = _attempt(source, result, entry, used, window)
+        result, memory = _attempt(source, result, entry, used, window, repair)
         _record(source, result, memory, scheduled=window is None)
     return result
 
@@ -225,6 +226,9 @@ def backfill(
     source_id: str, start: datetime, end: datetime, stop: Event | None = None
 ) -> Iterator[RunResult]:
     """Collect a past period day by day, within the same daily byte cap."""
+    if start.tzinfo is None or end.tzinfo is None or end <= start:
+        raise SourceError("Backfill requires an increasing UTC interval")
+    start, end = start.astimezone(UTC), end.astimezone(UTC)
     stop = stop or Event()
     usable, stopped, errors = _sources()
     if source_id not in usable:
@@ -253,12 +257,27 @@ def backfill(
             return
 
 
+def repair(source_id: str, end: datetime, hours: int = 24) -> RunResult:
+    """Recheck a rolling feed and/or a bounded window of dated requests.
+
+    Unlike backfill, make just one pass per source. The operator can see what
+    remains in `waiting` without one large archive monopolizing the writer.
+    """
+    if end.tzinfo is None or not 1 <= hours <= 24:
+        raise SourceError("Repair needs an aware end and 1 to 24 hours")
+    end = end.astimezone(UTC)
+    result = run_once(source_id, window=(end - hours * HOUR, end), repair=True)
+    _flushed(datetime.now(UTC), wait=False)
+    return result
+
+
 def plan() -> list[dict]:
     """The most each source may download in a day, from its declaration alone."""
     return [
         {
             "source": source.id,
             "title": source.title,
+            "dated": any(fetch.dated(r) for r in source.requests),
             "every_s": source.every.total_seconds(),
             "max_mb_per_run": source.max_mb_per_run,
             "max_mb_per_day": min(
@@ -300,9 +319,15 @@ def status() -> list[dict]:
 def gc(now: datetime | None = None) -> dict[str, dict]:
     """Drop expired rows and old versions of every repository in the lake."""
     now = now or datetime.now(UTC)
-    owners = {s.id: s.datasets for s in load(ROOT)[0].sources.values()}
+    declarations, _ = load(ROOT)
+    owners = {s.id: s.datasets for s in declarations.sources.values()}
     owners["_runs"] = {"attempts": ATTEMPTS}
-    owners |= {path.name: {} for path in lake.Lake().path.glob("derived.*")}
+    root = lake.Lake().path
+    if root is None:
+        owners["_state"] = {}
+        owners |= {f"derived.{name}": {} for name in declarations.products}
+    else:
+        owners |= {path.name: {} for path in root.glob("derived.*")}
     results = {}
     for owner, decls in owners.items():
         try:
@@ -348,7 +373,7 @@ class _Haul:
             self.tables.setdefault(short, []).append(columns)
 
 
-def _attempt(source, result, entry, used, window) -> tuple[RunResult, dict]:
+def _attempt(source, result, entry, used, window, repair) -> tuple[RunResult, dict]:
     """Fetch, decode, check and commit. Also returns what to remember next time."""
     day_left = int(source.max_mb_per_day * MB) - used
     if day_left <= 0:
@@ -363,8 +388,10 @@ def _attempt(source, result, entry, used, window) -> tuple[RunResult, dict]:
             timeout=source.timeout,
         )
         try:
-            _collect(source, client, Path(work), result.started, entry, window, haul)
-            result = _store(source, haul, result)
+            _collect(
+                source, client, Path(work), result.started, entry, window, haul, repair
+            )
+            result = _store(source, haul, result, window)
             memory["validators"] = haul.validators
             if not haul.waiting:
                 memory["through"] = result.started.isoformat()
@@ -387,20 +414,25 @@ def _attempt(source, result, entry, used, window) -> tuple[RunResult, dict]:
     ), memory
 
 
-def _collect(source, client, work, now, entry, window, haul) -> None:
+def _collect(source, client, work, now, entry, window, haul, repair) -> None:
     files, offered = [], []
     tries = {url: t["tries"] for url, t in entry.get("unreadable", {}).items()}
-    hopeless = {url for url, n in tries.items() if n >= TRIES}
+    hopeless = {url for url, n in tries.items() if n >= TRIES and not window}
     for request in source.requests:
-        if window and not fetch.dated(request):
+        dated = fetch.dated(request)
+        if window and not dated and not repair:
             continue
-        since, until = window or (_since(request, entry, now), now)
+        since, until = (
+            window if window and dated else (_since(request, entry, now), now)
+        )
         if not request.bucket:
             known = {} if window else entry.get("validators", {})
             files += _urls(source, request, client, haul, since, until, known)
             continue
         ledger = request.dataset or _ledger(source)
         listed, known = _list(source, request, ledger, client, since, until)
+        if window:
+            listed = [pair for pair in listed if since <= pair[1].start < until]
         if request.format == "file":
             listed = [pair for pair in listed if pair[0].url not in hopeless]
             chosen = _choose(request, listed, known, since, until)
@@ -411,7 +443,14 @@ def _collect(source, client, work, now, entry, window, haul) -> None:
             haul.add(source, ledger, table, request.set)
     files += _download(client, haul, offered, tries)
     if files:
-        _decode(source, client, work, files, haul, window[0] if window else now)
+        _decode(
+            source,
+            client,
+            work,
+            files,
+            haul,
+            window[0] if window and not repair else now,
+        )
     _set_aside(haul, tries)
 
 
@@ -444,7 +483,7 @@ def _unreadable(entry, haul, now) -> dict[str, dict]:
     return found
 
 
-def _store(source, haul, result) -> RunResult:
+def _store(source, haul, result, window) -> RunResult:
     batches, whole, warnings = {}, set(), haul.warnings
     for short, pieces in haul.tables.items():
         decl = source.datasets[short]
@@ -455,7 +494,9 @@ def _store(source, haul, result) -> RunResult:
             batches[short] = stored
         else:
             warnings.append(f"none of the rows of {decl.id} could be used")
-        if decl.unlisted == "remove" and not rejects:
+        # A partial replay is never evidence of withdrawal, even on a source
+        # that normally supplies its entire catalog.
+        if not window and decl.unlisted == "remove" and not rejects:
             whole.add(short)
     result = replace(
         result,
@@ -468,6 +509,8 @@ def _store(source, haul, result) -> RunResult:
     if not batches:
         return result
     meta = {"run": result.run, "quarantined": result.quarantined}
+    if window:
+        meta["window"] = [stamp.isoformat() for stamp in window]
     written = lake.write(source.id, batches, source.datasets, meta=meta, whole=whole)
     return replace(
         result,
@@ -563,15 +606,18 @@ def _ledger(source) -> str:
 
 def _list(source, request, ledger, client, since, until):
     """Files in the window with the times in their names, and the keys already read."""
+    through = until
     if request.limit:
         # A file read earlier in the same interval still counts towards the limit.
-        since = _floor(since, duration(request.limit["per"]))
+        interval = duration(request.limit["per"])
+        since = _floor(since, interval)
+        through = _floor(until, interval) + interval
     # Twin satellites use the same folder names, each in its own bucket.
     platform = source.datasets[ledger].platforms.get(request.set.get("platform"))
-    recent = lake.seen(source.id, ledger, since, platform)
-    known, listed, others = set(), [], 0
+    recent = lake.inventory(source.id, ledger, since, platform, end=through)
+    known, listed, others = {}, [], 0
     for prefix, _ in fetch.expand(request.prefix, request, since, until):
-        here = {key for key in recent if key.startswith(prefix)}
+        here = {key: stamp for key, stamp in recent.items() if key.startswith(prefix)}
         known |= here
         stems = {fetch.granule(request.names, key).stem for key in here}
         after = None
@@ -611,7 +657,17 @@ def _choose(request, listed, known, since, until) -> list[tuple[Object, Granule]
             intervals.setdefault(interval, []).append(newest.get(key))
         count = request.limit["count"]
         chosen = [pair for kept in intervals.values() for pair in kept[:count] if pair]
-    return [(found, times) for found, times in chosen if found.key not in known]
+    # An in-place replacement still occupies the same sampling slot. Refresh
+    # it when LastModified advances even though the object key stayed the same.
+    return [
+        (found, times)
+        for found, times in chosen
+        if found.key not in known
+        or (
+            known[found.key] is not None
+            and np.datetime64(found.received.replace(tzinfo=None)) > known[found.key]
+        )
+    ]
 
 
 def _in(minutes, start) -> bool:
@@ -950,35 +1006,16 @@ def _is_alive(process) -> bool:
 
 
 def _read_state() -> dict:
-    path = lake.Lake().path / "status.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"sources": {}, "pending": [], "flushed": None}
+    return lake.Lake().status() or {"sources": {}, "pending": [], "flushed": None}
 
 
 @contextmanager
 def _state() -> Iterator[dict]:
     """Change the shared state. Nothing is written if the change fails."""
-    with _lock("status"):
-        state = _read_state()
+    with lake.edit_status() as state:
+        if not state:
+            state.update(sources={}, pending=[], flushed=None)
         yield state
-        path = lake.Lake().path / "status.json"
-        draft = path.with_suffix(".tmp")
-        draft.write_text(json.dumps(state, indent=1), encoding="utf-8")
-        draft.replace(path)
-
-
-@contextmanager
-def _lock(name, *, wait=True) -> Iterator[bool]:
-    path = lake.Lake().path / ".locks" / f"{name}.lock"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        try:
-            fcntl.flock(file, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
-        except BlockingIOError:
-            yield False
-            return
-        yield True
 
 
 def _time(text: str) -> datetime:

@@ -6,11 +6,11 @@ from datetime import UTC, datetime
 from itertools import pairwise
 
 STORY_TITLES = {
-    "earthquake": "A week of earthquakes",
+    "earthquake": "Earthquake activity",
     "weather": "Air temperatures at airports",
     "fire": "Heat seen from orbit",
     "lightning": "The light of a flash",
-    "space_weather": "A week in solar X-rays",
+    "space_weather": "Solar X-ray activity",
 }
 
 

@@ -36,8 +36,13 @@ def decode(path, meta):
         regions = _stored(known["noaa_swpc/regions"]) + _regions
         earlier = _stored(known["noaa_swpc/flares"])
         return {"flares": _table(flares(json.loads(text), regions, earlier), FLARE)}
-    days = predictions(text) if feed == "predictions" else outlook(text)
-    return {"forecast": _table(days, FORECAST)}
+    if feed == "predictions":
+        return {"forecast": _table(predictions(text), FORECAST)}
+    days, intervals = outlook(text)
+    return {
+        "forecast": _table(days, FORECAST),
+        "kp_3h": _table(intervals, ("time", "platform", "valid", "kp")),
+    }
 
 
 REGION = (
@@ -53,7 +58,7 @@ FORECAST = (
 )
 # Where a flare's position comes from, the best first.
 SOURCES = ("event", "optical", "region", "")
-TIMES = {"time", "end", "peak", "day"}
+TIMES = {"time", "end", "peak", "day", "valid"}
 TEXTS = {
     *("platform", "region", "magnetic", "spot_class", "event", "flare_class"),
     *("position_source", "product"),
@@ -255,7 +260,7 @@ def predictions(text):
 
 
 def outlook(text):
-    """The highest three-hour Kp of each day."""
+    """Keep the three-hour bins and the daily peaks from the same issue."""
     lines = text.splitlines()
     first = next(i for i, line in enumerate(lines) if line.startswith("00-03UT"))
     labels = re.findall(r"[A-Z][a-z]{2}\s+\d{1,2}", lines[first - 1])
@@ -271,18 +276,20 @@ def outlook(text):
         if block != f"{i * 3:02d}-{(i + 1) * 3 % 24:02d}UT" or len(values) != 3:
             raise ValueError(f"the Kp table has an unexpected row: {line.strip()}")
         table.append([float(value) for value in values])
+    if len(table) != 8:
+        raise ValueError("expected eight three-hour Kp intervals")
     if not all(0 <= value <= 9 for row in table for value in row):
         raise ValueError("a Kp value is outside 0 to 9")
-    return [
-        {
-            "time": time,
-            "platform": SWPC,
-            "product": "3-day forecast",
-            "day": near[" ".join(label.split())],
-            "kp": max(values),
-        }
-        for label, values in zip(labels, zip(*table))
-    ]
+    issue = {"time": time, "platform": SWPC}
+    days, intervals = [], []
+    for label, values in zip(labels, zip(*table), strict=True):
+        day = near[" ".join(label.split())]
+        days.append(dict(issue, product="3-day forecast", day=day, kp=max(values)))
+        intervals.extend(
+            dict(issue, valid=day + timedelta(hours=3 * i), kp=kp)
+            for i, kp in enumerate(values)
+        )
+    return days, intervals
 
 
 def issued(text):

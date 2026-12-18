@@ -19,14 +19,9 @@ function solarFlareStrength(event) {
   return match ? Number(match[2]) * 10 ** "ABCMX".indexOf(match[1]) : 0;
 }
 
-// Favor a flare with both a plotted position and a region report on first load.
-function solarDiskInitial(events, regions, target) {
-  if (target && events.some((e) => e.id === target)) return events.find((e) => e.id === target);
-  const mapped = events.filter(solarDiskPoint);
-  const matched = mapped.filter((e) => solarRegionFor(e, regions));
-  const options = matched.length ? matched : mapped.length ? mapped : events;
-  return options.reduce((best, e) =>
-    !best || solarFlareStrength(e) > solarFlareStrength(best) ? e : best, null);
+// The catalog is sorted newest first. Even unlocated flares are observations.
+function solarDiskInitial(events, target) {
+  return (target && events.find(e => e.id === target)) || events[0] || null;
 }
 
 function solarDiskGrid() {
@@ -75,31 +70,23 @@ function solarForecast(forecast) {
   ${forecast.kp_issued ? `<small>Kp issued ${solarDate(forecast.kp_issued)} UTC</small>` : ""}`;
 }
 
-function solarDiskLayout(data) {
+function solarDiskLayout(data, kp) {
   // Show quiet days too, including both partial days of a rolling week.
   const days = [];
   const first = Date.parse(data.start?.slice(0, 10));
   for (let ms = first; ms < Date.parse(data.end); ms += 86400000)
     days.unshift(new Date(ms).toISOString().slice(0, 10));
-  return `<div class="sd-body">
-    <section class="panel sd-list">
-      <div class="sd-top"><h2>Flares <span id="sd-total"></span></h2>
-        <select id="sd-filter" aria-label="Filter flare locations">
-          <option value="all">All events</option>
-          <option value="mapped">On disk</option>
-          <option value="event">Flare positions</option>
-          <option value="region">Region centers</option>
-        </select>
-      </div>
-      <div class="sd-columns"><span>Class</span><span>Peak · UTC</span><span>Region</span></div>
-      <div id="sd-events" aria-label="Flare catalog"></div>
-    </section>
+  const fallback = kp ? "" : `<section class="panel sd-forecast">
+    <div class="sd-top"><h2>NOAA forecast · 3 days</h2><button id="sd-sources">Sources ${icon("arrow-up-right", 13)}</button></div>
+    ${solarForecast(data.forecast)}
+  </section>`;
+  return `${fallback}<div class="sd-body">
     <section class="panel sd-map">
       <div class="sd-top">
         <h2 id="sd-title">Flare locations</h2>
         <button id="sd-catalog" hidden>${icon("grid-2x2", 14)} All flares</button>
         <select aria-label="Flare date in UTC" id="sd-day">
-          <option value="">Full week</option>
+          <option value="">Full range</option>
           ${days.map((day) => `<option value="${esc(day)}">${solarDate(day, true)} UTC</option>`).join("")}
         </select>
       </div>
@@ -124,9 +111,17 @@ function solarDiskLayout(data) {
       ${typeof solarReplayLayout === "function" ? solarReplayLayout() : ""}
     </section>
     <aside class="panel sd-detail" aria-live="polite" aria-label="Selected flare and sunspot group"></aside>
-    <section class="panel sd-forecast">
-      <div class="sd-top"><h2>NOAA forecast</h2><button id="sd-sources">Sources ${icon("arrow-up-right", 13)}</button></div>
-      ${solarForecast(data.forecast)}
+    <section class="panel sd-list">
+      <div class="sd-top"><h2>Flares <span id="sd-total"></span></h2>
+        <select id="sd-filter" aria-label="Filter flare locations">
+          <option value="all">All events</option>
+          <option value="mapped">On disk</option>
+          <option value="event">Flare positions</option>
+          <option value="region">Region centers</option>
+        </select>
+      </div>
+      <div class="sd-columns"><span>Class</span><span>Peak · UTC</span><span>Region</span></div>
+      <div id="sd-events" aria-label="Flare catalog"></div>
     </section>
   </div>`;
 }
@@ -247,7 +242,7 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
       return `<button data-site="${i}" class="sd-pin${proxy ? " sd-proxy" : ""}"
         title="${esc(tooltip)}" aria-label="${esc(tooltip)}" style="left:${x}%;top:${y}%"><i></i></button>`;
     }).join("");
-    if (!player?.active) select(solarDiskInitial(rows, data.regions, target));
+    if (!player?.active) select(solarDiskInitial(rows, target));
     player?.load(rows, day.value);
   }
   function rememberSelection() {
@@ -265,7 +260,17 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
   pins.onclick = (e) => {
     const button = e.target.closest("button[data-site]");
     if (!button) return;
-    const group = groups[Number(button.dataset.site)].events;
+    let site = groups[Number(button.dataset.site)];
+    // Neighboring hit targets can overlap near the limb. Prefer the closest
+    // marker for a pointer click; a keyboard activation keeps its focused site.
+    if (e.detail) {
+      const box = $(".sd-sun").getBoundingClientRect();
+      const x = 100 * (e.clientX - box.left) / box.width;
+      const y = 100 * (e.clientY - box.top) / box.height;
+      const distance = g => Math.hypot(g.x - x, g.y - y);
+      for (const g of groups) if (distance(g) < distance(site)) site = g;
+    }
+    const group = site.events;
     select(group[(group.indexOf(current) + 1) % group.length]);
     rememberSelection();
   };
@@ -290,7 +295,8 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
     <p>Sunspot area is measured in millionths of a solar hemisphere (µHem). The report date can differ from the flare peak.</p>`);
   $("#sd-sources").onclick = () => showDialog("Solar observations and forecast", `
     <p>${esc(data.description)}</p>
-    <p>Forecasts reflect the issue times shown. Kp is the highest three-hour planetary geomagnetic index forecast for each UTC day.</p>
+    <p>Measured Kp covers completed three-hour intervals. The three-day forecast gives Kp every three hours. The outlook and the seven cards show daily maxima.</p>
+    <p><a href="https://www.swpc.noaa.gov/noaa-scales-explanation" target="_blank" rel="noopener noreferrer">NOAA geomagnetic storm scale ${icon("arrow-up-right",14)}</a></p>
     ${data.sources.filter((s) => s.url.startsWith("https://")).map((s) =>
       `<p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)} ${icon("arrow-up-right",14)}</a></p>`
     ).join("")}`);
