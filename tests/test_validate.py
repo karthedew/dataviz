@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import dataviz
-from dataviz import cli
-from dataviz.declare import load
-from dataviz.validate import refused, run
+import constellation_insights
+from constellation_insights import cli
+from constellation_insights.declare import load
+from constellation_insights.validate import refused, run
 
 ROOT = Path(__file__).parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -101,7 +101,7 @@ def _panels():
 
 @pytest.fixture(autouse=True)
 def engine(monkeypatch):
-    monkeypatch.setattr(dataviz, "panels", _panels(), raising=False)
+    monkeypatch.setattr(constellation_insights, "panels", _panels(), raising=False)
 
 
 @pytest.fixture
@@ -140,7 +140,7 @@ def test_a_complete_tree_has_no_problems(root):
 
 def test_this_repository_has_no_problems(monkeypatch):
     if any(ROOT.glob("phenomena/*/phenomenon.toml")):
-        monkeypatch.delattr(dataviz, "panels")
+        monkeypatch.delattr(constellation_insights, "panels")
     assert [str(problem) for problem in run(ROOT)] == []
 
 
@@ -338,18 +338,18 @@ def test_a_notebook_address_is_used_once(root):
 
 
 def test_nothing_a_page_loads_comes_from_a_cdn(root):
-    path = root / "src/dataviz/assets/page.js"
+    path = root / "src/constellation_insights/assets/page.js"
     path.parent.mkdir(parents=True)
     path.write_text(
         "// ok https://example.org\nload('https://cdn.jsdelivr.net/x.js')\n"
     )
     ((file, key, _),) = problems(root)
-    assert (file, key) == ("src/dataviz/assets/page.js", "line 2")
+    assert (file, key) == ("src/constellation_insights/assets/page.js", "line 2")
 
 
 def test_the_command_checks_the_whole_tree(monkeypatch, capsys):
     monkeypatch.setattr(cli, "ROOT", FIXTURES / "broken")
-    monkeypatch.setattr("sys.argv", ["dataviz", "validate"])
+    monkeypatch.setattr("sys.argv", ["constellation-insights", "validate"])
     with pytest.raises(SystemExit) as stopped:
         cli.main()
     assert stopped.value.code == 1

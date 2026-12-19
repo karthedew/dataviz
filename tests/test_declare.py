@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from dataviz.contract import build
-from dataviz.declare import duration, load
+from constellation_insights.contract import build
+from constellation_insights.declare import duration, load
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SOURCE = "sources/nasa_firms/source.toml"

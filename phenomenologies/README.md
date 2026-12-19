@@ -20,17 +20,17 @@ sources = ["observations/station_temperature", "stations"]
 instruments = ["TEMP"]
 ```
 
-Validate the files offline. For a development store that uses the bundled week, publish with `uv run --locked dataviz ingest`, then restart the dashboard server to discover the new route. The example shares the existing weather sites. Declare a new [ground constellation](../constellations/README.md#ground-systems) only for a new set of bodies.
+Validate the files offline. For a development store that uses the bundled week, publish with `uv run --locked constellation-insights ingest`, then restart the dashboard server to discover the new route. The example shares the existing weather sites. Declare a new [ground constellation](../constellations/README.md#ground-systems) only for a new set of bodies.
 
 ```sh
-uv run --locked dataviz validate
-uv run --locked dataviz refresh --from-dir data --dry-run
-uv run --locked dataviz ingest
+uv run --locked constellation-insights validate
+uv run --locked constellation-insights refresh --from-dir data --dry-run
+uv run --locked constellation-insights ingest
 uv run --locked marimo edit notebooks/phenomenology.py -- --study=station_temperature
 ```
 
 - `overview = "on"` draws the layer initially. `"off"` lets the viewer enable it. `"skip"` omits it from the main globe while retaining the notebook and its data. The [volcanology](volcanology.toml) layer, when enabled, places USGS notices at summit coordinates by publication time. A notice can be a routine update.
-- `mode` accepts `events`, `stations` or `series`. Use `body = "earth"` or `"sun"`. Geographic layers support `dot`, `bolt`, `diamond` and `ring` symbols. Centers use latitude then longitude. Icons come from the [bundled collection](../src/dataviz/assets/vendor/icons.json).
+- `mode` accepts `events`, `stations` or `series`. Use `body = "earth"` or `"sun"`. Geographic layers support `dot`, `bolt`, `diamond` and `ring` symbols. Centers use latitude then longitude. Icons come from the [bundled collection](../src/constellation_insights/assets/vendor/icons.json).
 - `sources` lists Zarr groups. The first group for a standard study is `observations/<key>`. Additional observation groups can be shared between notebooks without their own route. `atlas.sources(key)` reads all available groups from one snapshot on their native axes. The generic plot uses the first group. Use a custom notebook for joins across different times, coordinates or units.
 - `instruments` lists the relevant sensor codes. An instrument or platform declared here describes a capability. Attribution of a particular measurement depends on the source records.
 
@@ -54,7 +54,7 @@ Several of them hold two satellites. Select one `platform` before you take a min
 
 The first source of a notebook needs `samples/<name>.json` in the published batch. Further `observations/<name>` sources are read when their file is there. See [weather](../data/samples/weather.json) for a complete file. Include `title`, `agency`, `source_url`, `description`, `variable`, `unit` and nonempty `records`. Each record carries an offset-aware ISO time, a finite numeric `value`, a `label`, `lat` and `lon`. Set both coordinates to null for a nongeographic series. Include `body` and `instrument` where known. A matching `platform` name or alias can also identify a satellite in the published registry.
 
-For a new provider, stage these files alongside the rest of a complete weekly batch and use `dataviz refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/dataviz/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
+For a new provider, stage these files alongside the rest of a complete weekly batch and use `constellation-insights refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/constellation_insights/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
 
 Tag a group of individual measurements with a common `event` string, then define the event on the study. For instance, a detector could assign all observations within a cold spell the same ID.
 
@@ -68,7 +68,7 @@ tag = "event"
 The event group must be listed in `sources`. A tag names a one-dimensional coordinate or variable in that group. The [Lightning notebook](../notebooks/lightning.py) uses a dedicated `storms` group with a `storm` coordinate for detailed flash replay.
 
 ```python
-from dataviz.store import Atlas
+from constellation_insights.store import Atlas
 
 atlas = Atlas()
 flashes = atlas.event("lightning", "Thunderstorms", "cochabamba")

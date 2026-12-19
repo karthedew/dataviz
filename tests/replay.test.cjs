@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/replay.js"), "utf8"),
+  fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/replay.js"), "utf8"),
   context,
 );
 const slice = context.timeSlice;

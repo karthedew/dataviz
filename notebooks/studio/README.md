@@ -46,15 +46,15 @@ For a specialized workflow, build a `dashboard` figure from the selected
 observations and expose three named outputs in one final cell.
 
 ```python
-from dataviz.studio import studio_views
+from constellation_insights.studio import studio_views
 
 observations_view, briefing, bulletin = studio_views(dashboard)
 ```
 
-[The helper](../../src/dataviz/studio.py) changes the initial view while
+[The helper](../../src/constellation_insights/studio.py) changes the initial view while
 retaining the same data and snapshot. The small Studio projects here bind
 the outputs and notebook controls using `<marimo-output>`. Keep map, chart
-and report behavior in the [shared assets](../../src/dataviz/assets).
+and report behavior in the [shared assets](../../src/constellation_insights/assets).
 Earthquakes also keeps its existing [Story](earthquake/story) projection.
 The former Studio `/presentation/` path is now `/briefing/`. Saved figure links
 with `view=presentation` still open Briefing, and the Python `presentation`

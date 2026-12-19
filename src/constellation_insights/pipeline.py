@@ -523,7 +523,7 @@ def _store(source, haul, result, window) -> RunResult:
 
 def _derive(changed, now) -> str | None:
     """Update the products that read what changed. Their failure is their own."""
-    if not changed or not find_spec("dataviz.derive"):
+    if not changed or not find_spec("constellation_insights.derive"):
         return None
     try:
         from .derive import materialize

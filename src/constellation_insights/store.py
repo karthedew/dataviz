@@ -26,7 +26,9 @@ SAMPLES = ROOT / "data"
 
 
 def _path() -> Path:
-    return Path(os.environ.get("DATAVIZ_STORE", ROOT / ".local/atlas")).resolve()
+    return Path(
+        os.environ.get("CONSTELLATION_INSIGHTS_STORE", ROOT / ".local/atlas")
+    ).resolve()
 
 
 @contextmanager
@@ -510,7 +512,7 @@ class Atlas:
         self._cache: dict[str, xr.Dataset] = {}
         shared = repo is None
         repo = repo or repository()
-        snapshot = snapshot or os.environ.get("DATAVIZ_SNAPSHOT")
+        snapshot = snapshot or os.environ.get("CONSTELLATION_INSIGHTS_SNAPSHOT")
         if not snapshot:
             snapshot = repo.lookup_branch("main")
             if repo.lookup_snapshot(snapshot).parent_id is None:

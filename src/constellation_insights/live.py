@@ -11,7 +11,7 @@ from .store import Atlas, repository, weeks
 
 def watch_snapshots(*, ranges=False):
     """Only invalidate downstream cells after a new Icechunk publication."""
-    if os.getenv("DATAVIZ_SNAPSHOT") or not mo.running_in_notebook():
+    if os.getenv("CONSTELLATION_INSIGHTS_SNAPSHOT") or not mo.running_in_notebook():
         return Atlas, mo.Html("")
 
     repo = repository()

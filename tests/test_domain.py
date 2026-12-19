@@ -8,15 +8,15 @@ from dataclasses import replace
 import icechunk as ic
 import pytest
 
-from dataviz import plots, store
-from dataviz.catalog import PAGES, STUDIES, load_phenomenologies, routes
-from dataviz.registry import load_registry
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights import plots, store
+from constellation_insights.catalog import PAGES, STUDIES, load_phenomenologies, routes
+from constellation_insights.registry import load_registry
+from constellation_insights.store import SAMPLES, Atlas, ingest
 
 
 @pytest.fixture
 def repo(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return ic.Repository.create(ic.in_memory_storage())
 
 

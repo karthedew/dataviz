@@ -1153,7 +1153,7 @@ def _product(doc):
 
 
 def _entrypoint(value):
-    choices = ("compute.py:compute", "dataviz.aggregations:compute")
+    choices = ("compute.py:compute", "constellation_insights.aggregations:compute")
     return _one_of(*choices)(_text(value))
 
 

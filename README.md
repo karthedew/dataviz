@@ -1,5 +1,10 @@
 # Constellation Insights
 
+Explore the [interactive architecture guide](docs/architecture.html) for the proposed system,
+from satellite measurements through competing storm models to a shared notebook replay.
+Open the HTML file in a browser to use it offline. The [PlantUML source](docs/architecture.puml)
+and [implementation plan](IMPLEMENTATION_PLAN.md) describe the target design.
+
 Replay a week of weather, lightning, fire, earthquakes and solar X-ray observations alongside estimated satellite tracks. The CesiumJS globe and the 2D Leaflet map share the same clock, layer selection and trailing window. Open a science notebook for individual readings and their distributions.
 
 ## Explore
@@ -18,26 +23,26 @@ The [constellation registry](constellations/README.md) describes bodies and thei
 Use Python 3.14 and [uv](https://docs.astral.sh/uv/). On a new checkout, the first command installs the locked dependencies, initializes a local Icechunk repository from the included samples and serves the atlas on [127.0.0.1:8765](http://127.0.0.1:8765/). The samples are one fixed week. For current data, [run the pipeline](#run-with-live-data) beside the server. Add `--port 8766` to serve alongside an earlier session.
 
 ```sh
-uv run --locked dataviz serve
+uv run --locked constellation-insights serve
 ```
 
 | Task | Command |
 | --- | --- |
 | Open the parent in the marimo editor with Studio | `uv run marimo edit notebooks/overview.py --watch` |
 | Serve the parent through Studio | `uv run marimo run notebooks/overview.py` |
-| Check constellation and algorithm definitions offline | `uv run --locked dataviz validate` |
-| Publish updated algorithms on the stored observations | `uv run --locked dataviz derive` |
-| Collect all sources and publish every hour | `uv run --locked dataviz pipeline run` |
-| Publish one week of the collected data, without network | `uv run --locked dataviz publish` |
+| Check constellation and algorithm definitions offline | `uv run --locked constellation-insights validate` |
+| Publish updated algorithms on the stored observations | `uv run --locked constellation-insights derive` |
+| Collect all sources and publish every hour | `uv run --locked constellation-insights pipeline run` |
+| Publish one week of the collected data, without network | `uv run --locked constellation-insights publish` |
 | Compose a replay in marimo | `uv run marimo edit notebooks/layers.py` |
 | Work with a reactive science notebook | `uv run marimo edit notebooks/weather.py --watch` |
 | Edit a satellite’s SOH notebook | `uv run marimo edit notebooks/soh/goes_19.py --watch` |
 | Change the aggregation or model in Python | `uv run --locked marimo edit notebooks/analysis.py -- --study=space_weather` |
-| Produce a self-contained HTML file | `uv run dataviz export --output .local/orbital.html` |
+| Produce a self-contained HTML file | `uv run constellation-insights export --output .local/orbital.html` |
 | Run the Python and JavaScript tests | `uv run pytest -q`, `node --test tests/*.test.cjs` |
 | Check the notebooks and source | `uv run marimo check --strict notebooks`, `uv run ruff check`, `uv run ruff format --check` |
 
-Run these in the project environment. The notebooks import the editable Python package in this checkout. The included imagery, plots and observations work offline. Both Earth views load finer [Sentinel-2 imagery](src/dataviz/assets/tiles.md) from EOX at levels 5–14. With WebGL 2, **3D Globe** also loads [Mapzen elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS. Neither service requires an API key. The globe uses bundled NASA imagery and a smooth WGS84 surface offline.
+Run these in the project environment. The notebooks import the editable Python package in this checkout. The included imagery, plots and observations work offline. Both Earth views load finer [Sentinel-2 imagery](src/constellation_insights/assets/tiles.md) from EOX at levels 5–14. With WebGL 2, **3D Globe** also loads [Mapzen elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS. Neither service requires an API key. The globe uses bundled NASA imagery and a smooth WGS84 surface offline.
 
 ## Run with live data
 
@@ -49,33 +54,33 @@ For **Historic**, choose the first and last calendar days or enter exact UTC tim
 
 ```sh
 POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100 \
-  uv run --locked --env-file ../lakehouse/k8s/.env.reader dataviz serve
+  uv run --locked --env-file ../lakehouse/k8s/.env.reader constellation-insights serve
 ```
 
-In **Analysis → Icechunk read performance**, compare serial and parallel xarray loads on the same snapshot. **Full archive** reports the elapsed time for your actual selection. `DATAVIZ_READ_WORKERS` defaults to four; set it to one for serial reads.
+In **Analysis → Icechunk read performance**, compare serial and parallel xarray loads on the same snapshot. **Full archive** reports the elapsed time for your actual selection. `CONSTELLATION_INSIGHTS_READ_WORKERS` defaults to four; set it to one for serial reads.
 
 **Local filesystem:** With no lakehouse settings, use the following commands for a standalone installation:
 
 ```sh
-uv run --locked dataviz pipeline seed    # once, or after days without collecting
-uv run --locked dataviz pipeline run     # keeps running, stop with Ctrl-C
-uv run --locked dataviz serve            # in a second terminal
+uv run --locked constellation-insights pipeline seed    # once, or after days without collecting
+uv run --locked constellation-insights pipeline run     # keeps running, stop with Ctrl-C
+uv run --locked constellation-insights serve            # in a second terminal
 ```
 
 `pipeline run` collects the [declared sources](sources/) on their own schedules into the lake at `.local/lake`. Once an hour it publishes the seven days that end at the last whole UTC hour to `.local/atlas`, and the pages follow. Publishing only reads the lake. If a publication fails, the last one stays in place. All sources are public and need no account, and all satellites are American. Their limits add up to about 1.6 GB of downloads a day.
 
 | Task | Command |
 | --- | --- |
-| Collect what is due once and publish, for cron | `uv run --locked dataviz pipeline run --once` |
-| Collect without publishing | `uv run --locked dataviz pipeline run --no-publish` |
-| See the last attempt of every source | `uv run --locked dataviz pipeline status` |
-| See the most each source may download in a day | `uv run --locked dataviz pipeline plan` |
-| Check a week without publishing it | `uv run --locked dataviz publish --dry-run` |
-| Publish a past week | `uv run --locked dataviz publish --end 2026-12-17T14:00` |
+| Collect what is due once and publish, for cron | `uv run --locked constellation-insights pipeline run --once` |
+| Collect without publishing | `uv run --locked constellation-insights pipeline run --no-publish` |
+| See the last attempt of every source | `uv run --locked constellation-insights pipeline status` |
+| See the most each source may download in a day | `uv run --locked constellation-insights pipeline plan` |
+| Check a week without publishing it | `uv run --locked constellation-insights publish --dry-run` |
+| Publish a past week | `uv run --locked constellation-insights publish --end 2026-12-17T14:00` |
 
 **Seeding.** Most feeds only offer their newest hours or days, so the lake cannot hold a full week at first. `pipeline seed` takes thinned samples of the past week for weather, lightning, fire and X-ray flux, by the same rules as the pages. They are used only for hours that were not collected, and no reading counts twice. Seed before the first publication, because lightning can otherwise be missing and the week is then refused. The other feeds start with the pipeline. The description of each feed says when its readings begin.
 
-**Past weeks.** `publish --end` puts a week that ended earlier on its own branch, such as `week-2026-12-17T14Z`, and prints its snapshot ID. Open it with `Atlas(snapshot="<id>")` or `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve --port 8766`. The pages on the main branch do not change. The week must lie within the stored satellite positions. These begin seven days before the first collection and are kept for 30 days. A branch takes about 2.5 MB and stays until you delete it. A snapshot of the main branch is removed two days after a newer one has replaced it.
+**Past weeks.** `publish --end` puts a week that ended earlier on its own branch, such as `week-2026-12-17T14Z`, and prints its snapshot ID. Open it with `Atlas(snapshot="<id>")` or `CONSTELLATION_INSIGHTS_SNAPSHOT=<id> uv run --locked constellation-insights serve --port 8766`. The pages on the main branch do not change. The week must lie within the stored satellite positions. These begin seven days before the first collection and are kept for 30 days. A branch takes about 2.5 MB and stays until you delete it. A snapshot of the main branch is removed two days after a newer one has replaced it.
 
 **Sampled or complete.** The pages show a week that fits in a browser. The lake holds more, and [Analysis](docs/analysis.md#query-the-full-archive) queries it.
 
@@ -124,7 +129,7 @@ Switch from **Observations** to **Story** in Weather, Fire, Earthquakes or Space
 
 - Select a bar to update the map and comparison plot. **Show all** restores the notebook sample. The dots in color represent the current selection. Faint points keep other observations visible for comparison. Click a point or use the arrow keys on the plot and press Enter to inspect it. The outlined point starts at the highest reading and follows your selection. Earth’s illumination uses that reading’s timestamp.
 - The earthquake plot compares depth and magnitude. Depth increases downward, including the [negative values in the USGS catalog](scripts/observations/README.md#earthquake-depths). Older snapshots without depth use latitude. Weather compares temperatures by latitude. Thermal power and flash energy use log scales by latitude when all values are positive. Solar X-ray flux uses time. Full values appear on hover.
-- The notebook computes the [chapter summaries and observation groups](src/dataviz/stories.py) from the same rows as the dashboard. Each story uses the notebook filter. The dashboard’s minimum applies to Observations and its reports. Story uses its own group selection. **Analysis** opens the active story group on the same snapshot, with a checkbox to restore all readings. The editor command includes the story group when it is selected.
+- The notebook computes the [chapter summaries and observation groups](src/constellation_insights/stories.py) from the same rows as the dashboard. Each story uses the notebook filter. The dashboard’s minimum applies to Observations and its reports. Story uses its own group selection. **Analysis** opens the active story group on the same snapshot, with a checkbox to restore all readings. The editor command includes the story group when it is selected.
 - The [Earthquake notebook](notebooks/earthquake.py) also registers **Story** alongside the three shared Studio views. Open it with `uv run --locked marimo edit notebooks/earthquake.py`. In another notebook, `plots.story(dashboard)` opens the same narrative layout for a supported weekly figure. The [Studio example](https://marimo-team.github.io/marimo-studio/examples/earthquakes?view=story) inspired the linked chapters.
 
 ### Analyze a selection in Python
@@ -133,7 +138,7 @@ Choose **Analysis** on the overview or a science dashboard. The link opens [a li
 
 The selection includes the start time and excludes the end. Bins align to UTC clock boundaries. Missing intervals remain gaps and populated intervals have equal weight. Residuals are the observed statistic minus the fitted value. The error uses the same data as the fit. Treat these curves as descriptive baselines. Download all selected observations or the intervals, fitted values and residuals as CSV.
 
-Expand **Start a separate editor from the terminal** for a command that preserves the snapshot, filters and model in a token-protected editor. Change the `summary` cell to compute your own statistic or the `model` cell to try another estimator. Keep the interval index and the `value`, `count`, `trend` and `residual` columns of `results` to reuse the plot and export. The shared [analysis functions](src/dataviz/analysis.py) also work outside marimo. Saving edits changes the notebook source. Use a copy for an independent experiment.
+Expand **Start a separate editor from the terminal** for a command that preserves the snapshot, filters and model in a token-protected editor. Change the `summary` cell to compute your own statistic or the `model` cell to try another estimator. Keep the interval index and the `value`, `count`, `trend` and `residual` columns of `results` to reuse the plot and export. The shared [analysis functions](src/constellation_insights/analysis.py) also work outside marimo. Saving edits changes the notebook source. Use a copy for an independent experiment.
 
 ### Compare sunlight and space weather
 
@@ -207,23 +212,23 @@ The parent also includes 75 IU seismograph sites via EarthScope. An epicenter is
 
 The [constellation registry](constellations/README.md) lists ten U.S. spacecraft in six groups. Other groups are switched off with `enabled = false`. Each track uses a single set of public CelesTrak elements propagated with SGP4 at three-minute intervals. The display interpolates directions on a sphere. The readout shows the modeled height above the WGS84 ellipsoid in kilometers regardless of view. **Related notebooks** comes from the constellation registry. A replay link from a reading uses its actual platform field and requires a timestamp inside the track window. See [orbit provenance and limitations](scripts/orbits/README.md).
 
-Earth's Sun direction follows the displayed time. The overview's 3D globe also shows the Sun and Moon at their astronomical positions, sizes and distances using Cesium's ephemerides. Their positions and the Moon's phase follow the same UTC replay clock; they are passive scenery and appear when the camera faces their part of the sky. The twilight shading, cloud cover and sky orientation are illustrative. The star field comes from NASA Goddard’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). Earth uses static Blue Marble and Black Marble imagery, and the separate solar dashboard uses a 2012 NASA JPL STEREO/SDO 304 Å composite. The sampled X-ray measurements are plotted separately. See [image credits, licenses and conversions](src/dataviz/assets/textures/CREDITS.md).
+Earth's Sun direction follows the displayed time. The overview's 3D globe also shows the Sun and Moon at their astronomical positions, sizes and distances using Cesium's ephemerides. Their positions and the Moon's phase follow the same UTC replay clock; they are passive scenery and appear when the camera faces their part of the sky. The twilight shading, cloud cover and sky orientation are illustrative. The star field comes from NASA Goddard’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). Earth uses static Blue Marble and Black Marble imagery, and the separate solar dashboard uses a 2012 NASA JPL STEREO/SDO 304 Å composite. The sampled X-ray measurements are plotted separately. See [image credits, licenses and conversions](src/constellation_insights/assets/textures/CREDITS.md).
 
 ## How the notebooks fit together
 
-- [The catalog](src/dataviz/catalog.py) reads [phenomenology declarations](phenomenologies/README.md). Set `overview` to `"on"`, `"off"` or `"skip"` for a visible, optional or omitted layer. A skipped layer retains its notebook and analysis sources.
-- [The data layer](src/dataviz/store.py) turns the JSON samples into xarray datasets in Zarr v3 groups. One Icechunk commit publishes the batch. The reader pins a snapshot. Each study retains its own units, time coverage and source attributes.
+- [The catalog](src/constellation_insights/catalog.py) reads [phenomenology declarations](phenomenologies/README.md). Set `overview` to `"on"`, `"off"` or `"skip"` for a visible, optional or omitted layer. A skipped layer retains its notebook and analysis sources.
+- [The data layer](src/constellation_insights/store.py) turns the JSON samples into xarray datasets in Zarr v3 groups. One Icechunk commit publishes the batch. The reader pins a snapshot. Each study retains its own units, time coverage and source attributes.
 - [The overview](notebooks/overview.py) combines the replay with ground sites, daily coverage and navigation. Its [Studio view](notebooks/studio/overview/atlas/index.html) projects the named Python figure. Five child notebooks define their own filters and call the same dashboard builder. Volcanology combines two regional feeds with a publication archive. The registry keeps the list of navigable pages separate from the underlying observation feeds. The separate [layer workshop](notebooks/layers.py) demonstrates reactive composition with the same replay component.
-- [The figure library](src/dataviz/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/dataviz/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The briefing and bulletin share `reports.js` and `reports.css`.
-- [The local server](src/dataviz/cli.py) executes the registered dashboard graphs at startup and on a new publication with a shared reader using `app.run(defs=...)`. Browser JavaScript handles camera movement, replay, filtering and charts. The server mounts [marimo in run mode](https://docs.marimo.io/guides/deploying/programmatically/) at `/analysis/` with an independent Python session per visitor. Edit mode runs separately. In a single embedded notebook, sibling dashboards switch inside the frame. The offline HTML export includes all registered dashboard results. Embedded and exported figures omit the link to the live analysis server.
+- [The figure library](src/constellation_insights/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/constellation_insights/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The briefing and bulletin share `reports.js` and `reports.css`.
+- [The local server](src/constellation_insights/cli.py) executes the registered dashboard graphs at startup and on a new publication with a shared reader using `app.run(defs=...)`. Browser JavaScript handles camera movement, replay, filtering and charts. The server mounts [marimo in run mode](https://docs.marimo.io/guides/deploying/programmatically/) at `/analysis/` with an independent Python session per visitor. Edit mode runs separately. In a single embedded notebook, sibling dashboards switch inside the frame. The offline HTML export includes all registered dashboard results. Embedded and exported figures omit the link to the live analysis server.
 
 ### Compose a replay
 
 Use the same pinned reader in each cell. Supply study keys in drawing order. Later layers draw above earlier ones. A standalone replay omits satellites by default and takes its time bounds from the snapshot's orbit coordinates in both modes.
 
 ```python
-from dataviz import plots
-from dataviz.store import Atlas
+from constellation_insights import plots
+from constellation_insights.store import Atlas
 
 atlas = Atlas()
 plots.replay(
@@ -241,7 +246,7 @@ To compare a filtered dataset with registered feeds, give it a unique key and re
 
 ```python
 from dataclasses import replace
-from dataviz.catalog import STUDIES
+from constellation_insights.catalog import STUDIES
 
 quakes = atlas.study("earthquake")
 major = plots.Layer(
@@ -252,7 +257,7 @@ major = plots.Layer(
 plots.replay(atlas, ["weather", major, "space_weather"], view="globe")
 ```
 
-Use `mode="events"` for discrete observations, `"stations"` to group by station label, or `"series"` for a time trace. For spatial data, choose a `symbol` of `"dot"`, `"bolt"`, `"diamond"` or `"ring"`. The [shared time selection code](src/dataviz/assets/replay.js) runs in the browser, so scrubbing does not rerun the notebook.
+Use `mode="events"` for discrete observations, `"stations"` to group by station label, or `"series"` for a time trace. For spatial data, choose a `symbol` of `"dot"`, `"bolt"`, `"diamond"` or `"ring"`. The [shared time selection code](src/constellation_insights/assets/replay.js) runs in the browser, so scrubbing does not rerun the notebook.
 
 The standalone storm viewer shares the dashboard's player, tail controls and tile map. You can optionally pass a filtered `data=atlas.storms().isel(...)` dataset to limit the available observations.
 
@@ -265,8 +270,8 @@ plots.storm_replay(atlas, storm="cochabamba", tail_minutes=5, speed=60)
 Each call returns a figure. Leave it as the last expression in a marimo cell or combine figures with `mo.vstack`. To use a single figure elsewhere, save its `.document()` string.
 
 ```python
-from dataviz import plots
-from dataviz.store import Atlas
+from constellation_insights import plots
+from constellation_insights.store import Atlas
 
 atlas = Atlas()
 quakes = atlas.study("earthquake")
@@ -307,41 +312,41 @@ goes = atlas.read("orbits").sel(satellite="60133")
 
 ### Refresh or pin a snapshot
 
-The [pipeline](#run-with-live-data) is the normal way to get new data. The older [refresh job](src/dataviz/jobs.py) downloads one week directly, without the lake. It has no state of health and none of the added feeds. It also restores the bundled sample.
+The [pipeline](#run-with-live-data) is the normal way to get new data. The older [refresh job](src/constellation_insights/jobs.py) downloads one week directly, without the lake. It has no state of health and none of the added feeds. It also restores the bundled sample.
 
 | Purpose | Command |
 | --- | --- |
-| Check the saved batch offline in memory | `uv run --locked dataviz refresh --from-dir data --dry-run` |
-| Republish the saved week with registry edits | `uv run --locked dataviz refresh --from-dir data` |
-| Collect and validate the current week in memory | `uv run --locked dataviz refresh --dry-run` |
-| Collect and publish the current week | `uv run --locked dataviz refresh` |
+| Check the saved batch offline in memory | `uv run --locked constellation-insights refresh --from-dir data --dry-run` |
+| Republish the saved week with registry edits | `uv run --locked constellation-insights refresh --from-dir data` |
+| Collect and validate the current week in memory | `uv run --locked constellation-insights refresh --dry-run` |
+| Collect and publish the current week | `uv run --locked constellation-insights refresh` |
 
 The job defaults to the latest whole UTC hour. It stages the feeds privately, checks window alignment and required inputs, attaches mission metadata by NORAD ID, and commits changed groups together. The storm examples stay fixed. The files in `data/` remain available for offline use. Missing tracks, failed collectors and invalid batches fail the job and leave the last publication available. Repeating identical inputs reuses the same snapshot. Providers can revise readings, so a repeat download for the same hour may publish a correction.
 
-The server checks the branch on requests and swaps all registered pages after a successful render. Visible pages check `/api/snapshot` every minute. Untouched pages reload on a new snapshot. After interaction or during playback, **Load new data** lets you choose when to reload. Reloading retains URL selections and resets unsaved controls. Standalone dashboard notebooks use [watch_snapshots](src/dataviz/live.py) with a one-minute default. A changed snapshot reruns dependent cells, which may reset their controls. The analysis notebook and exported HTML retain their input snapshot.
+The server checks the branch on requests and swaps all registered pages after a successful render. Visible pages check `/api/snapshot` every minute. Untouched pages reload on a new snapshot. After interaction or during playback, **Load new data** lets you choose when to reload. Reloading retains URL selections and resets unsaved controls. Standalone dashboard notebooks use [watch_snapshots](src/constellation_insights/live.py) with a one-minute default. A changed snapshot reruns dependent cells, which may reset their controls. The analysis notebook and exported HTML retain their input snapshot.
 
-To reproduce a result, use `Atlas(snapshot="…")` or launch with `DATAVIZ_SNAPSHOT=<id> uv run --locked dataviz serve`. The explicit `dataviz ingest` command can restore an older bundled sample over the latest publication. Prefer `pipeline run` or `publish` for regular jobs because they never replace a newer week on the main branch.
+To reproduce a result, use `Atlas(snapshot="…")` or launch with `CONSTELLATION_INSIGHTS_SNAPSHOT=<id> uv run --locked constellation-insights serve`. The explicit `constellation-insights ingest` command can restore an older bundled sample over the latest publication. Prefer `pipeline run` or `publish` for regular jobs because they never replace a newer week on the main branch.
 
 ### Schedule with Airflow
 
-Use [the Airflow 3 DAGs](dags/constellation.py) and [deployment and backfill instructions](docs/airflow.md). The poll task runs `dataviz pipeline run --once --no-publish` every five minutes and skips sources that are not due. Publication reads only the stored data. The examples below describe an alternative local deployment.
+Use [the Airflow 3 DAGs](dags/constellation.py) and [deployment and backfill instructions](docs/airflow.md). The poll task runs `constellation-insights pipeline run --once --no-publish` every five minutes and skips sources that are not due. Publication reads only the stored data. The examples below describe an alternative local deployment.
 
-For the older refresh, run one task from the checkout with `uv` available and the same absolute `DATAVIZ_STORE` path as the dashboard. The local default is `.local/atlas`. Supply the scheduled interval end in UTC as an environment variable, aligned to a whole hour.
+For the older refresh, run one task from the checkout with `uv` available and the same absolute `CONSTELLATION_INSIGHTS_STORE` path as the dashboard. The local default is `.local/atlas`. Supply the scheduled interval end in UTC as an environment variable, aligned to a whole hour.
 
 ```sh
-uv run --locked dataviz refresh --end "$INTERVAL_END"
+uv run --locked constellation-insights refresh --end "$INTERVAL_END"
 ```
 
-For a Python task running in the project environment, call `dataviz.jobs.refresh(end=interval_end)` with an aware datetime. The CLI writes progress to stderr and a JSON result containing `snapshot`, `changed` and `end` to stdout. Failures exit nonzero. Keep the same cutoff on retry. Use a single active run and disable historical catchup because several providers only offer a rolling window. The weekly refresh fetches the full sample, including the orbit feeds. Choose a cadence that respects provider limits. Display checks never contact the science providers.
+For a Python task running in the project environment, call `constellation_insights.jobs.refresh(end=interval_end)` with an aware datetime. The CLI writes progress to stderr and a JSON result containing `snapshot`, `changed` and `end` to stdout. Failures exit nonzero. Keep the same cutoff on retry. Use a single active run and disable historical catchup because several providers only offer a rolling window. The weekly refresh fetches the full sample, including the orbit feeds. Choose a cadence that respects provider limits. Display checks never contact the science providers.
 
 The local writer uses a POSIX file lock. Run the publisher on the same host as the reader and initialize the repository before scheduling. Distributed workers need shared storage with safe commits or a separate single publisher.
 
 ### Extend the tree
 
-- **Derived product** — Add a [versioned algorithm](algorithms/README.md), list the science pages where it belongs and run `dataviz derive`. The next refresh also publishes any affected products alongside their inputs.
+- **Derived product** — Add a [versioned algorithm](algorithms/README.md), list the science pages where it belongs and run `constellation-insights derive`. The next refresh also publishes any affected products alongside their inputs.
 - **Constellation** — Add a [constellation package](constellations/README.md), list a new satellite's NORAD ID in [sources/celestrak_gp/source.toml](sources/celestrak_gp/source.toml) and validate both. Positions arrive with the next CelesTrak collection, within six hours. The collector, sources panel, models, replay and links read the same definitions.
 - **Study** — Add a [phenomenology TOML file](phenomenologies/README.md) and its sample feed. The [generic notebook](notebooks/phenomenology.py) supplies the three default views. Use a dedicated notebook for custom joins or visualizations. Register [related notebooks](constellations/README.md#related-notebooks) on the relevant missions. Validate the catalog, ingest the data and restart the server.
-- **New provider** — Add `sources/<id>/source.toml`, then an entry in `FEEDS` of [weekly.py](src/dataviz/weekly.py) to bring a column to the pages. Each sample of a batch carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
+- **New provider** — Add `sources/<id>/source.toml`, then an entry in `FEEDS` of [weekly.py](src/constellation_insights/weekly.py) to bring a column to the pages. Each sample of a batch carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
 - **Additional analysis** — For another view over an existing dataset, import the shared reader and plots in a new marimo notebook. To publish a new presentation of an existing notebook, add a named Studio view and project its existing outputs.
 
-The offline browser dependencies include [CesiumJS 1.148.1](src/dataviz/assets/vendor/cesium.LICENSE), [Three.js 0.187.0](src/dataviz/assets/vendor/three.LICENSE), [Leaflet 1.9.4](src/dataviz/assets/vendor/leaflet.LICENSE), [Lucide 1.92.0 icons](src/dataviz/assets/vendor/lucide.LICENSE), [Inter via Fontsource 5.3.2](src/dataviz/assets/vendor/inter.LICENSE), and [Natural Earth boundaries](src/dataviz/assets/borders.js). Keep their notices and imagery credits when redistributing.
+The offline browser dependencies include [CesiumJS 1.148.1](src/constellation_insights/assets/vendor/cesium.LICENSE), [Three.js 0.187.0](src/constellation_insights/assets/vendor/three.LICENSE), [Leaflet 1.9.4](src/constellation_insights/assets/vendor/leaflet.LICENSE), [Lucide 1.92.0 icons](src/constellation_insights/assets/vendor/lucide.LICENSE), [Inter via Fontsource 5.3.2](src/constellation_insights/assets/vendor/inter.LICENSE), and [Natural Earth boundaries](src/constellation_insights/assets/borders.js). Keep their notices and imagery credits when redistributing.

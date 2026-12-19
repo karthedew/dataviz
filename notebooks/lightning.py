@@ -15,9 +15,9 @@ app = marimo.App(
 
 @app.cell
 def _():
-    from dataviz import plots
-    from dataviz.live import watch_snapshots
-    from dataviz.studio import studio_views
+    from constellation_insights import plots
+    from constellation_insights.live import watch_snapshots
+    from constellation_insights.studio import studio_views
 
     return plots, studio_views, watch_snapshots
 

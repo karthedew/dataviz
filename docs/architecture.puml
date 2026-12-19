@@ -1,0 +1,289 @@
+@startuml system
+title Constellation Insights - System components
+skinparam shadowing false
+skinparam defaultFontSize 14
+component "Airflow\nWorkflow schedule\nFive-minute tick" as CI_air
+component "Controller\nCollect · derive · detect\nPublish release pins" as CI_job
+component "Providers\nNOAA · NASA · others\nGranules and records" as CI_data
+component "Site & notebooks\nPage facade · Studio\nSelection and replay" as CI_site
+component "Icechunk client\nPinned reads · commits\nScoped tool identity" as CI_ice
+component "RustFS\nOrganization bucket\nZarr v3 objects" as CI_s3
+component "Filesystem\nOriginal files\nOwner-managed storage" as CI_fs
+component "Huron\nHierarchy · metadata\nGrants and audit" as CI_huron
+component "Polaris\nNative registrations\nScoped credentials" as CI_pol
+CI_air ..> CI_job : starts
+CI_job ..> CI_data : fetches
+CI_job ..> CI_ice : reads / writes
+CI_site ..> CI_ice : reads
+CI_ice ..> CI_s3 : object I/O
+CI_ice ..> CI_huron : resolve binding
+CI_ice ..> CI_pol : request credentials
+CI_huron ..> CI_pol : binds
+CI_huron ..> CI_fs : registers
+caption Dashed arrows point from each client to a service it uses. The Icechunk client represents\nshared application code. Each caller uses its own identity. The data path goes directly to\nRustFS.
+@enduml
+
+@startuml assets
+title Constellation Insights - Asset hierarchy
+skinparam shadowing false
+skinparam defaultFontSize 14
+hide empty methods
+class "Organization" as CI_org {
+  id · slug
+  displayName
+}
+class "Catalog" as CI_cat {
+  id · globalName
+  providerAlias
+}
+class "Namespace" as CI_ns {
+  id · parentId
+  displayName
+}
+class "Bucket" as CI_bucket {
+  endpoint · name
+  policy · lifecycle
+}
+class "BackendBinding" as CI_binding {
+  expectedId · revision
+  verificationState
+}
+class "RegisteredAsset" as CI_asset {
+  id · kind
+  processingMetadata
+}
+class "PolarisTarget" as CI_pol {
+  realm · catalog
+  namespaceParts[ ]
+}
+class "FileCollection" as CI_file {
+  storageProfile
+  filesystemRoot
+}
+CI_org "1" *-- "0..*" CI_cat : owns
+CI_cat "1" *-- "0..*" CI_ns : contains
+CI_ns "1" *-- "0..*" CI_asset : registers
+CI_org "1" -- "1" CI_bucket : uses
+CI_cat "0..1" -- "0..1" CI_binding : catalog claim
+CI_ns "0..1" -- "0..1" CI_binding : claim
+CI_binding "1" -- "1" CI_pol : reserves
+CI_file --|> CI_asset
+caption A filled diamond marks ownership. A hollow triangle points to a more general type. Each\ncurrent claim belongs to a catalog or its child namespace. One organization bucket is a\ndeployment choice. Icechunk repositories and optional Iceberg tables are also registered\nasset types.
+@enduml
+
+@startuml arrays
+title Constellation Insights - Scientific arrays
+skinparam shadowing false
+skinparam defaultFontSize 14
+hide empty methods
+class "IcechunkRepository" as CI_repo {
+  address · identity
+  branch
+}
+class "Snapshot" as CI_snap {
+  snapshotId
+  commitTime
+}
+class "Dataset" as CI_set {
+  groupPath · schema
+  partition stamps
+}
+class "ReleaseManifest" as CI_release {
+  id · page · selection
+  generation
+}
+class "SnapshotPin" as CI_pin {
+  repositoryId
+  snapshotId
+}
+class "ArrayFrame" as CI_array {
+  name · dtype · dims
+  values · attrs · chunks
+}
+class "PageSelection" as CI_control {
+  window · model IDs
+  filters · event
+}
+class "Coordinate" as CI_coord {
+  name · dims
+  values · units
+}
+CI_repo "1" *-- "0..*" CI_snap : history
+CI_snap "1" *-- "0..*" CI_set : contains
+CI_set "1" *-- "1..*" CI_array : variables
+CI_array "0..*" -- "0..*" CI_coord : references
+CI_release "1" *-- "1..*" CI_pin : pins
+CI_pin "0..*" -- "1" CI_snap : targets
+CI_control "0..*" -- "1" CI_release : opens
+caption Numbers give the allowed count at that end. For example, one manifest owns one or more\npins. A coordinate can serve several arrays. The dataset and ArrayFrame boxes describe a\nlogical snapshot view, independent of how Icechunk shares stored chunks.
+@enduml
+
+@startuml events
+title Constellation Insights - Storm membership
+skinparam shadowing false
+skinparam defaultFontSize 14
+hide empty methods
+class "MeasurementModel" as CI_mask {
+  id · version
+  transform(inputs)
+}
+class "Population" as CI_pop {
+  inputPins · coverage
+  mask · units
+}
+class "Observation" as CI_obs {
+  observationId
+  revision · source
+}
+class "EventModel" as CI_model {
+  id · version · kind
+  detect(inputs)
+}
+class "ModelRun" as CI_run {
+  runId · settings
+  codeDigest · interval
+}
+class "Membership" as CI_link {
+  eventId · runId
+  observationId · revision
+}
+class "Replay" as CI_replay {
+  runId · eventId
+  window · contextPins
+}
+class "Event" as CI_event {
+  eventId · kind
+  bounds · score
+}
+class "Cluster" as CI_cluster {
+  clusterId
+  bounds · evidence
+}
+CI_mask "1" -- "0..*" CI_pop : produces
+CI_pop "0..*" -- "0..*" CI_obs : includes
+CI_model "1" -- "0..*" CI_run : defines
+CI_run "0..*" -- "1" CI_pop : input
+CI_run "1" *-- "0..*" CI_event : results
+CI_event "1" *-- "1..*" CI_link : members
+CI_link "0..*" -- "1" CI_obs : identifies
+CI_replay "0..*" -- "1" CI_event : opens
+CI_event "1" -- "0..*" CI_cluster : groups
+caption A run with no detected events is valid. Membership stores precise observation revisions.\nClusters are optional intermediate groups. Human tags retain their own authorship and\nevidence apart from algorithmic runs.
+@enduml
+
+@startuml publish
+title Constellation Insights - Publishing a release
+skinparam shadowing false
+skinparam defaultFontSize 14
+participant "Airflow" as P0
+participant "Controller" as P1
+participant "Collectors" as P2
+participant "Engines" as P3
+participant "Icechunk" as P4
+P0 -> P1 : 1   Start a run
+P1 -> P2 : 2   Collect due feeds
+P2 -> P4 : 3   Commit GLM arrays and coverage per platform
+P4 --> P2 : 4   Confirm all destinations
+P2 --> P1 : 5   Advance cursor
+P1 -> P3 : 6   Harmonize and merge pinned inputs
+P3 -> P4 : 7   Commit merge
+P1 -> P3 : 8   Run summaries and both detectors
+P3 -> P4 : 9   Commit outputs
+P4 --> P1 : 10   Return exact input and output pins
+P1 -> P4 : 11   Commit manifest only if dependencies agree
+P1 --> P0 : 12   Report status
+caption The controller checks the dependency set before step 11. Missing or inconsistent results\nleave the prior release intact. A retry uses committed revisions, so a crash before the\ncursor update may reread a file safely.
+@enduml
+
+@startuml access
+title Constellation Insights - Access & credentials
+skinparam shadowing false
+skinparam defaultFontSize 14
+participant "Scientist" as P0
+participant "Reader tool" as P1
+participant "Huron" as P2
+participant "Polaris" as P3
+participant "RustFS" as P4
+P0 -> P1 : 1   Open a dataset
+P1 -> P2 : 2   Resolve asset
+P2 --> P1 : 3   Verified binding
+P1 -> P3 : 4   Request scoped read as tool identity
+P3 --> P1 : 5   Temporary storage credentials
+P1 -> P4 : 6   Read the pinned Icechunk snapshot directly
+P4 --> P1 : 7   Authorized metadata and array chunks
+P1 --> P0 : 8   Selected values
+caption Stop on an unverified identity, a changed binding revision or a denied request. The\nmetadata API never passes storage credentials to the browser. Direct file operations use\nfilesystem permissions on a separate path.
+@enduml
+
+@startuml replay
+title Constellation Insights - Replaying an event
+skinparam shadowing false
+skinparam defaultFontSize 14
+participant "Scientist" as P0
+participant "Page facade" as P1
+participant "Manifest" as P2
+participant "Model repo" as P3
+participant "Merged data" as P4
+P0 -> P1 : 1   Open link
+P1 -> P2 : 2   Resolve release
+P2 --> P1 : 3   Snapshot pins
+P1 -> P3 : 4   Load the exact run and event
+P3 --> P1 : 5   Return member IDs and revisions
+P1 -> P4 : 6   Read pinned members, context and coverage
+P4 --> P1 : 7   Ordered observations and gaps
+P1 --> P0 : 8   Show replay
+P0 -> P1 : 9   Change visibility
+P1 --> P0 : 10   Update counts
+caption Each read is authorized again. A missing pin produces an explicit unavailable state. A\nvisibility filter affects the displayed subset. A detector change ends this replay and\nresolves a new run.
+@enduml
+
+@startuml packages
+title Constellation Insights - Package dependencies
+skinparam shadowing false
+skinparam defaultFontSize 14
+package "control\nTask graph · leases\nScheduling and retries" as CI_ctrl
+package "server\nRoutes · cached views\nBrowser responses" as CI_serv
+package "collect\nFetch · adapters\nGranule ledger" as CI_collect
+package "derive\nMerge · summaries\nChanged partitions" as CI_derive
+package "ui\nPage · components\nSelection and replay" as CI_ui
+package "storage\nArrayFrame · Icechunk\nPolaris and reads" as CI_store
+package "declare\nLoader · schema\nValidation" as CI_decl
+package "detect\nEvents · models\nMembership and tags" as CI_detect
+CI_ctrl ..> CI_collect : uses
+CI_ctrl ..> CI_derive : uses
+CI_serv ..> CI_ui : uses
+CI_ui ..> CI_derive : uses
+CI_ui ..> CI_detect : uses
+CI_collect ..> CI_store : uses
+CI_store ..> CI_decl : uses
+CI_derive ..> CI_decl : uses
+CI_detect ..> CI_decl : uses
+caption Selected imports are shown for readability. The complete allowlist is in Code &\nconfiguration. The controller also invokes detect. Each scientific package may use storage\nand declare. Server cannot import derive directly. Every package can use configuration.
+@enduml
+
+@startuml runtime
+title Constellation Insights - Deployment
+skinparam shadowing false
+skinparam defaultFontSize 14
+node "Airflow scheduler\nOne DAG\nFive-minute interval" as CI_air
+node "Controller pod\n«artifact» app image\nrun · status" as CI_pod
+node "Provider endpoints\nPublic feeds\nHTTP and object reads" as CI_feed
+node "Browser\nPage or Studio client\nNo storage secrets" as CI_browser
+node "Site pod\n«artifact» app image\nserve · cached views" as CI_site
+node "Catalog services\nHuron and Polaris\nSeparate identities" as CI_backend
+node "MarimoHub\nEditable studies\nUser kernel" as CI_hub
+node "Studio runtime\nKernel per reader\nPinned selection" as CI_studio
+node "RustFS endpoint\nOrganization bucket\nProtected prefixes" as CI_store
+CI_air -- CI_pod : starts
+CI_pod -- CI_feed : downloads
+CI_browser -- CI_site : HTTPS
+CI_browser -- CI_hub : edit
+CI_site -- CI_studio : views
+CI_site -- CI_backend : authorize
+CI_pod -- CI_backend : authorize
+CI_studio -- CI_store : read
+CI_pod -- CI_store : write objects
+CI_site -- CI_store : read
+CI_hub -- CI_store : read objects
+caption The controller is the only application writer. Each reader also needs authorized catalog\naccess. Deployment tooling manages resources separately. PostgreSQL holds Huron metadata.\nThe optional filesystem and backup target are independent of the RustFS bucket.
+@enduml

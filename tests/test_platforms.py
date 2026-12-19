@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-from dataviz.declare import Column, Dataset, Request, load
-from dataviz.platforms import feeds, narrow, orbiters, tracks
+from constellation_insights.declare import Column, Dataset, Request, load
+from constellation_insights.platforms import feeds, narrow, orbiters, tracks
 
 ROOT = Path(__file__).parents[1]
 PLATFORMS = load(ROOT)[0].platforms

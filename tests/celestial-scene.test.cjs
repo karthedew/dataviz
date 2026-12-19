@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const assets = path.join(__dirname, "../src/dataviz/assets");
+const assets = path.join(__dirname, "../src/constellation_insights/assets");
 const libraries = vm.createContext({
   atob, btoa, Blob, URL, TextEncoder, TextDecoder, AbortController,
   TransformStream, ReadableStream, WritableStream, setTimeout, clearTimeout, performance,

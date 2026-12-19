@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import plots, solar
-from dataviz.catalog import routes
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights import plots, solar
+from constellation_insights.catalog import routes
+from constellation_insights.store import SAMPLES, Atlas, ingest
 
 
 def catalog():

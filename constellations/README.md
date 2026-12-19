@@ -1,6 +1,6 @@
 # Add a constellation
 
-Create `constellations/<slug>/constellation.toml`. The [GOES-R package](goes-r/constellation.toml) shows shared instruments. [Landsat](landsat/constellation.toml) shows different payloads within one group. [The compiler](../src/dataviz/registry.py) discovers every matching file.
+Create `constellations/<slug>/constellation.toml`. The [GOES-R package](goes-r/constellation.toml) shows shared instruments. [Landsat](landsat/constellation.toml) shows different payloads within one group. [The compiler](../src/constellation_insights/registry.py) discovers every matching file.
 
 Here is a shortened example using an existing spacecraft. Use a unique NORAD ID for a new entry. A second declaration of 60133 is rejected.
 
@@ -40,11 +40,11 @@ instruments = ["GLM"]
 7. Validate offline, then collect the orbits and publish from the repository root. `validate` names an ID that is missing or no longer declared. A running pipeline reads the change by itself and asks for the new orbits at its next check, within six hours.
 
 ```sh
-uv run --locked dataviz validate
-uv run --locked dataviz pipeline run --once --source celestrak_gp
+uv run --locked constellation-insights validate
+uv run --locked constellation-insights pipeline run --once --source celestrak_gp
 ```
 
-An alternate root can be supplied with `--registry PATH`. For metadata edits when all tracks already exist in the saved week, use `dataviz refresh --from-dir data` if the store has no newer publication. A new spacecraft requires a fresh orbit download. Until then it is left out of the published week. Published snapshots include the mission metadata, notebook links and model settings used to render them.
+An alternate root can be supplied with `--registry PATH`. For metadata edits when all tracks already exist in the saved week, use `constellation-insights refresh --from-dir data` if the store has no newer publication. A new spacecraft requires a fresh orbit download. Until then it is left out of the published week. Published snapshots include the mission metadata, notebook links and model settings used to render them.
 
 Older declarations and snapshots without an instrument slug remain readable: the code supplies a lowercase, hyphenated slug. New declarations should spell out the slug so future display-name edits do not change it. Missing descriptions and URLs render without empty labels. External instrument URLs must use HTTPS and cannot contain credentials, whitespace or backslashes.
 
@@ -59,7 +59,7 @@ aliases = ["SOLAR1"]
 location = "l1"
 ```
 
-`location` is required and is `l1` or `ground`. `feed` and `model` are not accepted, because nothing is asked of CelesTrak and nothing is drawn on the globe. `name`, `aliases`, `agency`, `summary`, `url` and `instruments` work as they do for satellites. These entries are read by [declare.py](../src/dataviz/declare.py). The dashboards served today ignore them.
+`location` is required and is `l1` or `ground`. `feed` and `model` are not accepted, because nothing is asked of CelesTrak and nothing is drawn on the globe. `name`, `aliases`, `agency`, `summary`, `url` and `instruments` work as they do for satellites. These entries are read by [declare.py](../src/constellation_insights/declare.py). The dashboards served today ignore them.
 
 ## Related Phenomenologies
 
@@ -88,7 +88,7 @@ Use `[model]` for shared settings and `[satellites.60133.model]` for overrides. 
 | `primary_radius`, `secondary_radius`, `dish_radius` | 0.1–2 for the imager deck |
 | `dark_body`, `side_sensor` | Boolean flags for the body and optional imager side sensor |
 
-For a new type of hardware beyond these shapes, extend the [renderer](../src/dataviz/assets/spacecraft.js) and the model validator. See [the scheduling guide](../README.md#schedule-with-airflow) for updates and [orbit limits](../scripts/orbits/README.md#coordinates-and-limits) for scientific use.
+For a new type of hardware beyond these shapes, extend the [renderer](../src/constellation_insights/assets/spacecraft.js) and the model validator. See [the scheduling guide](../README.md#schedule-with-airflow) for updates and [orbit limits](../scripts/orbits/README.md#coordinates-and-limits) for scientific use.
 
 ## Ground systems
 
@@ -98,7 +98,7 @@ A fixed constellation uses a `[ground]` table in place of satellite entries. See
 - Use `source = "observations/<key>"` for the primary group of a [station study](../phenomenologies/README.md). Each unique `body` ID, or station label when no ID is supplied, becomes one site. Repeated measurements retain their own times.
 - Each source belongs to a single ground group. Use distinct IDs across the fleet. The first phenomenon is the site's primary notebook link.
 
-The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/dataviz/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
+The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/constellation_insights/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
 
 ## State of health and calibration
 
@@ -130,7 +130,7 @@ The publisher validates identifiers and rejects duplicate timestamps for a body,
 
 ### Where the readings come from
 
-[weekly_health.py](../src/dataviz/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
+[weekly_health.py](../src/constellation_insights/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
 
 | Readings | Origin | Source |
 | --- | --- | --- |

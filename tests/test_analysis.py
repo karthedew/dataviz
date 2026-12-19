@@ -10,9 +10,9 @@ import pytest
 import xarray as xr
 import zarr
 
-from dataviz import analysis
-from dataviz.catalog import ROOT, STUDIES
-from dataviz.store import Atlas, repository
+from constellation_insights import analysis
+from constellation_insights.catalog import ROOT, STUDIES
+from constellation_insights.store import Atlas, repository
 
 
 @pytest.fixture(scope="module")
@@ -23,12 +23,12 @@ def app():
 @pytest.fixture(autouse=True)
 def no_archive(tmp_path, monkeypatch):
     """The weekly snapshot has to work in a checkout that collected nothing."""
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
 
 
 @pytest.fixture
 def atlas(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return Atlas(ic.Repository.create(ic.in_memory_storage()))
 
 
@@ -132,8 +132,8 @@ def test_model_and_editor_reproduce_a_dashboard_selection(app, atlas, degree):
 
 
 def test_analysis_pins_requested_version(app, tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     repo = repository()
     first = Atlas(repo).snapshot
     session = repo.writable_session("main")
@@ -146,7 +146,7 @@ def test_analysis_pins_requested_version(app, tmp_path, monkeypatch):
 
 
 def test_storm_editor_replays_sources_and_window(app, atlas, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_EDITOR_PORT", "8776")
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_EDITOR_PORT", "8776")
     params = {"study": "storms", "storm": "chaco", "snapshot": atlas.snapshot}
     _, defs = app.run(defs={"atlas": atlas, "params": params})
     link = urlsplit(defs["editor_link"])

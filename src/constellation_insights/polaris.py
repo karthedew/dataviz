@@ -17,14 +17,14 @@ import icechunk as ic
 
 
 def enabled() -> bool:
-    mode = os.getenv("DATAVIZ_STORAGE")
+    mode = os.getenv("CONSTELLATION_INSIGHTS_STORAGE")
     if mode is None:
         workspace = os.getenv("MARIMOHUB_WORKSPACE_DIR")
         return "POLARIS_URL" in os.environ or bool(
             workspace and (Path(workspace) / "lakehouse.env").is_file()
         )
     if mode not in ("local", "polaris"):
-        raise ValueError("DATAVIZ_STORAGE must be local or polaris")
+        raise ValueError("CONSTELLATION_INSIGHTS_STORAGE must be local or polaris")
     return mode == "polaris"
 
 
@@ -91,10 +91,12 @@ class _Credentials:
 
 def repository(name: str, *, write=False, create=False) -> ic.Repository | None:
     """Resolve a registered location. Only actual writers may initialize a repo."""
-    prefix = os.getenv("DATAVIZ_PREFIX", "constellation")
+    prefix = os.getenv("CONSTELLATION_INSIGHTS_PREFIX", "constellation")
     name = f"{prefix}_{name}"
     if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
-        raise ValueError("Invalid Polaris repository name or DATAVIZ_PREFIX")
+        raise ValueError(
+            "Invalid Polaris repository name or CONSTELLATION_INSIGHTS_PREFIX"
+        )
     env = _settings()
     catalog, namespace = env["CATALOG"], env["NAMESPACE"]
     base = (

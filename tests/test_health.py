@@ -12,11 +12,11 @@ import pytest
 import xarray as xr
 import zarr
 
-from dataviz import cli, plots
-from dataviz.catalog import PAGES, ROOT, routes
-from dataviz.health import collection
-from dataviz.history import RangeAtlas, publications, utc
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights import cli, plots
+from constellation_insights.catalog import PAGES, ROOT, routes
+from constellation_insights.health import collection
+from constellation_insights.history import RangeAtlas, publications, utc
+from constellation_insights.store import SAMPLES, Atlas, ingest
 
 
 @pytest.fixture(scope="module")
@@ -190,7 +190,7 @@ def test_soh_route_supports_live_pinned_range_and_missing_body(
     )
     monkeypatch.setattr(cli, "run_notebooks", lambda: {"overview": overview})
     monkeypatch.setattr(cli, "repository", lambda: atlas.repo)
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     app = cli.build_app()
     for query, expected in (
         ("poll=30", 5),

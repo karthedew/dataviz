@@ -18,7 +18,7 @@ function picker() {
     initial: { kind: "timeseries", source: { variable: "Test" } },
     pages: null, textures: {}, chartView() {},
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/app.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/app.js"), "utf8"), context);
   const input = { focus() { ui.focus = this; } };
   const trigger = {
     ...input, contains: (el) => el === trigger,
@@ -103,7 +103,7 @@ test("catalog search includes instrument and event metadata and composes with a 
 
 test("the title is the single home link and the responsive menu contains one shared action set", () => {
   const context = vm.createContext({esc: String, icon: () => "", btn: id => '<button id="' + id + '"></button>'});
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const link = (key, text) => '<a href="/' + key + '">' + text + '</a>';
   const html = context.insightsHeader({studies:{}, kind:"overview",analysisUrl:"/analysis/"}, {link,camera:true});
   assert.equal(html.match(/href="\/"/g).length, 1);
@@ -117,7 +117,7 @@ test("the title is the single home link and the responsive menu contains one sha
 
 test("the notebook picker keeps report modes and canonicalizes legacy Presentation links", () => {
   const context = vm.createContext({esc:String, icon:() => "", btn:() => ""});
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const studies = {weather:{title:"Weather"}, lightning:{title:"Lightning"}};
   for (const [view, expected] of [["briefing", "briefing"], ["presentation", "briefing"], ["bulletin", "bulletin"], ["story", "observations"]]) {
     const links = [];
@@ -153,7 +153,7 @@ test("Briefing accepts legacy served, exported and Studio defaults without dropp
           mountReport(model, selection, view) { mounted = {model, selection, view}; return () => { cleaned = true; }; },
         });
         for (const file of ["science", "app"]) {
-          vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8"), context);
+          vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file + ".js"), "utf8"), context);
         }
         context.pages = exported ? {} : null;
         const dispose = context.mountAtlas({kind, defaultView, studies:{[kind]:{title:kind}},
@@ -190,7 +190,7 @@ test("an older history service and page shell still allow loading a published we
     location: { href: "http://localhost/weather/", assign: url => { destination = url; } },
     fetch: async () => ({ ok: true, json: async () => ({ weeks: { [end]: "saved" }, sources: [] }) }),
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   context.bindWeeks({ publication: { end, published: end }, analysisUrl: "/analysis/" }, () => {});
   await nodes["#week-status"].onclick();
   assert.doesNotMatch(nodes["#week-choices"].textContent || "", /Could not load history/);
@@ -200,7 +200,7 @@ test("an older history service and page shell still allow loading a published we
 
 test("one combined time status stays visible outside the collapsed menu with no separate calendar button", () => {
   const context = vm.createContext({esc: String, icon: () => "", btn: () => "", URLSearchParams});
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   for (const kind of ["overview", "weather", "soh"]) {
     const model = {kind, studies:{}, publication:{}, analysisUrl:"/analysis/", snapshot:"week",
       period:{start:Date.UTC(2026,10,18), end:Date.UTC(2026,11,18)}};
@@ -246,7 +246,7 @@ test("Live shows its browser refresh interval while Historic and native notebook
       },
     });
     for (const file of ["time-picker", "navigation"]) {
-      vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8"), context);
+      vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file + ".js"), "utf8"), context);
     }
     context.timePicker = (host, selectedModel, available, open) => { picker = {host, selectedModel, available, open}; };
     const checkRate = () => {
@@ -300,7 +300,7 @@ function bodiesSidebar() {
     document, root, $: selector => nodes[selector], icon: String, matchMedia: () => ({ matches: true }),
     setTimeout(fn) { timer = fn; }, clearTimeout() { timer = null; },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const sidebar = context.bindBodiesSidebar();
   sidebar.pin(false);
   const move = (clientX, target = workspace, buttons = 0) =>
@@ -369,7 +369,7 @@ test("drags, touch, brief crossings, hidden controls and unmount cannot trigger 
 
 test("one Settings popover adapts to a shared map's available layers and satellites", () => {
   const context = vm.createContext({ icon: () => "", btn: () => "" });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const replay = { layers:[{}], controls:() => "<div>Trailing window</div>" };
   const overview = context.mapSettings({ replay, lighting:true, clouds:true, orbits:{} });
   assert.match(overview, /popovertarget="map-settings"/);
@@ -392,7 +392,7 @@ test("Layers and Sunlight replace the menu in place, and reopening starts on Set
   const home = $("#settings-home"), layers = $("#layer-picker"), light = $("#solar-location");
   menu.children = [home, layers, light];
   const context = vm.createContext({ $, innerHeight:740, innerWidth:390 });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   menu.style = {};
   let redraws = 0;
   context.bindMapSettings(() => redraws++);
@@ -419,7 +419,7 @@ test("readings show words, units and numbers of any size", () => {
   const context = vm.createContext({
     esc: String, icon: () => "", dateLabel: () => "Dec 17 · 15:00",
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const shown = (reading) => {
     const html = context.operationalReadings([{ metric: "Test", register: "", unit: "1", ...reading }], "Title");
     return html.match(/<strong>(.*)<\/strong>/)[1];
@@ -445,7 +445,7 @@ function bodiesContext() {
     esc: value => String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;"),
     icon: () => "", number: value => value.toLocaleString("en-US"), dateLabel: () => "Dec 17 · 15:00",
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   return context;
 }
 

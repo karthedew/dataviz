@@ -511,8 +511,11 @@ def _literal_reads(tree):
 def _outside(root):
     """Pages work offline, so nothing they load may come from another server."""
     patterns = (
-        *("src/dataviz/*.py", "src/dataviz/assets/*.js", "src/dataviz/assets/*.css"),
-        *("phenomena/*/*.py", "notebooks/*.py"),
+        "src/constellation_insights/*.py",
+        "src/constellation_insights/assets/*.js",
+        "src/constellation_insights/assets/*.css",
+        "phenomena/*/*.py",
+        "notebooks/*.py",
     )
     for path in sorted(p for pattern in patterns for p in root.glob(pattern)):
         for number, line in enumerate(path.read_text("utf-8").splitlines(), start=1):

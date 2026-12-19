@@ -8,9 +8,9 @@ import icechunk as ic
 import pytest
 from marimo_studio.authoring import open_workspace
 
-from dataviz.catalog import ROOT, routes
-from dataviz.plots import ASSETS
-from dataviz.store import Atlas
+from constellation_insights.catalog import ROOT, routes
+from constellation_insights.plots import ASSETS
+from constellation_insights.store import Atlas
 
 NOTEBOOKS = ROOT / "notebooks"
 SCIENCE = {p for key, p in routes().items() if key != "overview"} | {
@@ -26,7 +26,7 @@ HOSTS = {
 @pytest.fixture(scope="module")
 def atlas():
     with pytest.MonkeyPatch.context() as env:
-        env.delenv("DATAVIZ_SNAPSHOT", raising=False)
+        env.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
         yield Atlas(ic.Repository.create(ic.in_memory_storage()))
 
 

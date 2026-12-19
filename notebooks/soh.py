@@ -16,8 +16,8 @@ app = marimo.App(
 def _():
     import marimo as mo
 
-    from dataviz import plots
-    from dataviz.live import watch_snapshots
+    from constellation_insights import plots
+    from constellation_insights.live import watch_snapshots
 
     return mo, plots, watch_snapshots
 

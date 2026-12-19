@@ -19,10 +19,10 @@ app = marimo.App(
 def _():
     import marimo as mo
 
-    from dataviz import plots
-    from dataviz.catalog import STUDIES
-    from dataviz.live import watch_snapshots
-    from dataviz.studio import studio_views
+    from constellation_insights import plots
+    from constellation_insights.catalog import STUDIES
+    from constellation_insights.live import watch_snapshots
+    from constellation_insights.studio import studio_views
 
     return STUDIES, mo, plots, studio_views, watch_snapshots
 

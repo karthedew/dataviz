@@ -13,10 +13,10 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from dataviz import fetch, lake, pipeline, solar, store, weekly_events
-from dataviz.contract import build
-from dataviz.declare import load
-from dataviz.lake import Lake
+from constellation_insights import fetch, lake, pipeline, solar, store, weekly_events
+from constellation_insights.contract import build
+from constellation_insights.declare import load
+from constellation_insights.lake import Lake
 
 REPO = Path(__file__).parents[1]
 WEEK = REPO / "tests/payloads/tables/usgs_quakes_all/week.geojson"
@@ -34,7 +34,7 @@ def datasets():
 @pytest.fixture
 def put(monkeypatch, tmp_path, datasets):
     """Store rows under their real declaration."""
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
 
     def put(id, rows):
         columns = {name: np.array([row[name] for row in rows]) for name in rows[0]}
@@ -58,7 +58,7 @@ def feed(monkeypatch, tmp_path):
     feed.answers[ADDRESS] = (200, WEEK.read_bytes())
     monkeypatch.setattr(fetch, "HTTPSConnection", feed.connect)
     monkeypatch.setattr(pipeline, "ROOT", root)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     yield feed
     feed.close()
 
@@ -674,7 +674,7 @@ def test_the_cluster_algorithm_still_runs(put):
 
 
 def test_nothing_collected_is_said_and_not_invented(monkeypatch, tmp_path):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path))
     sun = solar_events()
     assert (sun["events"], sun["regions"], sun["forecast"]["days"]) == ([], [], [])
     assert "were not collected" in sun["description"]

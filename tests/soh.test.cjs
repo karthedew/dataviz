@@ -7,8 +7,8 @@ const context = vm.createContext({
   number: value => String(value),
   dateLabel: time => new Date(time).toISOString().slice(0, 16),
 });
-vm.runInContext(fs.readFileSync("src/dataviz/assets/soh.js", "utf8"), context);
-vm.runInContext(fs.readFileSync("src/dataviz/assets/navigation.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("src/constellation_insights/assets/soh.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("src/constellation_insights/assets/navigation.js", "utf8"), context);
 
 test("engineering series keep registers and units separate and sort timestamps", () => {
   const groups = context.sohSeries([

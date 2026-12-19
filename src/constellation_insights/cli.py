@@ -59,7 +59,7 @@ class DashboardCache:
 
     def __init__(self):
         self.lock = Lock()
-        self.pinned = bool(os.getenv("DATAVIZ_SNAPSHOT"))
+        self.pinned = bool(os.getenv("CONSTELLATION_INSIGHTS_SNAPSHOT"))
         self.render()
         self.repo = repository()
         self.previous = None
@@ -311,7 +311,7 @@ def run_pipeline(args, parser):
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     # One line per run is enough. The result lists every address it asked.
-    logging.getLogger("dataviz.fetch").setLevel(logging.WARNING)
+    logging.getLogger("constellation_insights.fetch").setLevel(logging.WARNING)
     if args.task == "seed":
         from .seed import seed
 

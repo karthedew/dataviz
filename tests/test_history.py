@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import plots
-from dataviz.history import RangeAtlas, publications, slices, utc
-from dataviz.store import Atlas
+from constellation_insights import plots
+from constellation_insights.history import RangeAtlas, publications, slices, utc
+from constellation_insights.store import Atlas
 
 
 def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():

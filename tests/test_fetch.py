@@ -10,8 +10,8 @@ from xml.sax.saxutils import escape
 import numpy as np
 import pytest
 
-from dataviz import fetch
-from dataviz.declare import Column, Dataset, Request
+from constellation_insights import fetch
+from constellation_insights.declare import Column, Dataset, Request
 
 HOSTS = ("feed.example.gov", "files.example.gov", "bucket.s3.amazonaws.com")
 

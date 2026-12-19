@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import plots, volcanology
-from dataviz.catalog import STUDIES, routes
-from dataviz.store import Atlas, ingest, volcano_reports
+from constellation_insights import plots, volcanology
+from constellation_insights.catalog import STUDIES, routes
+from constellation_insights.store import Atlas, ingest, volcano_reports
 
 START = "2026-01-01T00:00:00Z"
 END = "2026-01-08T00:00:00Z"

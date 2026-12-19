@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const ui = vm.createContext({ URLSearchParams, esc: String, icon: () => "", number:String, dateLabel:String });
 for (const file of ["products.js", "storms.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), ui);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), ui);
 }
 
 test("series preserve zeroes and break the line at empty intervals", () => {

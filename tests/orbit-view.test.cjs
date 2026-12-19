@@ -52,7 +52,7 @@ function orbitHarness(search = "") {
     },
   });
   for (const file of ["globe.js", "ground-track.js", "navigation.js", "app.js"]) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), context);
   }
   return {element, camera, clouds, satellites, view};
 }

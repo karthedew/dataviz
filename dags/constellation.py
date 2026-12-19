@@ -26,16 +26,18 @@ OPTIONS = {
 
 
 def _run(*args, capture=False):
-    root = Path(os.getenv("DATAVIZ_ROOT", Path(__file__).resolve().parents[1]))
+    root = Path(
+        os.getenv("CONSTELLATION_INSIGHTS_ROOT", Path(__file__).resolve().parents[1])
+    )
     cache = Path.home() / ".cache/constellation"
     env = os.environ | {
-        "DATAVIZ_STORAGE": "polaris",
-        "DATAVIZ_ADAPTERS": str(cache / "adapters"),
+        "CONSTELLATION_INSIGHTS_STORAGE": "polaris",
+        "CONSTELLATION_INSIGHTS_ADAPTERS": str(cache / "adapters"),
         "UV_PROJECT_ENVIRONMENT": str(cache / "venv"),
     }
     env.pop("VIRTUAL_ENV", None)
     result = subprocess.run(
-        ["uv", "run", "--locked", "--no-dev", "dataviz", *args],
+        ["uv", "run", "--locked", "--no-dev", "constellation-insights", *args],
         check=True,
         cwd=root,
         env=env,

@@ -95,13 +95,13 @@ def _algorithm(file: Path) -> Algorithm:
         raise TypeError("parameters must be a table")
     json.dumps(doc, allow_nan=False)
     entry = doc.setdefault("entrypoint", "compute.py:compute")
-    if entry == "dataviz.aggregations:compute":
+    if entry == "constellation_insights.aggregations:compute":
         script = Path(__file__).with_name("aggregations.py")
     elif entry == "compute.py:compute":
         script = file.with_name("compute.py")
     else:
         raise ValueError(
-            "expected local compute.py:compute or dataviz.aggregations:compute"
+            "expected local compute.py:compute or constellation_insights.aggregations:compute"
         )
     code = script.read_bytes()
     compile(code, str(script), "exec")

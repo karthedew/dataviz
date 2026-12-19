@@ -12,7 +12,7 @@ function components(overrides = {}) {
     ...overrides,
   });
   for (const file of ["replay", "science", "storms", "study-plots"]) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file + ".js"), "utf8"), context);
   }
   return context;
 }
@@ -226,8 +226,8 @@ test("empty lightning selections retain the explorer, working collapse controls 
       insightsHeader:() => '<header><button id="info"></button><button id="fullscreen"></button></header>',
       bindHeader:() => () => cleaned++, bindClearView:() => () => cleaned++,
     });
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/reports.js"), "utf8"), context);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/app.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/reports.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/app.js"), "utf8"), context);
     const dispose = context.mountAtlas({kind:"lightning", title:"Lightning", icon:"zap", snapshot:"saved", storms:events ? undefined : saved.spec,
       studies:{lightning:{title:"Lightning", icon:"zap"}}, rows:[], source:{variable:"Flash radiant energy", unit:"fJ"}});
     assert.match(html, events ? /No storm events are available/ : /No observations in this time range/);

@@ -1,67 +1,70 @@
-# Implementation plan: dataviz as a phenomenology framework
+# Constellation Insights implementation plan
 
-Written 2026-12-18 against the first commit on the branch `phenomenology-framework`. This is the
-third version. It adds your answers on Studio views, history, events, storage tiers, the single
-controller, documentation and pull request previews. All prototypes ran in scratch copies.
-Only steps 1 and 2 of Phase 0 are done.
+Revised 2026-12-19 on `phenomenology-framework`. This is the target design. The running kind
+lakehouse is our active development environment. Existing data for this application is disposable.
+There is no data migration, compatibility period or requirement to reproduce old publications.
+The switch and any deletion of old data are separate from creating the new bucket.
+
+**Application name.** Constellation Insights is the application and the name of its first
+Huron organization. The [distribution and CLI](pyproject.toml) use `constellation-insights`.
+Python notebooks use `import constellation_insights as ci`. The examples below show the
+planned workflow commands, notebook facade and `constellation-insights.toml` deployment file.
+Application environment variables use the `CONSTELLATION_INSIGHTS_*` prefix.
 
 ## What we are building
 
-1. **Composable notebooks.** A phenomenology notebook is analysis plus a few component calls.
-   One function plugs it into the site.
-2. **One folder per phenomenology.** It holds the page, notebook, Studio views, derived
-   datasets and event kinds. Adding one does not touch the core.
-3. **Nothing collected is ever lost.** Every version of every row stays readable.
-4. **One loader, one controller.** One module reads the declarations. One module decides what
-   is due and runs independent work at the same time.
-5. **Selective deployment.** `dataviz.toml` chooses what runs.
-6. **Changes by pull request.** Each one is checked, can be opened as a running preview, and
-   goes live as one image that can be rolled back.
-7. **Fast pages.** The [budgets](#performance) are measured in Phases 7, 10, 11 and 12.
+1. **A scientific data store.** Browse Constellation Insights by provider and satellite. Read a single
+   named array with its coordinates or open related arrays as a dataset.
+2. **Reproducible studies.** Prepare observations once. Compare several algorithms on the
+   same observations, keep their results separate and replay the events each one identifies.
+3. **Composable notebooks.** A phenomenology folder holds the page, notebook, Studio views,
+   datasets and event models. Adding one requires no change to the core.
+4. **One loader and one workflow controller.** Declarations describe the data and its dependencies.
+   Airflow starts the controller, which schedules independent work concurrently.
+5. **Selective deployment.** Teams edit `constellation-insights.toml` in a checkout.
+   Pull requests get checks and previews. One release image runs the site and the controller.
+6. **Fast pages with defensible numbers.** Every reported result can be traced to the data,
+   coverage and method behind it. See the [performance budgets](#budgets).
 
 ## Decisions taken
 
-| Question | Decision |
+| Area | Decision |
 | --- | --- |
-| Pages | Declared in TOML and drawn by a new engine, one phenomenology at a time |
-| Old notebook API | Clean break, no shims. Old pages stay until they are ported |
-| Deployment model | Teams clone this repository and edit `dataviz.toml` |
-| Studio | Presentation and bulletin views on top of the default operational page |
-| History | Kept forever. No source has an age limit |
-| Findings tab and story groups | Removed. Sharing stays |
-| Going deeper | Any page or event opens as an editable notebook, in MarimoHub or locally |
-| Replays | Play **events**: stored, tagged groups of rows with reproducible ids |
-| Storage | Bronze by constellation, satellite and data group. Silver and gold above it. Polaris catalogs all of it |
-| Work | One controller. Airflow only starts it |
-| Lightning | Collect all 60 minutes of each hour, not 20 |
-| Backup | Optional for each deployment, set in `dataviz.toml`. Off by default |
+| Development | Keep using the full stack. Start Constellation Insights from empty repositories, collect live data and re-fetch available history |
+| Existing system | Retire all six DAGs, the weekly Atlas, its maintenance, old commands, old links and notebook API. No parallel polling, conversion, redirects or shims |
+| History | Start a new collection history at reset. Keep source revisions from then on. Explicit development resets may discard an entire generation |
+| Organization | One bucket per Huron organization → provider catalog → constellation namespace → satellite repository. Networks use the same pattern |
+| Scientific data | ArrayFrames with named dimensions, coordinate references and scientific attributes. Preserve the provider's own product level |
+| Processing | Keep single-platform work with the satellite. Give combined observations and independent models their own repositories by phenomenology |
+| Lightning | Collect all 60 minutes from both GOES spacecraft from the first run. Expose gaps and overlaps |
+| Pages | TOML manifests, a common renderer, editable notebooks locally or in MarimoHub, presentation and bulletin views in Studio |
+| Exploration | Keep sharing and event replays. Remove Findings and story groups |
+| Backup | Optional per deployment and off in development |
+
+Start with the [interactive architecture guide](docs/architecture.html) or the
+[nine editable UML diagrams](docs/architecture.puml). For implementation details see
+the [author workflow](#author-workflow) and [notebook facade](#notebook-facade).
+The [storage layout](#storage) proposes the exact slugs, the `phenomenologies` catalog for our own
+results and the boundaries between repositories. [CONTEXT.md](CONTEXT.md) defines the vocabulary.
 
 ## Where this stands
 
-| Part | State |
-| --- | --- |
-| Live cluster | `constellation_maintenance` is paused and all 17 `keep` limits are `"forever"`, since 2026-12-18 |
-| This repository | The same limits are gone, with a test that keeps them out |
-| Directory move | Scripted. Needs [two corrections](#phase-1-move). With them, all tests passed |
-| Loader, storage, controller, events | Prototyped together. 770 Python and 134 node tests passed. Five rules still have [gaps](#rules-the-controller-must-follow) |
-| Page engine, notebook API | Prototyped for fire and lightning. Not yet joined with the controller. 23 older tests fail on it, because the page format changed |
-| Studio views | Prototyped for fire |
-| Image, chart, checks, previews | Prototyped in Docker and a throwaway Kubernetes cluster |
-| Documentation site | Prototyped: 32 pages, 12 of them generated from the code |
-| Object storage, Polaris and Airflow with the new code | **Not run together.** [Details](#not-checked) |
+**Development setup, 2026-12-19.** The RustFS bucket `constellation-insights` exists and
+was verified empty. Huron's managed development config declares the organization at
+authorization revision 2. Repeated in-memory startup verified the declaration. The local
+Huron cluster had no API deployment, so live reconciliation, native bindings, catalog
+provisioning and workflow cutover remain outstanding. No grants or data were moved.
 
-## Today's code
+The existing [Polaris client](src/constellation_insights/polaris.py) addresses one catalog and one namespace
+and prefixes repository names. The [array contract](src/constellation_insights/contract.py) already describes
+CF-1.11 fields. The [writer](src/constellation_insights/lake.py) assigns generic dimensions that the reader
+later reconstructs. The website still reads a sampled weekly Atlas.
 
-- **Four modules read declarations:** `catalog.py`, `registry.py`, `declare.py` and
-  `products.py`. Constellations and algorithms are loaded twice.
-- **22 ways to start work:** 9 commands, 7 scripts and 6 DAGs.
-- **Two stores.** Pages read the *Atlas*, a published week thinned to about 5,000 rows a page.
-  The *lake* holds every collected row. The new pages read the lake.
-- **An engine contract without an engine.** The tests pin signatures and a wire format for
-  panels that do not exist, so `dataviz validate` crashes on the first valid page manifest.
-- **Phenomenology logic in the core.** Page names are checked in 13 modules and in `app.js`.
-- **A flat layout:** 40 Python files and 44 asset files in two folders.
-- **Work in progress.** Phase 1 moves almost every file, so commit other work before it starts.
+Scratch prototypes proved individual parts of the previous design. A local loader, writer,
+controller and event prototype passed 770 Python and 134 Node tests. Fire and lightning pages,
+Studio, deployments, previews and documentation were tried separately. Those results inform
+this plan. They do not verify the new catalog layout, ArrayFrames, competing models or a full
+deployment. See [what remains unverified](#not-checked).
 
 ## Target shape
 
@@ -70,244 +73,600 @@ Only steps 1 and 2 of Phase 0 are done.
 Packages import only downwards. `tests/test_layers.py` enforces the table.
 
 ```text
-src/dataviz/
+src/constellation_insights/
   __init__.py   # page, follow, events, event, tag and ui, loaded on first use
-  config.py     # dataviz.toml and DATAVIZ_*; standard library only
-  cli.py, new.py, preview.py     # commands; they may import everything
+  config.py     # constellation-insights.toml and CONSTELLATION_INSIGHTS_* (standard library)
+  cli.py, new.py, preview.py     # commands may import everything
   declare/      # declarations (the one loader), frames, places, contract, instruments,
                 #   platforms, missions, validate, tree
-  storage/      # lake (the one writer), polaris, reads, identity (files against stores)
-  atlas/        # today's published week. Deleted in Phase 15
-  derive/       # kinds/: merge, hourly, strongest, classes, series, scores; days (what is late)
-  detect/       # events: detectors, runs, tags, replay
+  storage/      # arrayframe, lake (the one writer), polaris, reads, identity
+  derive/       # merge, hourly, strongest, classes, series, scores and late data
+  detect/       # detectors, runs, tags, replay
   collect/      # fetch, adapter_host, pipeline
   control/      # controller
-  publish/      # weekly publication for the old pages. Deleted in Phase 15
-  ui/           # components, view, page, studio, share
+  ui/           # page, selection, components, explorer, view, studio, share
   server/       # routes, cache
-  assets/{core,globe,charts,legacy,view,studio,vendor,textures}/
+  assets/{core,globe,charts,view,studio,vendor,textures}/
 ```
 
 | Package | May import |
 | --- | --- |
 | `declare` | nothing above it |
 | `storage` | `declare` |
-| `atlas`, `derive`, `detect`, `collect` | `declare`, `storage` |
-| `publish` | `declare`, `storage`, `atlas`, `detect` |
-| `control` | everything above except `ui` and `server` |
-| `ui` | `declare`, `storage`, `atlas`, `derive`, `detect` |
-| `server` | `declare`, `storage`, `atlas`, `detect`, `ui` |
+| `derive`, `detect`, `collect` | `declare`, `storage` |
+| `control` | `declare`, `storage`, `derive`, `detect`, `collect` |
+| `ui` | `declare`, `storage`, `derive`, `detect` |
+| `server` | `declare`, `storage`, `detect`, `ui` |
 
 Every package may import `config.py`. The package is called `detect/`, because a package `events/`
-would hide the function `dv.events`. The table was compared with all imports of the prototypes.
-Phases 1, 4 and 10 move what still breaks it.
+would hide the function `ci.events`.
 
 ### Repository
 
 ```text
-dataviz.toml
-constellations/<id>/constellation.toml
+constellation-insights.toml
+constellations/<id>/constellation.toml       # shared instruments and defaults
+constellations/<id>/satellites/<slug>.toml  # one file per spacecraft
 sources/<id>/source.toml, adapter.py
 phenomenologies/fire/
   phenomenology.toml            # the page
-  notebook.py                   # the operational page, editable; optional
-  datasets/detections.toml      # silver and gold datasets, with a .py beside "python" ones
-  events/fire.toml              # event kinds
+  notebook.py                   # editable analysis using the page facade
+  datasets/detections.toml      # derived datasets, with a .py beside "python" ones
+  models/<id>.toml              # measurement transforms and event detectors
+  events/<kind>.toml            # event schema, context and replay
+  page.py                       # optional reusable component builder
   views/{observations,presentation,bulletin}/   # Studio
   notebooks/                    # studies contributed by scientists
-  panels.py, assets/            # custom panels; optional
+  panels.py, assets/            # optional custom panels
   tests/
-events/tag.toml, tags/          # groups of rows tagged by hand, and their event kind
-data/                           # bundled samples
+events/tag.toml, events/tags/   # reviewed selections and their event kind
+data/                           # explicit local fixtures for tests and offline demos
 website/                        # documentation, served at /docs/
 deploy/                         # chart, kind settings, release script
 ```
 
-`algorithms/`, `docs/`, `dags/`, `notebooks/studio/` and the folder READMEs go away as their
-content moves. Today's `phenomenologies/fire.toml` stays beside the folder until Phase 15.
+Remove the weekly publishing path and its dependent entry points together. Reuse scientific
+calculations, instruments, plots and test cases where they still serve the new design. Keep
+fixtures independent of any files in `.local/`. The repository must build from a clean checkout.
+
+## Author workflow
+
+Design for four common changes. Each has one starting point.
+
+| I want to… | Edit | The application supplies |
+| --- | --- | --- |
+| Enable a constellation or change a default | `constellation-insights.toml` | Selection, validation and an explanation of which tasks and pages change |
+| Add a spacecraft to a known feed | One file under `constellations/<family>/satellites/` | Shared instruments, fetch expansion, repository address, navigation and dependent datasets |
+| Study a measurement | A notebook using `ci.page` and `ci.ui` | Data access, time controls, sidebar, rendering, replay and sharing |
+| Publish another filter or detector | A model declaration and optional implementation beside it | Input checks, scheduling, versioning, storage, sidebar discovery and comparison |
+
+### A constellation can grow one file at a time
+
+The folder is the stable family ID. Its short manifest supplies shared defaults and instrument
+metadata. For a large payload, allow separate `instruments/<slug>.toml` files, with one
+definition per instrument. A satellite inherits the family payload unless it lists a subset.
+Optional model geometry, descriptions and links can be added independently.
+
+```toml
+# constellations/goes-r/constellation.toml
+name = "GOES-R"
+operator = "NOAA"
+
+[instruments.glm]
+name = "Geostationary Lightning Mapper"
+```
+
+```toml
+# constellations/goes-r/satellites/goes-19.toml
+name = "GOES-19"
+norad = 60133
+
+[providers.noaa]
+bucket = "noaa-goes19"
+```
+
+The bucket in this satellite declaration is an **upstream download location**. Our
+organization's storage and credentials stay out of constellation files. The equivalent
+GOES-18 file uses `51850` and `noaa-goes18`.
+
+```toml
+# sources/noaa_glm/source.toml, request section
+provider = "noaa"
+product = "GLM-L2-LCFA"
+every = "10m"
+
+[[request]]
+select = { constellation = "goes-r", instrument = "glm", binding = "noaa.bucket" }
+bucket = "{noaa.bucket}"
+prefix = "GLM-L2-LCFA/{day:%Y/%j}/{hour:%H}/"
+```
+
+Compile one request per matching member and product. Keep the feed's hostname policy, byte
+limits, decoder and source schema in the source package. Validate substitutions against the
+host policy before making any request. Shared feeds such as SWPC are fetched once and routed
+by the platform in each observation. CelesTrak expands enabled NORAD IDs automatically.
+A new protocol needs an adapter. A new instrument product needs a declaration. Neither belongs
+in the scheduling code.
+
+**Configuration at scale.** Use the path as the component ID. Resolve explicit member values
+over family defaults. Reject duplicate identifiers, ambiguous aliases, repeated NORAD IDs,
+unknown fields, incompatible dimensions and cycles. Show the file, key and relevant dependencies
+for each error. Keep the full declared inventory separate from the enabled subset.
+
+```sh
+constellation-insights new constellation goes-r
+constellation-insights new satellite goes-r goes-19 --norad 60133
+constellation-insights validate
+constellation-insights plan --explain goes-19
+```
+
+The generator writes a minimal example and leaves existing files alone. The explanation shows
+inherited fields and their origins, selected sources, expanded requests with secrets removed,
+estimated budgets, missing bindings, destination repositories, models and affected pages.
+Generating or validating config never provisions resources. Reconcile infrastructure separately.
+
+### Notebook facade
+
+A new notebook starts with a page name. The manifest supplies the default reads, models,
+navigation, time window, metrics, list, map, details, replay and right sidebar. Library callers
+need one import. All API examples below describe the proposed interface.
+
+```python
+import constellation_insights as ci
+
+page = ci.page("lightning")
+view = page.show()
+view
+```
+
+To customize an analysis, ask for the active measurements by alias and call the components
+you need. For example, in a short window a scientist can examine the top tenth of flash energies.
+
+```python
+page = ci.page("lightning", window="6h", measurement_model="quality")
+flashes = page.read("flashes")
+energy = flashes.array("energy").to_xarray()
+threshold = float(energy.quantile(0.9, skipna=True)) if energy.size else float("nan")
+bright = flashes.where("energy", ">=", threshold)
+
+view = page.show(
+    ci.ui.map(bright, color="energy"),
+    ci.ui.hist(
+        bright,
+        x="energy",
+        bin=0.25,
+        xscale="log",
+        id="bright",
+        title="Brightest tenth by energy",
+    ),
+)
+view
+```
+
+`page.show` replaces the named content while keeping the application shell. Label subsets
+and the denominator of their statistics. Here the map and histogram show the subset and the
+event catalog still describes its recorded input population. A scientist can override the
+sidebar with `ci.ui.explorer(...)`, add reusable panels with `ci.ui.custom(...)`, or put
+an arbitrary plot in another cell. No storage address, scheduling, DOM or routing code belongs
+in the notebook.
+
+**Two extension points.** A reusable operational layout belongs in an optional `page.py`
+function `build(page) -> View`. The server and notebook can both call it. Its inputs are
+declared and it runs without a marimo kernel. Private exploratory cells stay in `notebook.py`
+or a study. Sharing the operational page never executes those cells. A scientist can promote
+a useful calculation by declaring a model or dataset alongside the page.
+
+### Right sidebar and models
+
+The explorer is composed from the page declaration. Hide sections the page does not declare.
+Keep the selected period and map position while users switch sections.
+
+| Section | Lightning example | Effect |
+| --- | --- | --- |
+| **Measurements** | Energy, quality, instrument, coverage, record list | Inspect or narrow the active measurements. Report selected and total counts |
+| **Models** | Measurement model = all or quality screened. Event model = cells or density | Choose each independently, inspect version, parameters, input, coverage and readiness |
+| **Events** | Candidate storms, reviewed tags, replay and compare | Show the selected run's events, exact members, scores, duration and provenance |
+
+A single immutable selection drives the page, all controls, the notebook and Studio. The
+framework binds the same state to browser controls and marimo widgets. A changed control
+produces a new selection. Model choices are explicit and typed.
+
+- **Measurement models** return a mask or transformed arrays with units, output schema and
+  a mapping to source observation IDs. Never mutate original arrays. Refresh every affected
+  metric, list, map and plot together. A visual filter changes what is visible only.
+- **Event models** return events and membership for a declared measurement input. Selecting
+  a different detector changes the event layer independently. Clear an incompatible selected
+  event and stop its replay. A reviewed tag set can be selected alongside a detector.
+- **Compatibility** is checked against the actual input revision and measurement model. If a
+  screen hides members, show “12 of 20 members visible” with an action to inspect all 20.
+  When a detector requires a different input, label that run's basis. Offer an explicitly
+  compatible run or show that a new run is needed. Never relabel an old run as newly computed.
+- **Execution** defaults to selecting materialized results. A notebook can try a new model
+  locally on pinned arrays without writing to shared storage. A shared result requires a
+  declared, versioned calculation and controller execution. Model selection in the site
+  cannot launch arbitrary Python. A missing or empty result keeps the sidebar usable.
+
+```python
+base = ci.page("lightning", window="6h", measurement_model="quality")
+cells = base.events("storm", model="cells")
+density = base.events("storm", model="density")
+comparison = ci.ui.compare(cells, density, by="observation_id")
+view = base.show(
+    comparison, sidebar=ci.ui.explorer(measurements="flashes", events="storm")
+)
+```
+
+Require matching pinned inputs for a like-for-like comparison. Report shared and unassigned
+flashes, splits and joins. For runs based on different populations, show their differences
+before comparing counts. Keep both results addressable and never pick a winner implicitly.
 
 ## Storage
 
-### The tree
+### One bucket per Huron organization
+
+Start this deployment with **Constellation Insights**. Use `constellation-insights` as
+its Huron organization name and `s3://constellation-insights/` as its bucket on the development
+RustFS endpoint. Bind the actual bucket to the organization ID in infrastructure configuration.
+A display name change must never move data. Each additional organization has its own bucket.
+
+| Responsibility | Owner |
+| --- | --- |
+| Organization, logical catalogs, namespaces, grants, descriptive metadata, relationships and audit | Huron |
+| Bucket, access policies, versioning, lifecycle, optional backup and initial catalog provisioning | Lakehouse operator |
+| Native analytical namespaces, Icechunk registrations, Iceberg tables and scoped storage credentials | Polaris |
+| Array schema, chunks, commits, snapshots and branches | Icechunk and the Constellation Insights writer |
+| Source selection, processing, model runs and publication of pinned results | Constellation Insights controller |
+| Component selection, analysis and interpretation | Scientist |
+
+**One hierarchy.** The deployment declares which assets the application needs. Huron owns
+the registered hierarchy. A catalog can include a file collection, an Icechunk repository
+and an Iceberg table. Label equivalent representations only with evidence of equivalence.
+Link a calibration, merge or summary to its specific inputs as a new result.
+
+**Current integration boundary.** Huron's M13.2 work records local claims. Remote hierarchy
+operations and direct access are separate milestones. For the rehearsal, have the lakehouse
+operator provision isolated Polaris targets. Once Huron supports each operation, route it
+through Huron alone. Discovery, notebook execution and site startup never provision resources.
+
+Bind the Huron catalog before its direct child namespaces. Record the organization and catalog
+IDs, Polaris deployment, realm, native catalog, ordered namespace components, asset kind,
+registration identity and binding revision. Use the current binding tag on changes. A local
+claim starts unverified. Require independent identity evidence before using a binding, including
+after a timeout or replacement. Request scoped credentials from Polaris for data operations.
+Keep Huron's metadata reader, the provisioner and the data writer separate.
+
+**Placement by kind**
+
+| Kind | Placement | Purpose |
+| --- | --- | --- |
+| Original files | Keep existing Huron file collections with the storage owner on the configured filesystem or retain an upstream URI and version | Byte-for-byte originals when required. A file collection has its own lifecycle |
+| Icechunk repository | `s3://constellation-insights/noaa/constellation-goes-r/goes-19/` | Native arrays, calibrated measurements and derived arrays |
+| Optional Iceberg table | `s3://constellation-insights/phenomenologies/lightning/storm-index/` | A queryable event index built from a pinned Icechunk result when a SQL consumer needs it |
+
+Use one catalog prefix per provider or local producer. Each repository or table gets a distinct
+registered location. Iceberg tables are siblings of repositories, never children. Initially
+ship only Icechunk. When the original file must be kept, prefer a Huron file collection on
+an approved filesystem. Record the storage owner's file snapshot and byte checksum in the
+array provenance. A Huron metadata revision alone cannot identify the bytes. Without a file
+collection, capture responses needed for replay as byte arrays plus an index in a restricted
+repository. Avoid retaining the same payload twice. Keep file collections outside this bucket. A future
+object-backed file collection would require an explicit storage binding and its own disjoint
+location. Never put loose files under a repository or table.
+
+This puts the isolation and recovery boundary at the organization. A bucket per catalog would
+multiply provisioning work, and splitting by format would scatter related products. Separate
+catalog grants and repository-scoped credentials still apply within the bucket. Apply retention
+through the native engines. A bucket expiration rule must never remove live chunks or table files.
+Use independent storage for backups.
+
+### Catalogs, namespaces and repositories
+
+For GOES, choose the **NOAA** catalog, open **Constellation GOES-R**, then open **GOES-19**
+or **GOES-18**. Each spacecraft has its own Icechunk history. All three levels have stable
+lowercase slugs. `constellation-goes-r` is one namespace with the display name
+“Constellation GOES-R”.
+
+Huron catalog names are unique across the platform. Use an explicit deployment mapping so
+another organization can also collect NOAA data. For example, map the `noaa` alias to a
+Huron catalog named `constellation-insights-noaa` with display name **NOAA**, and record its
+native Polaris target separately. Keep `noaa/` as the bucket prefix. Resolve each alias in
+the active organization and include its immutable identity in pins and cache keys. Reject
+an unknown or conflicting mapping before planning writes.
+
+Initially each leaf is a registered Icechunk repository. The three columns below are its
+address within the deployment. The local backend mirrors them under its root.
 
 ```text
-<root>                            [storage].prefix, one Polaris namespace per deployment
-  bronze/                         as observed, every version, never deleted
-    goes_r/                       constellation: a namespace
-      goes_19                     satellite: one Icechunk repository
-        glm/flashes/2026-12-18      instrument / dataset / partition
-        glm/flashes__history/2026-12
-        exis/xrs  mag/magnetometer  elements  operator_status ...
-      goes_18
-    jpss/  eos/  gpm/  landsat/  sdo/  l1/
-    ground/ airports  usgs_seismic  usgs_volcanoes  iu_seismographs  noaa_swpc
-  silver/  fire  lightning  earthquake  space_weather  volcanology  weather  orbits  imports
-  gold/    fire  lightning  earthquake  space_weather  volcanology  weather
-  events/  storm  fire  flare  earthquake  volcano_alert  xray_anomaly  tag
-  ops/     runs  state  quarantine  raw
+catalog           namespace               Icechunk repository
+noaa              constellation-goes-r    goes-19
+                                          goes-18
+                  constellation-jpss      noaa-20
+                  ground                  noaa-swpc
+nasa              constellation-jpss      noaa-20
+                                          noaa-21
+                                          suomi-npp
+                  constellation-eos       aqua
+usgs              constellation-landsat   landsat-8
+                  ground                  usgs-seismic
+                                          usgs-volcanoes
+iem               ground                  airports
+earthscope        ground                  iu-seismographs
+celestrak         constellation-goes-r    goes-19
+                                          goes-18
+phenomenologies   lightning               merged
+                                          summaries
+                                          storm-cells
+                                          storm-density
+                                          tags
+                  fire                    merged
+                                          summaries
+                  weather                 merged
+                  operations              state
+                                          runs
+                                          quarantine
+                                          raw
+                                          releases
 ```
 
-| Tier | Holds | Can be rebuilt |
+This is a representative inventory. The loader resolves the full set from enabled declarations
+before provisioning. A repository root is `s3://<bucket>/<catalog-alias>/<namespace>/<repository>/`,
+for example `s3://constellation-insights/noaa/constellation-goes-r/goes-19/`. Everything below that root
+belongs to Icechunk. Groups, arrays and partitions are **logical paths** within a snapshot.
+Store operational state only inside registered repositories. Keep loose files, model binaries
+and top-level processing directories out of the bucket.
+Keep backup targets, build products and preview scratch space outside it.
+
+**Routing rules**
+
+- The source declares its provider slug, which serves as the catalog alias. Keep the publishing program, operator,
+  native product ID, version, license and attribution as metadata. NOAA SWPC and NOAA OSPO
+  both use `noaa`. An agency display name or a download host cannot change a catalog.
+- The platform declaration gives the namespace, repository slug and persistent identity
+  (NORAD ID for orbiting satellites, declared ID for other platforms). Resolve each record
+  against that identity, including when the primary SWPC spacecraft changes. Treat unknown
+  platforms as a validation or quarantine case. Split multi-platform deliveries before writing.
+- [NASA FIRMS](sources/nasa_firms/source.toml) detections from NOAA-20 belong under
+  `nasa/constellation-jpss/noaa-20`. NOAA deliveries for that spacecraft belong under
+  `noaa/constellation-jpss/noaa-20`. Looking up NORAD 43013 finds both. Keep one copy of each
+  source product. CelesTrak elements likewise belong to `celestrak`.
+- Use an instrument and product slug inside the repository. Distinguish GLM files actually
+  read from the NOAA delivery inventory, and the two USGS earthquake feeds from one another.
+  Spacecraft-wide data uses a platform group. Ground networks and L1 platforms use declared
+  namespaces such as `ground` and `l1`.
+- A dataset ID is its repository address plus its group path. A variable name selects one
+  ArrayFrame within it. Partitions, snapshots, display names and deployment settings are
+  separate from dataset identity. Reject duplicate or overlapping output paths.
+
+### Single-platform products
+
+Use scientific names for the groups and keep the medallion terms as a description of processing.
+A provider level such as `L2` describes the incoming product. NOAA's `GLM-L2-LCFA` belongs
+in the `original` group even though NOAA has already processed it.
+
+| Tier | Scientific group | Contents in `noaa/constellation-goes-r/goes-19` |
 | --- | --- | --- |
-| **Bronze** | What each satellite or network reported | No |
-| **Silver** | One cleaned dataset per subject: merged satellites, faulty pixels marked, newest revision | Yes, except `imports` (the bundled samples) |
-| **Gold** | Small summaries and scores that pages read | Yes |
-| **Events** | Storms, fires, flares, alerts, anomalies, tags | Yes, except replaced ids, so it is never emptied |
-| **Ops** | Run log, state, rows that failed a check, raw responses | No. Nothing is deleted by age. Guards 2 and 3 also cover the last two |
+| Bronze | `original` | `original/glm/lcfa/flashes`, native variables, identifiers and quality flags. `original/glm/lcfa/files` records granule coverage |
+| Silver | `harmonized` | `harmonized/glm/flashes`, observed times in UTC, common units, stable keys and quality masks |
+| Gold | `derived` | `derived/glm/flash-rate`, good flashes per observed minute with exposure and missing coverage |
 
-- **A dataset id is its path:** `bronze/goes_r/goes_19/glm/flashes`. The 35 datasets of today
-  give 125 paths in 23 repositories, without a clash.
-- **A source never spells a path.** Its rows name a satellite and an instrument, and the
-  constellation files say where those belong. A satellite has a `slug`, so a new display name
-  moves no data.
-- **Twelve short names change,** because the source leaves the path and two pairs would clash.
-- **One repository per satellite** is the layout you asked for, and it costs little: stored
-  size differs by 4% between the four layouts tested. Reading three satellites from bronze took
-  45% longer, but pages read silver and gold.
-- **Daily partitions only above 20,000 rows a day:** flashes and fires in bronze (per satellite)
-  and silver, and the members of their events. Everything else is monthly, and so is all of gold.
-  With daily partitions everywhere, a commit takes twice as long after a year.
+Use Huron's original, calibrated and derived processing terms where they apply. Reserve
+`calibrated` for an actual calibration with a named procedure, coefficients and uncertainty.
+A unit conversion or merge alone is harmonization. Both are silver operations. Preserve any
+calibration already performed by the provider in the source metadata.
 
-**Size:** bronze grows by about 5 GB a year, silver by 4 GB. This is projected from two days.
-Collecting every minute of lightning adds about 6 GB a year.
+Give GOES-18 the same groups. This lets a scientist open one satellite snapshot and compare a
+measurement with a derived value. Store the exact input snapshot and transformation for each
+output, even when both groups share a repository. Derive only from changed **input groups**.
+A commit to `derived` must never make its own source look new.
 
-**Iceberg: not now.** It would add a second reader and writer. If people want SQL, gold and
-events can be exported to it.
+One repository is one commit and credential boundary. Keep the source and derived groups
+together when the provider, platform and write authority are the same. An independent study,
+including one that happens to use a single satellite, belongs in the study's namespace.
+A change of model or a new merge must never rewrite a provider's measurements.
 
-### Keeping every version
+### ArrayFrames
 
-- Each row has `_seen`, the moment we stored it. A row that is revised, moved or withdrawn goes
-  to `<dataset>__history` in the same commit, with the time and the reason.
-- A version that arrives late, or twice in one download, goes to the history as well.
-- `as_of=<time>` shows what bronze held at that time, also after old snapshots are gone.
-- Rows a source filters out today, such as low-confidence fires, are stored. Silver filters.
-- Columns a source discards today, such as the second X-ray band, are stored where the feed has
-  them. What is still left out stays listed under `discards`, and you confirm that list once.
-- Rows that fail a check go to `ops/quarantine` as text. Small feeds that cannot be asked for
-  past days also keep their raw responses in `ops/raw`.
-- Satellite positions are calculated, so they move to `silver/orbits`. The orbital elements
-  must first keep the five columns they discard today.
+An **ArrayFrame** describes one named array. A dataset is a group of ArrayFrames sharing
+coordinates. Use Zarr v3 arrays in Icechunk, with the dimensions and coordinate relationships
+recorded on disk. A caller can read a slice of one variable together with its coordinates
+without loading unrelated variables or a pandas table.
 
-**Tested:** 720 random histories agreed with a simple model that keeps everything. An
-independent attempt of 160 more, with clocks jumping back, also lost nothing. One small hole is
-known: a value overwritten in place, next to an added row, gets past guard 2.
+```text
+noaa/constellation-goes-r/goes-19  [repository]
+  harmonized/glm/flashes           [dataset]
+    2026-12-18                     [partition]
+      time(obs)                    UTC, microseconds since 1970-01-01
+      lat(obs), lon(obs)           degrees_north, degrees_east
+      granule_id(obs), flash_id(obs), observation_id(obs)
+      energy(obs)                  fJ, coordinates = "time lat lon observation_id"
+      area(obs)                    km²
+      duration(obs)                s
+      quality(obs), counted(obs)   original flag and derived inclusion mask
+```
 
-**Guards against deletion,** from cheapest to last resort:
+- **Each array** declares a name, dtype, ordered dimension names, shape, coordinate bindings,
+  units where applicable, missing-value encoding, attributes and chunk shape. Store shared
+  coordinates once per compatible group. Preserve scalar coordinates, auxiliary coordinates,
+  flags and multidimensional coordinates. Indicate the reference frame and grid mapping where
+  applicable. Validate dimension lengths and coordinate references on commit.
+- **Original arrays** retain the declared native fields, dimensions, values, units, encoding
+  and flags before scientific filtering. Keep product and granule identity, native variable
+  names, acquisition bounds, provider revision and collection time. Preserve the original
+  indexing when combining files, including offsets for variable-length records. Record the
+  mapping from a harmonized observation back to its source element. Document exclusions per
+  product. Array preservation does not promise a byte-identical copy of each transport file.
+- **Harmonization** handles conversions such as joules to femtojoules, seconds to UTC
+  timestamps and first/last times to duration. Preserve both X-ray bands, low-confidence
+  fires and the values needed for orbital calculations at source. Mask questionable pixels
+  and document the reason downstream. A file with zero flashes still contributes coverage.
+- **Scientific fields** follow the existing [CF-1.11 conventions](src/constellation_insights/contract.py)
+  where applicable. Use `standard_name` for recognized quantities, `long_name` for human
+  descriptions, and explicit units, calendar, datum and coordinate conventions. Keep Earth,
+  solar and in-situ frames distinct. Use the provider's level and version as provenance.
+- **Shapes** include irregular `energy(obs)`, a regular `flux(time, band)` when the data
+  supports that grid, Earth `value(time, lat, lon)` and solar `value(time, hpy, hpx)`.
+  Retain native projections and swaths, including `lat(y, x)` and `lon(y, x)`.
+  Use the declared dimension names for every array rank.
+- **Read contract** exposes the array, dims, coords and attrs directly. Adapt one ArrayFrame
+  to an xarray DataArray and a group to an xarray Dataset. Check a slice through the array
+  reader, xarray and the lakehouse inspector against the same pinned snapshot.
 
-1. `keep` is an error in a source file.
-2. A bronze commit whose arrays shrink is refused.
-3. Icechunk's own switches forbid deleting groups, branches and tags in bronze.
-4. Bucket versioning keeps deleted objects for 30 days.
-5. [**A daily backup**](#backup), if the deployment switches it on.
+### Merged datasets and model results
 
-Guards 1 to 3 stop accidents. Someone with the write key can still get around them.
+Use `phenomenologies` as the producing catalog for work we combine or publish ourselves. Each
+phenomenology is a namespace. Group outputs by what must be committed, read and rebuilt
+together. The lightning example uses these repositories.
 
-### Backup
-
-A deployment switches it on with `[backup]` in [`dataviz.toml`](#one-deployment-file). Without that
-section nothing is backed up, and `dataviz status` says so without failing.
-
-- **Daily.** The controller copies only what is new since the last backup.
-- **Older states stay:** the last 30 days and one state a month. A mistake in the store then does
-  not overwrite the last good copy.
-- **It holds** the whole store and a list of what Polaris catalogs. Accounts and rights are not in
-  it, because the deployment creates those.
-- **`dataviz restore <date> --to <place>`** rebuilds a store in a new place and never overwrites one.
-- **A failed backup** makes `dataviz status` fail, and so does a target on the disk that holds the
-  store, where that can be seen.
-
-The kind lakehouse is a test environment and runs without a backup. If one is ever wanted there,
-it needs a disk other than `/data1` and a timer on the machine itself that runs `dataviz run
-backup`, because a folder cannot be added to a running kind cluster.
-
-This section is new and has not been prototyped.
-
-### Who may do what in Polaris
-
-| Account | Data tiers | `ops` |
+| Repository | Tier | Groups and purpose |
 | --- | --- | --- |
-| Writer, used by the controller | write | write |
-| Reader, used by the site, scientists and Analysis | read | read |
-| Preview | read | read |
+| `phenomenologies/lightning/merged` | Silver | `flashes`, `coverage` and `lineage` for both satellites, with stable IDs, overlap policy and provenance |
+| `phenomenologies/lightning/summaries` | Gold | `hourly`, `classes` and `strongest` for pages. All three identify the same merged input for each day |
+| `phenomenologies/lightning/storm-cells` | Gold | One detector family. Event records, cluster assignments, membership, scores and run metadata move together |
+| `phenomenologies/lightning/storm-density` | Gold | An independent detector family with the same output contract. Rebuilding it cannot replace the cells result |
+| `phenomenologies/lightning/tags` | Reviewed selections | Human annotations with authorship, evidence and links to the inputs or model results |
 
-Finer accounts per tier work in Polaris and were tested. They are left out because one
-controller runs every kind of task. A scientist's results enter the lake by becoming a declared
-dataset in a pull request, so no account needs to write studies.
+The catalog alias `phenomenologies` maps to a Huron catalog such as
+`constellation-insights-phenomenologies`. Present **Models** as a grouping in the explorer.
+Its entries point to sibling repositories such as `storm-cells` and `storm-density` inside
+the `lightning` namespace.
 
-### Migration
+A simple measurement mask can run on the pinned input. A separately published transform
+can have its own repository, for example `phenomenologies/lightning/flash-quality`.
 
-1. Copy each repository into the new paths, oldest snapshot first, so revised values become
-   history rows. Copy the run history and collection state too.
-2. Compare row counts and hashes for every dataset. A trial on 828,578 rows was identical.
-3. Run the old and the new pipeline side by side for a week, each with its own layout, and compare
-   daily. Providers are asked twice in that week.
-4. Switch readers with one setting. Setting it back undoes the switch.
-5. Copy the Atlas, its tags and its twelve week branches to `legacy/atlas`. Saved links keep
-   working.
-6. Keep the originals until you say otherwise. **No clean-up may run on them,** also not the new
-   `maintain`: only their old snapshots hold the earlier values of revised rows.
+Keep groups that share a release together. Split repositories when a model needs independent
+versions, permissions or a separate rebuild. A new parameter set, day or event is data within
+a repository. It does not require a new catalog or repository. Create a merged dataset only
+when a study needs one. A study can also read several pinned datasets directly.
 
-## One loader, one controller
+**Consistent reads.** Pin every input by full repository address and snapshot. Record the
+partition stamps, selection, code, parameters and input versions alongside each output.
+Icechunk commits are independent across repositories. After all dependencies agree, commit
+one manifest of their exact snapshots to `phenomenologies/operations/releases`. Publish per page or
+study so a delayed model cannot block unrelated pages. Pages, notebooks, exports and replays
+open that manifest. Never assemble a published comparison from several moving branch heads.
 
-`declarations.py` reads every TOML file into one checked object, with the standard library only.
+### History after a fresh start
+
+- Begin with empty histories, ledgers, leases, download counters and caches. A new store
+  generation distinguishes its snapshots and links from every earlier development run.
+  Preserve provider observation time separately from ingestion time. Backfilling an old day
+  today cannot establish which revisions were visible on that day.
+- Keep each source revision, its `_seen` time, and the reason and time it was superseded,
+  moved or withdrawn. Retain late arrivals. A source commit preserves displaced values and
+  records replacements together. `as_of` reconstructs knowledge since this generation began.
+  Keep original granules versioned alongside their arrays. Computed groups can be rebuilt
+  from recorded inputs while they remain available.
+- Reject age limits on source observations. Validate that every displaced source element has
+  a retained version, including an overwrite paired with an append. A row-count check alone
+  missed this in the prototype. Derived writes are confined to their declared output groups.
+  Apply protection at the writer because repository-wide deletion controls also affect
+  co-located derived arrays.
+- Keep run state, quarantine records and optional raw responses in registered repositories
+  under `phenomenologies/operations`. Strip credentials from captured metadata. Never run maintenance
+  against pre-reset stores. Within the new system only unreferenced snapshots and unreachable
+  objects may expire. Preserve published pins, study inputs and active readers.
+- Backups remain optional. When enabled, copy changed objects and the catalog inventory daily
+  to independent storage. Keep 30 daily states and one per month. Restore to a fresh target
+  and verify the manifest and arrays. `status` reports disabled backups and fails on a failed
+  configured backup. Development can rebuild from providers with gaps clearly marked.
+
+### Polaris and the development reset
+
+1. **Inventory before provisioning.** The sibling lakehouse bootstrap currently defaults to
+   the entire bucket as both the catalog base and its allowed location. The local Polaris
+   fork rejects overlapping catalog roots by default. Inspect actual registrations, other
+   applications and bucket prefixes first. Use the new organization bucket so unrelated
+   demo catalogs can stay where they are. Refuse a whole-bucket registration on the new bucket.
+2. **Scope catalogs.** Set both base and allowed locations to `s3://<bucket>/<catalog-alias>/`.
+   Provision namespaces, registrations and catalog roles from the resolved inventory. Check
+   native name collisions across organizations and use explicit bindings where names differ.
+   Verify identity, location and type on retry. Never adopt a registration by name. Update the Explorer
+   catalog list, Airflow and Hub clients. Use the full address for URLs, caches, credentials,
+   pins and validation. Replace the current single catalog, namespace and repository prefix
+   with explicit routing for each declared destination.
+3. **Scope access.** Deployment creates registrations. The controller reads and writes its
+   declared repositories. The site, scientists and previews read their allowed inputs and
+   release manifests. Keep operational state, raw and quarantine data private. Test grants
+   per catalog, including access to two equally named spacecraft in different catalogs.
+4. **Switch once.** After the [lightning rehearsal](#phase-5-lightning-rehearsal), stop and
+   drain all existing application jobs and retire their schedules. Deploy the new server and
+   single controller against fresh registrations in the active development stack. Re-fetch
+   a specified UTC interval where the provider permits it. Mark unavailable coverage explicitly.
+5. **Separate disposal from startup.** Reusing the stack does not require importing the current
+   Atlas, snapshots, tags, cursor state or historical weeks. List the exact registrations
+   and objects owned by this application in any proposed cleanup. Removing a registration and
+   deleting data are separate operations. Only perform destructive cleanup on explicit instruction,
+   without touching other lakehouse workloads. Never clear the bucket on startup.
+
+## One loader and one workflow controller
+
+The loader reads all project declarations into one checked object, with the standard library only.
 It replaces `catalog.py`, `registry.py`, `declare.py` and the loading half of `products.py`.
 Each key is described once, in a table that both validates files and produces the documentation.
 
-`controller.py` has four functions: `graph`, `plan`, `execute` and `run`.
+The four functions in `controller.py` are `graph`, `plan`, `execute` and `run`.
 
 | Kind of task | One for each | Due when |
 | --- | --- | --- |
 | `collect` | Source | Its time has come, or its last run was cut off |
 | `repair` | Source that can be asked for past hours | Every six hours, and once more after a week |
 | `derive` | Silver or gold dataset | An input partition, its code or its declaration changed |
-| `events` | Event kind | Its dataset or its rule changed |
-| `maintain` | Repository | Daily. Old snapshots only, never rows or a snapshot that pages still use |
-| `publish` | The old pages' week | Hourly, until Phase 15 |
+| `events` | Declared detector or tag set | Its input, model, parameters or tags changed |
+| `release` | Page or study | All its selected outputs agree on their inputs and the manifest has changed |
+| `maintain` | New repository | Daily, limited to objects and snapshots eligible under [history](#history-after-a-fresh-start) |
 | `backup` | Deployment | Daily, only if `[backup]` is set |
 
 ```sh
-dataviz plan                  # what is due, and why
-dataviz run                   # all of it, four tasks at a time
-dataviz run --follow          # keep going as a service
-dataviz run derive:gold/fire/hourly
-dataviz run collect:noaa_glm --from 2026-12-01 --to 2026-12-08    # fetch a past period
-dataviz status                # fails when a feed is close to losing data
+constellation-insights plan                  # what is due, and why
+constellation-insights run                   # all of it, four tasks at a time
+constellation-insights run --follow          # keep going as a service
+constellation-insights run derive:phenomenologies/fire/summaries/hourly
+constellation-insights run collect:noaa_glm --from 2026-12-01 --to 2026-12-08    # fetch a past period
+constellation-insights status                # fails when a feed is close to losing data
 ```
 
-**One DAG replaces six.** Every five minutes Airflow starts one pod that runs `dataviz run
---jobs 4`, then `dataviz status`. The same command works on a laptop. The price is that Airflow
-shows one task, not one per source. `dataviz status` and `ops/runs` show the rest.
+**One DAG replaces six.** Every five minutes Airflow starts one pod that runs
+`constellation-insights run --jobs 4`, then `constellation-insights status`. The same commands
+work on a laptop. Airflow shows one task. Use `constellation-insights status` and
+`phenomenologies/operations/runs` for details by source.
 
 ### Rules the controller must follow
 
-Each rule answers a failure seen in a prototype. All are built. The last column says whether the
-rule held up against the attacks of a second agent.
+These are implementation requirements. The last column records evidence from earlier local
+prototypes. Repeat the tests on the organization layout before deploying.
 
 | Rule | Why | State |
 | --- | --- | --- |
-| 1. **Keep no list of finished work.** Computed data carries a note of the inputs and code it was made from, in the same commit as its rows | A crash, a late file and a new version become one case: plan again | Held |
+| 1. **Plan from committed data.** Commit the input and code versions together with each result | Replanning handles a crash, a late file or a new version | Held |
 | 2. **Let Icechunk combine commits.** If it refuses, redo the merge on the new data. Local folders also need a file lock | Without the lock, 6 of 240 confirmed writes were lost | Held |
 | 3. **Spawn processes, never fork** | Icechunk hangs in a forked process | Held |
 | 4. **Store rows first, then the list of files read** | A crash may read a file twice, never skip it | Held |
 | 5. **Charge a killed run for what it downloaded,** and try again at the next tick. After three kills in a row, wait the normal interval | One trial lost 69,000 flashes, because the retry came after the feed had dropped them | Held locally. On object storage a lost pod still blocks its source for up to an hour |
 | 6. **A task that comes up again with unchanged inputs is an error** | A missing day made `run` go on forever | Held |
 | 7. **A rebuild with new columns is one commit.** Until it lands, the old dataset stays and what depends on it waits | Half-built input emptied what was made from it | Held on small datasets |
-| 8. **Stored names are permanent.** Before each release and each run, compare declarations with the stores. While stored rows have no name, compute nothing from them | Renaming a satellite emptied silver and gold | One gap: a source and its silver renamed together |
+| 8. **Keep stored identities stable within a generation.** Check declarations against the stores before each release and run. Block computation on unidentified rows | Renaming a satellite emptied silver and gold | Simultaneous renames of a source and its silver output went undetected |
 | 9. **Switched off means not collected.** `enabled = false` keeps the stored rows readable, and is also how a source is retired | Switching off a satellite removed it from silver | Held |
 | 10. **Large withdrawals need proof.** If a list lacks more than 10 rows and a fifth of its period, withdraw them only when the next list lacks them too | Half an answer withdrew half the rows | Gap for lists that move on. A fix was tried and worked |
 | 11. **Do not trust the clock.** Ignore a next run further ahead than possible, and report stamps from the future | A clock that was ahead stopped a source | Held. `as_of` stays wrong for rows stored with a wrong clock |
 | 12. **A damaged state file stops only its own task,** also when it is valid JSON with a senseless value | One bad file stopped all planning | Gap for senseless values |
-| 13. **A key without a time belongs to the latest day that has it** | One earthquake was stored on two days | Wrong in 2 of 12 random orders. A fix was tried and worked |
+| 13. **For a key without time, honor provider revision order first. Recompute its partition when a day changes** | One earthquake was stored on two days | Wrong in 2 of 12 random orders. A fix was tried and worked |
 | 14. **Check dated sources again** after one day and after seven | Files are sometimes published days late | Held in our own tests. Not attacked |
 | 15. **Feeds that forget declare `reach`,** such as `"24h"`. `status` fails once half of it has passed without a collection | Otherwise the loss goes unnoticed | Held in our own tests. Not attacked |
 | 16. **`run` ignores only network errors and refusals by a provider.** A fault in our own adapter fails at once | Our own bug looked like a provider's problem for a day | Gap |
 
-Phases 5 and 7 close the five gaps and start from the tests that found them. `status` must also run
-outside Airflow, or nobody is told when Airflow itself is down.
+Close the known gaps before enabling the affected workflows. Verify update, withdrawal and
+reappearance in both directions across midnight and month boundaries. Apply rule 8 to fully
+qualified addresses. A disabled dependency can still back a historical study within the same
+generation. `status` runs on a timer outside Airflow as well.
 
-**Tested together:** kill tests at random moments, 41 in five runs and then 263 more with the
-rules above, ended with the rows of an undisturbed run, as long as the interrupted feed still held
-them. The joined prototype passes 770 Python and 134 node tests. All of this ran on local folders.
+**Budget and coverage.** Start GLM with both spacecraft and no `minutes` restriction.
+Budget about 2.5 GB per day against an estimated 1.8 GB for live downloads. Reserve capacity
+for the remaining live polls and repairs before scheduling historical requests. At most
+0.7 GB/day remains before retries and repairs. Backfilling a full historical day into an empty
+store may need several days of spare capacity. Resume with per-granule checkpoints across
+UTC resets. Keep download accounting for interrupted work. Commit all destination arrays
+before advancing the source ledger, ETag or cursor. Retry a partial multi-repository delivery
+idempotently. Distinguish zero flashes from missing files per satellite and hour.
 
 ## Derived datasets
 
@@ -316,7 +675,7 @@ One file each, in the folder of the phenomenology. The kinds are `merge`, `hourl
 
 ```toml
 # phenomenologies/fire/datasets/hourly.toml
-output = "gold/fire/hourly"
+output = "phenomenologies/fire/summaries/hourly"
 title = "Fire detections per hour, satellite and degree"
 version = "1.0.0"
 description = "Count, total, lowest and highest power in each cell of one degree."
@@ -327,7 +686,7 @@ primary = "total"
 sampling = { design = "complete" }
 
 [inputs]
-rows = "silver/fire/detections"
+rows = "phenomenologies/fire/merged/detections"
 
 [parameters]
 value = "frp"
@@ -347,49 +706,104 @@ lowest = { units = "MW", name = "Lowest power" }
 highest = { units = "MW", name = "Highest power" }
 ```
 
-- **Inputs may be patterns.** `bronze/*/*/*/detections` finds a new fire satellite by itself.
-- **Every calculated column declares its type.** Rows reach the code sorted by time and key, so
-  the order of arrival cannot change a result.
-- **Scripts get data only through `inputs`.** They may import installed libraries, but not read a
-  file, because the controller would not notice when it changes. The prototype does not refuse
-  this yet.
-- **The 14 algorithms** become such files. Six are converted with equal results. Seven need a
-  decision about thinned samples or filled gaps, and each moves with its page. The last,
-  `storm_detection`, becomes an event kind.
-- **Anomalies** are a `scores` dataset in gold, without a threshold, plus an event kind that
-  holds the threshold. It can then be questioned without computing the scores again.
+- Declare input selectors over provider, constellation, instrument and product. Expand to
+  typed dataset references at validation. Include the resolved set and versions in provenance.
+  Adding or disabling a member invalidates dependent outputs when the input set changes.
+- Each calculated variable declares dtype, dimensions, coordinates, units and missing values.
+  Resolve named inputs and sort observations by time and stable key for deterministic work.
+- Version scripts, model weights, libraries and parameters. Declare every input, including
+  calibration data, so the controller can determine what is stale. Keep script execution
+  isolated and reject undeclared dependencies.
+- Reuse the six equivalent calculations from the algorithm trial. For the seven sensitive to
+  thinning or filling gaps, define the scientific population and coverage explicitly and test
+  against full input. Replace `storm_detection` with the first event model. Keep anomaly
+  scores available independently of any threshold.
 
 ## Events and replays
 
-An **event** is a named group of rows: a storm, a flare, an unusual reading, or rows a scientist
-picked. A **replay** plays one event on a clock, with whatever else was measured nearby.
+An event kind sets the common meaning, member schema and replay context. A model decides
+which observations belong to each event. A model may expose a measurement transform, event
+tagging or both through separately named outputs. Keep the event kind independent of any one
+algorithm.
+
+```toml
+# phenomenologies/lightning/phenomenology.toml, excerpt
+[reads.flashes]
+rows = "phenomenologies/lightning/merged/flashes"
+summaries = ["phenomenologies/lightning/summaries/hourly", "phenomenologies/lightning/summaries/classes", "phenomenologies/lightning/summaries/strongest"]
+
+[explorer]
+measurements = "flashes"
+measurement_default = "quality"
+events = ["storm"]
+event_default = "cells"
+```
+
+```toml
+# phenomenologies/lightning/models/quality.toml
+title = "Quality screened"
+version = "1.0.0"
+kind = "measurement"
+input = "flashes"
+where = [["counted", "==", true]]
+```
 
 ```toml
 # phenomenologies/lightning/events/storm.toml
-title = "Lightning storm"
-from = "silver/lightning/flashes"
-where = [["counted", "==", true]]   # good flashes, once each, without faulty pixels
+title = "Candidate thunderstorm"
+from = "flashes"
 score = { stat = "count", name = "Flashes", unit = "1" }
-partition = "day"
 
-[detector]
-kind = "cells"
-cell = 0.1        # degrees
-step = "20m"
-core = 10         # flashes that make one cell and step count
-gap = "1h"
-min_rows = 100
-
-[[context]]       # what else to play
-dataset = "silver/weather/reports"
+[[context]]
+dataset = "phenomenologies/weather/merged/reports"
+optional = true
 title = "Nearby stations"
-margin = 1.0      # degrees around the event
+margin = 1.0
 value = "temperature"
 
 [replay]
 tail = "15m"
 value = "energy"
 ```
+
+```toml
+# phenomenologies/lightning/models/cells.toml
+title = "Connected cells"
+version = "1.0.0"
+kind = "event"
+event = "storm"
+measurement_model = "quality"
+output = "phenomenologies/lightning/storm-cells"
+
+[detector]
+kind = "cells"
+cell = 0.1
+step = "20m"
+core = 10
+gap = "1h"
+min_rows = 100
+```
+
+The loader discovers eligible models by kind, declared input and event type. The built-in
+`all` measurement option is the unfiltered merged population. A second `density.toml` with
+its own script, version and `phenomenologies/lightning/storm-density` output appears automatically
+without a notebook or JavaScript edit. Treat the example parameters as experimental.
+Review the two-satellite overlap rule, faulty-pixel mask and model thresholds against
+full-hour observations before describing candidates as validated storms.
+
+**Custom model interface.** Put a Python implementation beside its declaration. Use the same
+function in a notebook experiment, a fixture test and a scheduled run.
+
+| Entry point | Result checked by the framework |
+| --- | --- |
+| `transform(measurements, parameters)` | A boolean mask aligned to the observation dimension or named ArrayFrames with a mapping to input IDs |
+| `detect(measurements, parameters)` | Events, membership and optional scores or clusters. Every member references an input observation and an emitted event |
+
+The framework resolves pinned inputs, applies the selected measurement model before detection,
+and handles storage and run identity. Validate units, shapes, duplicate IDs and dangling
+memberships before publication. A model declares any required time margin so a storm crossing
+midnight is evaluated with its neighbors. Test that clipping the result to the requested
+interval agrees with the corresponding portion of a longer run.
 
 | Detector | Groups rows by | Used for |
 | --- | --- | --- |
@@ -398,40 +812,43 @@ value = "energy"
 | `cells` | Busy cells that touch in space and time | Storms, fires |
 | `files` | One file per event | Tags by hand |
 
-- **Deterministic.** The same rows and rule give the same events and ids, whatever the order of
-  arrival. Two days of real flashes gave the same 537 storms as one batch, hour by hour and in
-  random order.
-- **Ids carry kind and start:** `storm-20261217T1745-273ee8e837`. Finding one opens one partition.
-- **Members are stored keys,** not a box and a time range. A box around the largest storm
-  picked 8,126 flashes that are not part of it.
-- **Members are never deleted.** An event that changed leads to its successor. A withdrawn one
-  still shows its rows, with a notice. The reader is told which rows were revised since.
-- **A new event's id can still change** while late data arrives. With 10% late rows, 18% of ids
-  were replaced. Links follow the successor.
-- **Tags** are files in `events/tags/`, merged by pull request. Each holds the expected row
-  count and a hash, so it cannot quietly select other rows.
-- **One player for every kind,** with clock, strips, map and time controls. A phenomenology may
-  replace only the drawing, as the solar disk does in 30 lines.
+- **Identity.** A model run records its model ID, version, code and artifact digests, parameters,
+  random seed if needed, measurement model, exact inputs, interval and coverage. Equal inputs
+  and settings must reproduce the same scientific output regardless of arrival order.
+  Distinguish retry attempts from scientific runs.
+- **Results.** Commit run metadata, event records, clusters, membership and scores as a unit.
+  A membership links a run and event to a stable observation ID and its revision. A model may
+  group flashes into clusters and link several clusters to a storm. Keep confidence and
+  unassigned observations explicit. Multiple models can disagree without overwriting labels.
+- **Replays.** Address the exact run and event. Resolve members by ID, never by bounding box
+  or list position. Keep the referenced rows or their pinned inputs for retained runs.
+  Corrections produce a new run. Record related events for splits, merges or withdrawals.
+  Display any newer assignment separately. A replay uses the recorded members and pinned
+  context, with missing coverage shaded. Independent bursts six days apart must stay separate
+  even with uninterrupted files.
+- **Human tags.** Reviewed files under `events/tags/` specify their input, expected count,
+  membership digest and author. Store these selections separately from detector outputs.
+- **One player** supplies the clock, tracks, map and time controls. A phenomenology may
+  replace the drawing, as for the solar disk.
 
 ```python
-import dataviz as dv
-
-storms = dv.events("lightning", start="2026-12-17", least=1000)
-event = dv.event(storms.id[0])
-flashes = event.rows()  # exactly the members
+page = ci.page("lightning", window="6h", measurement_model="quality")
+storms = page.events("storm", model="cells", least=1000)
+if len(storms):
+    storm = page.event(storms.id[0], run=storms.run)
+    members = storm.members()
+    player = page.replay(storm)
 ```
 
-Addresses: `/e/<id>/`, `/api/event/<id>` and `/api/events/<kind>`.
-
-**Lost unless you ask for them:** playing a whole week of flares in one go, replaying a volcano
-without an alert, choosing the radius around a volcano, and the storm page's list of latest
-flashes.
+Use `/e/<run>/<event>/` for replays and `/api/events/<kind>` with explicit model and run
+selection for lists. Store the model alongside the run in links. Never substitute another
+model when the selected run is unavailable.
 
 ## Pages and notebooks
 
 ### The manifest
 
-`phenomenology.toml` describes the default page. A short one, complete and valid:
+`phenomenology.toml` describes the default page. The proposed fire manifest follows.
 
 ```toml
 # phenomenologies/fire/phenomenology.toml
@@ -446,27 +863,31 @@ windows = ["24h", "7d", "30d"]
 caveats = ["Cloud and swath gaps are not recorded."]
 
 [reads.detections]
-rows = "silver/fire/detections"
+rows = "phenomenologies/fire/merged/detections"
 rows_up_to = "24h"               # longer windows are answered from the summaries
-summaries = ["gold/fire/classes", "gold/fire/hourly", "gold/fire/strongest"]
+summaries = ["phenomenologies/fire/summaries/classes", "phenomenologies/fire/summaries/hourly", "phenomenologies/fire/summaries/strongest"]
 
 [[metric]]
+id = "detections"
 label = "Detections"
 stat = "count"
 
 [[metric]]
+id = "highest_power"
 label = "Highest power"
 stat = "max"
 field = "frp"
 unit = "MW"
 
 [[metric]]
+id = "median_power"
 label = "Median power"
 stat = "median"
 field = "frp"
 unit = "MW"
 
-[[metric]]                       # always four
+[[metric]]                       # optional
+id = "newest"
 label = "Newest"
 stat = "age"
 unit = "h"
@@ -476,8 +897,8 @@ id = "power"
 label = "Minimum power"
 field = "frp"
 op = ">="
-options = [0, 10, 100]           # each must be an edge of the summaries
-default = 0
+options = ["all", 10, 100]       # each numeric threshold must be a summary edge
+default = "all"
 words = "{v} MW and above"
 
 [list]
@@ -511,85 +932,64 @@ width = 2
 ```
 
 A panel in TOML and a component in Python are the same function with the same arguments. Wrong
-keys, columns and units are reported before anything is drawn. A small dataset needs one line:
-`scenes = "silver/fire/scenes"`.
+keys, columns and units are reported before anything is drawn. A small dataset can use
+`scenes = "phenomenologies/fire/merged/scenes"` in the `[reads]` table.
 
 ### Rows and summaries
 
-Thirty days of lightning are about 8 million flashes. Reading them takes 6 seconds and 1.7 GB,
-so long windows are answered from gold.
+The sampled 30-day trial used 20 minutes of lightning per hour. Reading its 7.9 million
+flashes took 6 seconds and 1.7 GB. Use summaries for long windows and retest on full hours.
 
-1. **The window decides.** Up to `rows_up_to`, every answer comes from the rows. Above it, every
-   answer comes from the summaries. The page says which. Fire and
-   lightning both change over after 24 hours.
+1. **The window decides.** Use rows up to `rows_up_to` and summaries for complete interior
+   hours above it. For an arbitrary UTC range `[start, end)`, recompute any partial boundary
+   hours from the matching pinned silver data. Never round a user's selection. Fire starts
+   at a 24-hour threshold. Measure lightning at six and 24 hours on full coverage.
 2. **Right, a range, or refused.** Counts, highest values and bars are exact. A median over
-   more than a day is a range, such as 5.01 to 5.62 MW. Anything gold cannot answer is refused,
+   a summary window is a range, such as 5.01 to 5.62 MW. Anything gold cannot answer is refused,
    with a sentence that names the window to choose.
-3. **Three summaries,** each per hour and satellite: `classes` (a histogram), `hourly` (cells of
-   one degree) and `strongest` (the 100 highest rows).
+3. **Three summaries per hour and satellite.** Use `classes` for the histogram, `hourly` for
+   one-degree cells and `strongest` for the 100 highest rows.
 4. **Limits are declared.** `classes` is always exact at 1, 10 and 100, `hourly` only at its
    `limits`. For 12 MW, add it to `edges` in `classes` and to `limits` in `hourly`. A filter on
    day or night needs that column as a label in all three.
-5. **`page.read` returns a table,** and components ask it questions. They do not know where an
-   answer comes from, so one notebook serves every window. For your own calculations,
-   `rows.frame()` gives a DataFrame of the rows, for windows that read rows. `rows.hourly()`
-   works in every window.
+5. **`page.read` returns a pinned dataset handle.** Components request statistics for the
+   current selection. For bounded reads, `flashes.array("energy")` returns one ArrayFrame
+   and `flashes.frame()` returns a DataFrame of aligned observations. Offer a smaller window
+   if the request exceeds the read budget. `flashes.hourly()` uses rows or compatible summaries.
 6. **Every filter applies to every panel,** including a default one, or the panel says why not.
    The prototype dropped a filter silently in three cases. `validate` has to test this by
    building each page on made-up rows, for every window and filter choice.
-7. **Gold must match silver.** The page works out up to two late days itself. With more it says
-   that summaries are being made.
+7. **Gold must match silver.** Recompute up to two late days from pinned inputs within the
+   read budget. Otherwise keep the last consistent release visible and show that an update
+   is pending.
+8. **Model and population must match.** Each summary identifies the measurement model,
+   inputs, units and eligible population. If no compatible summary exists, offer a supported
+   window or a bounded exact read. Array reads always return original-resolution values of
+   the selected dataset. Never present bins, sampled marks or an unrelated model as a full array.
+9. **Coverage travels with the answer.** Show observed duration, gaps, masks and overlap
+   handling. Preserve the choice of model on window changes.
 
-**Tested:** one unchanged fire notebook was right for 24 hours, 7 days and 30 days, and also worked
-in a live marimo kernel. About 3.9
-million numbers on the fire and lightning pages were compared with a plain count of all rows, and
-none was wrong. Made-up rows did find errors at the poles, with missing values or places, and
-with cells of 0.1 degree. A filter with a list of values failed on rows. Phase 10 fixes those.
+The fire and lightning prototypes compared millions of values with direct counts, using
+whole-hour windows. Retest partial hours, poles, missing values, negative measurements, 0.1°
+cells, list filters and combinations of models on the new storage layout.
 
-### The notebook
+### Reactive notebooks
 
-A notebook is optional. It shows the same page with your own analysis in it:
+[The notebook facade](#notebook-facade) opens a pinned page by default. Opt into refresh
+with these two marimo cells. A refresh replaces the complete selection coherently.
 
 ```python
-import dataviz as dv
+import constellation_insights as ci
 
-current, live = dv.follow("fire")  # the page, and "check for new data"
+current, live = ci.follow("lightning")
 live
 ```
 
 ```python
-strong = dv.ui.keep("strong", "10 MW and above", ["frp", ">=", 10])
-strong
-```
-
-```python
 page = current()
-rows = page.read("detections")
-```
-
-```python
-view = page.show(
-    dv.ui.map(strong.apply(rows), color="frp"),
-    dv.ui.hist(
-        strong.apply(rows),
-        x="frp",
-        bin=0.25,
-        xscale="log",
-        id="power",
-        title="Radiative power",
-    ),
-    dv.ui.series(
-        rows, y="frp", reduce="max", every="6h", id="peaks", title="Strongest detection"
-    ),
-    controls=[strong],
-)
+view = page.show()
 view
 ```
-
-`page.show` is the one function that plugs a notebook into the site. Header, periods, filters,
-list, map, details, sharing and replay come from the manifest. `dv.ui.custom` draws the marks
-that your own function returns. An Altair or Matplotlib chart goes in a cell of its own and needs
-that package installed. The open notebook shows it, `/p/fire/` does not.
 
 ### Studio views
 
@@ -597,8 +997,7 @@ that package installed. The open notebook shows it, `/p/fire/` does not.
 `/v/fire/presentation/` and `/v/fire/bulletin/`, with a kernel per reader.
 
 A view holds only its own sections. Page, styles, slide keys and print rules live once, in
-`assets/studio/<kind>.html`. It uses the names of the notebook's last cell. A metric is named
-after its label:
+`assets/studio/<kind>.html`. It reads the notebook's `view`. Use stable component IDs, independent of display labels.
 
 ```html
 <section>
@@ -612,105 +1011,91 @@ after its label:
 - A new kind of view is one more template.
 - `marimo-studio` is experimental. Keep the exact version, and all use of it in `ui/studio.py`.
 
-Proven for fire only. The other phenomenologies get theirs with their port.
+The prototype covered fire only. Check each new view against its operational page.
 
 ### Adding something
 
 | Command | Creates |
 | --- | --- |
-| `dataviz new phenomenology quakes --reads silver/earthquake/events` | Page, notebook, default view |
-| `dataviz new view quakes bulletin` | A Studio view with one section per panel |
-| `dataviz new constellation terra --norad 25994 …` | A constellation with one satellite |
-| `dataviz new source tide_gauges <url> …` | A source with one request |
-| `dataviz new notebook hot_spots fire_study.py` | A contributed study |
-
-Each command checks the whole tree and removes its files again if something is wrong. A
-satellite is written once: sources say `"satellites"` instead of repeating its number.
+| `constellation-insights new phenomenology quakes --reads phenomenologies/earthquake/merged/events` | Page and optional analysis starter |
+| `constellation-insights new model lightning density --event storm` | Detector declaration, script and a small example with expected membership |
+| `constellation-insights new view quakes bulletin` | A Studio view with one section per panel |
+| `constellation-insights new source tide_gauges <url>` | A source with one request |
+| `constellation-insights new notebook hot_spots fire_study.py` | A contributed study |
 
 ### Sharing and editable notebooks
 
-**Share** copies an address with the period, filters, selected row and data version. The same
-query works on the page, its Studio views and the notebook.
+**Share** serializes a selection with an absolute UTC interval, release manifest ID,
+measurement and event model versions, run, filters, sidebar section, selected observation
+or event, and active controls. Use stable observation IDs. Respect access checks whenever a
+link opens. Expired pins must show an explicit choice to use current data for the period.
+A reset invalidates prior links. Never silently show a different selection.
 
-- For about two days it shows the exact version. Later it shows the rows stored now for the same
-  period, and says so.
-- The names are `pin.gold.fire=<snapshot>` on every address, and `as_of=<time>` for events.
-- Pages open a recorded set of snapshots, so silver and gold always belong together.
-
-**Open in an editable notebook** downloads a `.py` file with the same page, period, filters and
-rows. Run it with `uv run marimo edit`, or upload it to MarimoHub.
-
-MarimoHub needs two additions: a runtime image with Python 3.14, marimo 0.25.2 and dataviz (it
-has 3.12 and 0.23.10), and later `/notebooks/new?from=<path>` for one click instead of an upload.
-
-**The way back** is `dataviz new notebook`, then a pull request. After the merge the study is
-served at `/n/<id>/`.
+**Open in an editable notebook** downloads a `.py` file that reconstructs the selection.
+Keep credentials out of generated code. Run with `uv run marimo edit` or upload to MarimoHub.
+Provide a runtime image with the project's Python, marimo and Constellation Insights versions.
+Later add `/notebooks/new?from=<path>` to MarimoHub. A study contributed by pull request is
+served at `/n/<id>/` once merged.
 
 ## One deployment file
 
+Keep daily configuration short. Connection settings and physical bucket assignments belong
+to the deployment. The science tree refers to logical products and bindings.
+
 ```toml
-# dataviz.toml
+# constellation-insights.toml
 [deploy]
-phenomenologies = ["fire", "lightning"]   # omit to enable every folder
-constellations = ["jpss", "goes-r"]       # omit to keep each file's own `enabled`
-health = true                             # sources behind state of health and calibration
+organization = "constellation-insights"
+phenomenologies = ["lightning"]
+constellations = ["goes-r"]
+health = true
 
 [storage]
-# backend = "local"                       # omit to detect Polaris, as today
-atlas = ".local/atlas"
-lake = ".local/lake"
-prefix = "constellation"
-layout = "sources"                        # what pages read. "tiers" after the migration
-read_workers = 4
+backend = "polaris"
+read_workers = 16
 
-[backup]                                  # optional. Without it nothing is backed up
-to = "/mnt/backup/dataviz"                # a folder on another disk, or "s3://bucket/path"
-keep_days = 30                            # and one state a month
+# Optional for a restricted deployment. Omit to include all enabled members.
+[deploy.satellites]
+goes-r = ["goes-19", "goes-18"]
+
+# Optional backup target, separate from the lakehouse.
+# [backup]
+# to = "/mnt/backup/constellation-insights"
+# keep_days = 30
 ```
 
-- **Sources follow** from what the enabled pages, datasets and event kinds read, plus orbits and
-  stations. A page that reads gold pulls in its silver, its bronze and their sources.
-- **Precedence** is environment, then file, then default. Passwords and keys, such as those for an
-  S3 backup, come only from the environment.
-- **Found at** `DATAVIZ_CONFIG`, else the nearest `dataviz.toml` above the working directory, else
-  the checkout's own file. The one in use is logged.
-- **Shared stores.** Publishing a narrower set over a wider one is refused unless the prefix
-  differs or `--replace` is given.
+- Omit a list to use enabled declarations. A member allowlist narrows the family. An explicit
+  disable wins. Resolve the full dependency tree including contextual data, orbits and health.
+  Show required ground feeds and cross-catalog reads. Report a conflict if a required input is
+  disabled. Omit optional context with a visible notice.
+- Settings resolve from environment, then file, then defaults. Use `CONSTELLATION_INSIGHTS_CONFIG`
+  to select a file. Otherwise look for the nearest `constellation-insights.toml` starting in the
+  working directory and searching its parents, then use the checkout's file. Log the file
+  used. Keep keys outside declarations. Support an explicit local backend and local root.
+- Keep previews and local studies out of shared write targets. A deployment has a single
+  writer authority for each shared output. Refuse replacement by a narrower dataset unless
+  it is explicitly redefined as a new product. Validate organization and catalog bindings
+  before writes.
 
 ## Deployment, checks and previews
 
-**One commit becomes one image.** The pages and the Airflow job run from it, so they always have
-the same code and declarations. Today `install_dags.py` copies the working tree, including
-unfinished files.
+Build one image from the reviewed commit for pages and Airflow, including adapters and
+declarations. Use `constellation-insights run --follow` and `constellation-insights serve`
+locally. Use the chart and single DAG on the active kind lakehouse. OpenShift uses another
+set of values.
 
-| Where | How | Use it for |
-| --- | --- | --- |
-| One machine | `dataviz run --follow` and `dataviz serve` | Development, a demo |
-| **The kind lakehouse** | Helm chart, Airflow | **Start here.** Store and Airflow are there |
-| OpenShift or another cluster | Same chart, other values | When others need to reach it |
-
-### A pull request
-
-1. **Checks** run on GitHub without secrets: lint, Python, node, declarations, pages, chart,
-   image and documentation. One check, `ready`, is required.
-2. **A comment** names the pages to look at, the platforms added and what needs a careful look,
-   such as a new host to contact.
-3. **A preview** runs the pull request's image beside production. It reads the shared store with
-   a read-only account. Everything it writes goes to a private folder that disappears with it. A
-   new source is collected there once.
-4. **Merge, then approve the release.** The new version starts, draws its pages and only then
-   takes over. In a test, 7,958 requests during releases, a broken version and a rollback were
-   all answered.
-5. **Rollback** points back to the earlier image. It does not undo data: an old version cannot
-   write after a new one added a column. So add a column in one release and use it in the next.
-
-- **Changing only a TOML file is a release too.** It adds about 0.1 MB to the image. Two halves
-  of the system otherwise disagree about what is declared.
-- **Previews are started by a script first.** Argo CD can do it automatically later, once a
-  second person reviews. The kind cluster only answers on your own machine.
-- **Pull requests from forks** get checks but no preview.
-- "MR" is read as a GitHub pull request, because the remote is on GitHub. The steps are in
-  scripts, so GitLab needs only another wrapper.
+1. Run lint, Python, Node, declaration, page, documentation, chart and image checks without
+   secrets in pull requests. Require a single `ready` result.
+2. Show changes in spacecraft, requests, destinations, grants needed, array shapes,
+   measurement populations and models. Report quota changes and new hosts.
+3. Preview reviewed changes against pinned read-only inputs. A preview can collect into its
+   private storage once. Run no production schedules. Forks receive checks only.
+4. Release the same image to site and controller. Drain the previous writer before activating
+   its successor. Check readiness, published views and a real collection cycle.
+5. **Recovery.** Roll back an image only when its reader and writer have been tested against
+   the current store. For breaking changes in development, stop jobs, correct the release
+   or provision a fresh generation and re-fetch. Never depend on an older writer accepting
+   a newer schema.
 
 ## Documentation
 
@@ -721,27 +1106,25 @@ therefore the version that is running, also in a preview.
 | --- | --- |
 | Start | Introduction, quick start, using the application |
 | In a notebook | Plots and components, replays and events, analysis, sharing, MarimoHub |
-| Add | Phenomenology, notebook, Studio view, constellation, source, dataset, event kind, tag |
-| Declaration files | One generated page for **each** file type: source, constellation, phenomenology, dataset, event kind, tag, Studio view, `dataviz.toml`, notebook header |
+| Add | Phenomenology, notebook, Studio view, constellation, source, dataset, model, event kind, tag |
+| Declaration files | Generate a page each for source, constellation, satellite, instrument, phenomenology, dataset, model, event kind, tag, Studio view, `constellation-insights.toml` and notebook header |
 | Look up | Components, commands, environment variables, sources, constellations, pages |
-| How it works | Architecture, storage tiers, controller, events |
+| How it works | Architecture, Huron and Polaris, ArrayFrames, tiers, controller, models, events |
 | Operate | Where and how to deploy, pull requests and previews, lakehouse and Airflow, backup and restore, troubleshooting |
 
 - **The reference cannot drift.** It is printed from the tables the loader checks with. A key
   without a meaning or an example fails the build, and so does a file type without a page.
 - **Examples run** in the tests, in a temporary copy with the bundled data.
-- **Not in the prototype yet:** the pages on adding a notebook, dataset or tag, replays, sharing,
-  MarimoHub, the controller, and backup and restore. The generated pages for datasets, event
-  kinds, tags and Studio views are missing too.
-- **Every page says** whether it describes today, the plan, or both.
-- **Each phase updates the pages it makes untrue,** in the same pull request.
+- Document both the short examples and the complete expanded configuration. Include a guide
+  from a blank notebook to a saved comparison of two storm models. Update those pages and
+  examples in the same pull request as the code.
 
 ## Performance
 
-Measured on one desktop with 32 cores, over 30 days: 2.8 million fires and 7.9 million flashes,
-made by repeating real days. Times are the first build of a page in a new process, in
-milliseconds, as the median of five. The store was RustFS with its data in memory. A small proxy
-added the delay of another machine, each way: 2 ms away adds at least 4 ms to a request.
+The prototype ran on a 32-core desktop. Repeating real days supplied 2.8 million fire
+detections and 7.9 million flashes over 30 days. Times are the median of five initial page
+builds in fresh processes, in milliseconds. RustFS held the data in memory. A proxy added
+latency in each direction, so a 2 ms delay added at least 4 ms to a request.
 
 | Page | Requests | Same machine | 2 ms away | 10 ms away |
 | --- | --- | --- | --- | --- |
@@ -753,48 +1136,48 @@ added the delay of another machine, each way: 2 ms away adds at least 4 ms to a 
 | **Fire, 30 days, gold in monthly partitions** | 127 | 345 | 390 | 584 |
 | **Lightning, 30 days, gold in monthly partitions** | 123 | 263 | 310 | 508 |
 
-The last three rows also read many columns at once: 64 on the same machine and for 7 days, else
-16. Far away, 16 was as fast as 64 for 30 days. **The plan uses that layout, with 16.**
+The last three rows used 64 parallel column reads locally and for seven-day windows,
+and 16 for remote 30-day windows. In that last case 16 was as fast as 64.
+Start with 16 and remeasure on the new layout.
 
 | Also measured, on local storage | Result |
 | --- | --- |
 | Page data sent | At most 0.70 MB, or 0.23 MB compressed. The first design sent 39.7 MB for fire, 109.5 MB for lightning |
-| 30 days from rows instead of gold | Fire 2.7 s, lightning 6.0 s and 1.7 GB of memory |
-| `dataviz run` with nothing due | 1.0 s |
-| `dataviz run` with one hour of new rows | 14 s with four jobs. One job took 1.8 times as long in an earlier test |
+| 30 days from rows | Fire 2.7 s, lightning 6.0 s and 1.7 GB of memory |
+| Prototype controller with nothing due | 1.0 s |
+| Prototype controller with one hour of new rows | 14 s with four jobs. One job took 1.8 times as long in an earlier test |
 | Finding an event by its id | 44 ms |
 | Comparing declarations with the stores | 0.09 s for 98 datasets |
 
-**The price of monthly gold:** rewriting one subject's gold each hour takes 0.9 s instead of 0.5 to
-0.6, or 6 s instead of 4.4 with the store 10 ms away. It adds about 4 MB each time, which makes
-about 190 MB per subject (calculated) until old snapshots expire after two days.
+**Monthly partition costs.** The hourly rewrite for one subject grew from 0.5–0.6 s to
+0.9 s locally and from 4.4 s to 6 s with 10 ms of latency. Each rewrite added about 4 MB.
+Retaining two days of superseded snapshots would cost about 190 MB per subject.
 
 **Lightning was measured with 20 minutes an hour.** Full hours bring three times the rows. By
 estimate, the 24-hour page then needs about 0.7 s, and a filter change about 0.3 s, which is over
-its limit of 0.2 s. Phase 10 measures it. If that holds, rows serve a new 6-hour window, and 24
+its limit of 0.2 s. Phase 5 measures it. If that holds, rows serve a new 6-hour window, and 24
 hours come from the summaries.
 
-**Not measured:** the time Polaris adds, a store on a real network and disk, several readers at
-once, and the rewrite at the end of a long month. The monthly layout was tried on its own, not yet
-in the joined prototype, and the test suite was not run on it.
+**Outstanding measurements.** Measure Polaris overhead, network and disk storage, concurrent
+readers and rewrites at the end of a long month. The monthly layout was tested in isolation.
+The full test suite and integrated prototype still need to exercise it.
 
 ### Design rules
 
-1. **Cap the rows sent, not the rows counted.** Numbers use every row. The list, map and scatter
-   marks get 5,000.
-2. **Cache built views** by page, data version, window and filters. One request builds a missing
+1. **Count all eligible rows.** Limit the list, map and scatter plots to 5,000 marks each.
+2. **Cache built views** by authorization scope, release, page and complete selection. One request builds a missing
    view while the others wait.
 3. **Cache decoded rows.** Filters a reader can change are applied after this cache.
 4. **One server process,** so the caches are shared.
 5. **Build default views ahead,** before readers are switched to new data.
 6. **Monthly partitions in gold,** with a note for each day, so that only changed days are computed
-   again. In silver and gold a column is one chunk, exactly as long as its partition. A longer
-   chunk was slower and doubled the memory. Bronze uses chunks of 16,384 rows instead of 4,096.
+   again. Start with one chunk per partition for 1-D summary columns. A longer
+   chunk was slower and doubled the memory. Trial 16,384 observations per chunk for irregular source arrays. Tile grids according to typical slice sizes.
 7. **Read all columns of all partitions at once,** with 16 requests in parallel. Read only named
    columns, send each one once, and keep repositories open between requests.
 8. **Work out partition names from the window.** Listing them takes 537 ms after ten years.
 9. **Count only changed partitions.** Counting all of them doubles the commit time in a year.
-10. **Ask which partitions changed** before reading any: compare stamps.
+10. **Compare partition stamps** before reading data to identify changed partitions.
 
 ### Budgets
 
@@ -813,350 +1196,185 @@ The default page is 24 hours for lightning and 7 days for fire. Where nothing el
 store is on the same machine. Times are medians. The last three lines come from the earlier
 prototype of the page engine, and 8 to 14 ms is what 95% of requests stayed within.
 
-Pytest checks what does not depend on the machine. Timings are run by hand at the end of Phases
-7, 10, 11 and 12, with nothing else running, on RustFS and Polaris.
+Treat all timings as baseline measurements of earlier prototypes. Repeat on the revised
+layout, including catalog lookups, both models, partial-hour reads, continuous GLM, end of
+month rewrites and concurrent readers. Check payload and duplicate-build limits in CI.
 
 ## Phases
 
-Sizes are relative. Each phase ends with [Verification](#verification) passing and the site
-serving every enabled page.
+The first deliverable is a scientist opening a lightning notebook from a clean deployment,
+choosing a measurement model, comparing storm assignments and sharing a replay. Use the same
+loader, writer and renderer that the rest of the system will use. The full-stack rehearsal
+precedes the switch. Other phenomenologies follow the working example.
 
-| Phase | Work | Size | Needs |
-| --- | --- | --- | --- |
-| 0 | Protect the data, set the baseline | M | |
-| 1 | Move into packages | M | 0 |
-| 2 | One loader, one project file | L | 1 |
-| 3 | Image, checks, releases | M | 2 |
-| 4 | Storage writer and places | L | 2 |
-| 5 | Controller | L | 3, 4 |
-| 6 | Migrate and switch | L | 3, 5 |
-| 7 | Silver, gold and events | L | 5 |
-| 8 | Previews | M | 3, 7 |
-| 9 | Page manifests | M | 2, 7 |
-| 10 | Engine in Python | L | 7, 9 |
-| 11 | Engine in browser and server, replay player | L | 10 |
-| 12 | Notebook API, sharing, Studio, first pages | L | 11 |
-| 13 | Space weather and volcanology | L | 12 |
-| 14 | Overview, navigation, Analysis, MarimoHub | L | 12 |
-| 15 | Remove the old path | M | 6, 13, 14 |
+### Phase 0. Establish the development baseline
 
-Steps 1 and 3 of Phase 9 can run beside 4 to 6. Phase 7 can be built on local data during the
-week in which the old and the new pipeline run side by side. Phases 13 and 14 can run side by side.
+- Bring the useful prototype fixtures and regression tests into version control. Start CI,
+  the documentation site and a clean-checkout test. Preserve scientific examples while
+  removing Findings, story groups and tests for discontinued behavior.
+- Keep existing maintenance paused. Inventory the old jobs and resources by owner for
+  retirement. Do no maintenance work on their data and build no migration tool.
+- Give the new application an empty-store mode and an explicit offline fixture mode.
+  Retire the Atlas code, weekly publisher, bootstrap from samples, old URLs, commands and
+  tests that require those paths as their entry points are replaced. Keep the running
+  deployment separate from the new build until Phase 6.
 
-### Phase 0. Protect the data, set the baseline
+**Exit.** CI runs without a live store or private prototype files. Starting the new site
+on empty storage reports coverage pending. It writes no data.
 
-1. ~~Stop deletions on the live cluster.~~ Done on 2026-12-18.
-2. ~~Commit the work in progress, including the retention change, on a new branch.~~ Done on
-   2026-12-18, on `phenomenology-framework`.
-3. Count a killed run's download against its budget. This is a bug today.
-4. Remove the 90-day clean-up of daily Atlas tags in `jobs.py`. Then install 3 and 4, and the run
-   log without its 90-day limit, on the live cluster, because it runs a copy of its own. **Needs
-   your approval.**
-5. Remove Findings and the story groups with the script. On a copy this was 26 files and about
-   1,400 lines less, with both suites passing.
-6. Add the checks to GitHub, without the image. Ignore ruff's PLR1711 for notebooks, because
-   marimo writes such lines. From Phase 12, ignore it and B018 in the folder notebooks too.
-7. Start `website/` with the pages that describe today, and serve `/docs/`. Its check must load the
-   bundled samples first, or it fails on a clean checkout.
+### Phase 1. Declarations, packages and author tools
 
-**Exit:** no job on the live cluster deletes anything by age. The checks are green on GitHub.
+- Implement `constellation-insights.toml` selection and `CONSTELLATION_INSIGHTS_*` overrides.
+  Test configuration precedence in the CLI and Python package.
+- Establish the [package dependencies](#package) and enforce them with `tests/test_layers.py`.
+  Consolidate declaration loading and derive reference docs from the same field definitions.
+- Implement family defaults, member files, product request templates, model and page
+  discovery, the deployment selector and `constellation-insights plan --explain`. Generate example
+  declarations and show the expanded dependency graph before any network calls.
+- Test both positive and negative paths for source routing, disabled platforms, deployment
+  restrictions, time windows, model inputs and alias collisions.
 
-### Phase 1. Move
+**Exit.** Adding GOES-18 to a GOES-19 deployment with the family enabled changes one file.
+A test detects the new requests, repository, merged inputs and navigation without changing
+the source, page, controller or core. An incompatible payload gives a file-specific error.
 
-1. Run the move script: one commit, no change in behaviour. If it conflicts, run it again
-   instead of merging by hand. Correct it first: take `story.css` and `story.js` off its asset
-   lists, because Phase 0 deletes them, and let it also rewrite `notebooks/soh/*.py`.
-2. Add `tests/test_layers.py`. Two small changes make it pass: `overview_layers` moves to
-   `ui/overview.py`, and `validate.run` receives the component module.
-3. Fix three references that fail silently: the code `archive.code()` generates, the logger name
-   `dataviz.fetch`, and the file patterns in `validate._outside`.
-4. Keep the text `"dataviz.aggregations:compute"`. It is stored in published snapshots, and
-   renaming it changed results without an error.
-5. Keep every `__init__.py` empty except the top one, which loads on first use. From Phase 10
-   `ui/__init__.py` holds the components, so that `dv.ui.hist` works.
+### Phase 2. Organization, catalogs and ArrayFrames
 
-**Exit:** all tests pass. `dataviz export` gives the same page data, compared as parsed JSON.
+- Verify Huron reconciliation when its service is available. Provision isolated Polaris
+  catalogs and grants for the rehearsal, preserving the organization boundary. Test
+  registration collisions, read-only access, credential refresh and cross-catalog denial.
+- Implement the address resolver, writer and readers. Store original GLM observations,
+  quality and granule coverage. Test a grid and swath as well as point observations.
+  Test a NASA product for a NOAA platform. Check xarray and native coordinate agreement.
+- Implement revision and quarantine handling, `as_of`, locking and retries. Validate stored
+  identities before each run. Partition high-volume observations daily and smaller groups
+  monthly as a starting point. Benchmark the mix of original and derived groups.
 
-### Phase 2. One loader, one project file
+**Exit.** A bare organization can be provisioned twice without duplicate registrations.
+Round-trip real and generated arrays, including fill values, missing channels and slices.
+Check at least 300 generated revision histories against a reference locally and on RustFS.
 
-1. `declarations.py` replaces the four loaders, with the key tables and the generated reference.
-   Old and new objects must compare equal.
-2. `config.py` with a frozen `Project`. Use it in the four places that work out the root folder,
-   and for all `DATAVIZ_*` settings.
-3. Filter by `[deploy]`. Keep a *declared* list for checks and an *enabled* list for use. Until
-   Phase 9, a table in `declare/` says what each old page reads, made from `weekly.FEEDS` and
-   `archive.BEHIND`.
-4. Tolerate a disabled page everywhere one is assumed: 12 functions and 4 places in notebooks
-   and JavaScript. The list is in `findings/` of the prototypes.
-5. A page whose data is missing shows "not yet published". Today it stops the whole site.
-6. Read `"satellites"` in sources, and add `slug`, `rename` and `reach`.
+### Phase 3. Workflow controller and deployable image
 
-**Exit:** `catalog.py`, `registry.py` and `declare.py` are gone. Each phenomenology works alone.
-The committed `dataviz.toml` enables everything and changes nothing.
+- Implement the task graph, collection, resumable backfill, repair, new-store maintenance,
+  optional backup and restore, status checks and the single Airflow DAG. Reserve a worker
+  and download capacity for live data. Test concurrent workers writing related groups.
+- Build the image, chart, readiness and health endpoints and release script. Run on
+  scratch storage. Use fixtures for live-only feeds during rehearsal so the current
+  deployment remains the only live poller.
 
-### Phase 3. Image, checks, releases
+**Exit.** One and four workers produce the same arrays. Kill and restart workers during
+downloads, multi-satellite writes and ledger updates. Verify recovery, accounting, lease
+expiry and operation across midnight. Test backup disabled and a restore to a fresh target.
 
-1. `Containerfile` built from a commit, never from the working tree. Adapter packages are
-   installed during the build.
-2. `dataviz serve --host`, `/healthz` and `/readyz`.
-3. The Helm chart and `release.sh`. The existing DAGs run as pods from the image.
-4. Delete `install_dags.py`. **Needs your approval:** it changes the lakehouse's Airflow values.
+### Phase 4. Products, models and release manifests
 
-**Exit:** a poll and a publication succeed from the image. Pages and Airflow report the same commit.
+- Implement single-satellite processing, merged flashes and coverage, weather context,
+  summary datasets, the model interface, event kinds, membership, tags and release pins.
+  Share the same stale-day calculation between pages and scheduled jobs.
+- Test the quality screen and two independently versioned storm algorithms against identical
+  snapshots. Include late corrections, withdrawals, overlaps, missing files, empty hours,
+  continuous observations, storm splits and cross-midnight joins.
 
-### Phase 4. Storage writer and places
+**Exit.** Incremental, shuffled and batch runs agree for each model. A second detector adds
+results without changing measurements or the first detector. A crash leaves the previous
+published selection usable. Changing a derived group never causes an endless rebuild.
 
-1. `lake.write` with history, `_seen`, `as_of`, stamps, retry and the bronze guard. It is the only
-   way to change bronze.
-2. `places.py`, with a file of all expected paths that a test compares. Changing it means moving
-   data.
-3. Nested namespaces in `polaris.py`. Creating a repository twice opens it.
-4. Give the three ledgers (lists of files already read) `time` in their key. For the seven
-   datasets whose key has no time, keep an index from key to partition.
-5. `ops/quarantine`, and `ops/raw` for feeds that cannot be asked again. Remove the filters from the
-   sources and add the discarded columns. The old pages keep the old filters when they read. The
-   run log has no age limit.
-6. Compare declarations with the stores, as `dataviz validate --stores`. The code goes into
-   `storage/identity.py`. Register stores that already exist on object storage once, because it
-   lists only those it created.
+### Phase 5. Lightning rehearsal
 
-**Exit:** 300 random histories equal the model, locally and on RustFS. Today's clean-up cannot
-delete from bronze.
+- Build the common page renderer, notebook facade, right sidebar, browser player and
+  shareable selections. Implement supported windows over exact rows and summaries.
+  Serve `/p/lightning/` and a pinned event replay without a kernel. Exercise an editable
+  notebook and a Studio view from the same selection.
+- Run Airflow → Polaris → RustFS → merge → models → page on isolated fresh targets.
+  Use full-hour GLM inputs. Measure the default page, model changes, late summaries,
+  cache behavior and memory. Decide whether 24 hours uses summaries.
+- Compare every answer to an independent calculation, including a seven-day window
+  starting at 12:30 UTC, incomplete granule coverage and observations on the boundary.
 
-### Phase 5. Controller
+**Exit.** A scientist can switch models, explain a disagreement, replay the exact members
+and reopen the same selection in an editable notebook. Turning a visual filter on and off
+does not change stored assignments. Two distant bursts never merge merely because files
+arrived continuously. Get scientific review of the masks and detector parameters.
 
-1. State and leases per task, in `ops/state`.
-2. `graph`, `plan`, `execute`, `run`, with `collect`, `repair`, `maintain` and `publish`, following
-   the [rules](#rules-the-controller-must-follow).
-3. Close the gaps in rules 10, 12 and 16. Shorten the hour for which a lost pod blocks its source.
-4. Keep one of the four places free for collections, and share the days of a long rebuild between
-   the others. Today's prototype computes them one after another.
-5. `plan`, `run`, `run --follow` and `status` replace `pipeline run`, `repair`, `gc` and
-   `backfill`. `run collect:… --from --to` fetches a past period day by day. The other commands
-   go in Phases 10 and 15.
-6. The one DAG, tried on a scratch store. It goes live in Phase 6. Until then the cluster keeps
-   the image from before Phase 4. Run `status` from a timer outside Airflow too.
-7. The optional `backup` task and `dataviz restore`.
+### Phase 6. Switch the development stack
 
-**Exit:** kill tests pass on RustFS and Polaris. One job and four give the same rows. A restored
-backup equals the original, and without `[backup]` nothing is copied.
+Follow [the development reset](#polaris-and-the-development-reset). Retire the six DAGs
+and installer and enable one controller and the new site. Start with the demonstrated
+lightning deployment. Fetch current data first and then a bounded historical interval.
+Keep external development workloads and the rest of the cluster running.
 
-### Phase 6. Migrate and switch
+**Exit.** Only the new controller polls. The site and Airflow report the same commit.
+Every requested hour has recorded coverage or an explicit gap. The application can restart
+from an empty store and recover with no dependence on any prior system.
 
-Follow [Migration](#migration). Create namespaces, repositories and the rights of the writer and
-reader accounts during deployment. Turn on bucket versioning first. The one DAG starts here. The
-six old ones run beside it until a week after the switch, then they are deleted. Only one side
-publishes the old pages' week. **Needs your approval** before it writes to the live catalog, and
-again before the switch. The originals stay in place, so this test
-environment needs no backup first. A production deployment should switch `[backup]` on before it.
+### Phase 7. Previews and author experience
 
-After the switch, collect every minute of lightning:
+Implement isolated previews, the change report, the remaining `constellation-insights new` commands,
+notebook generation, stable component IDs and Studio templates. Enforce import and data
+access boundaries for custom components. Serve versioned documentation at `/docs/`.
 
-1. Remove `minutes` from both requests in `sources/noaa_glm/source.toml`. Change `sampling` there,
-   and the warning on the lightning page, because flashes can then be counted.
-2. Raise `max_mb_per_day` from 750 to about 2,500, because a day grows from 0.6 to 1.8 GB.
-3. Fetch the missing minutes back to the first collected day, with `run collect:noaa_glm --from`.
-   Each past day is about 1.2 GB. NOAA keeps the files in an open bucket.
+**Exit.** Two previews can add a model or page, run and disappear without modifying shared
+data. A new notebook takes only component calls and analysis. All examples run in CI.
 
-**Exit:** on seven days, the new layout holds every row of the old one with equal values, and no
-source is later than before. `constellation_maintenance` is not needed any more, and its
-replacement cannot delete rows. Every hour of lightning has all its files.
+### Phase 8. Additional science pages
 
-### Phase 7. Silver, gold and events
+Build fire, weather and earthquake, then space weather and volcanology. Add the remaining
+derived algorithms, satellite positions, custom solar-disk and terrain panels, measurement
+and event models, presentations and bulletins. Include state of health and calibration.
+Validate each independent deployment and preserve useful scientific features explicitly.
 
-1. `derive` with the six kinds and [monthly gold](#design-rules). Build fire, lightning and
-   `silver/weather/reports` first, because storms show it, then the others.
-2. The faulty-pixel rule for lightning. One pixel otherwise makes the second and third largest
-   storms, and another makes smaller ones. Someone who knows the instrument should review the third
-   pixel it found. Set the storm rule on full hours of lightning, because three times the flashes
-   change storms and their ids.
-3. Convert the six algorithms that give equal results.
-4. Events: detectors, runs, ids, members. Then tags, with new hashes, because they contain the
-   dataset's name. Publish no event before the names are final.
-5. `events/<kind>.toml` replaces `[[events]]` in today's phenomenology files. The old pages read
-   those until Phase 15, so leave them in. The panel kind of the same name becomes `timeline`.
-6. Move satellite positions to `silver/orbits`.
-7. Close the gaps in rules 8 and 13, and refuse scripts that read files.
+**Exit.** Every enabled page renders on its own. Every panel supports its filters or states
+why it cannot. Flares, volcano alerts, earthquakes and storms replay with their context.
+No page identifiers are hardcoded in the server, renderer or controller.
 
-**Exit:** an updated result equals one built from nothing, for every dataset and kind. Batch,
-hourly and random order agree. Reading 30 days of gold takes less than 2 s on RustFS and Polaris,
-on a store with a year of partitions.
+### Phase 9. Overview, analysis and release readiness
 
-### Phase 8. Previews
+Build the overview clock, navigation, products, Analysis, offline export, contributed
+studies and MarimoHub runtime. Coordinate the one-click notebook route with MarimoHub.
+Verify the Huron links and metadata relationships when its native binding operations are
+available. Preserve separate status for an unavailable integration.
 
-1. The private folder for writes, `dataviz preview`, the plan comment.
-2. `release.sh <commit> preview-<n>` and a read-only preview account.
-3. Optional, later: registry, release workflow and Argo CD.
-
-**Exit:** two previews run beside production and disappear. A preview that adds a page, a source
-and a constellation makes no write request to the shared store.
-
-### Phase 9. Page manifests
-
-1. `ui/components.py` with a signature for every panel kind, then the manifest tables.
-2. Write the six manifests over silver and gold.
-3. Port the 11 modules that use page names to read them from the declarations.
-4. `dataviz new phenomenology`, `constellation` and `source`. The first writes only the page until
-   Phase 12 brings notebooks and views.
-
-The hooks that moved weekly publication into each folder are **dropped from this plan**. The old
-pages keep `weekly.py` as it is until they go.
-
-**Exit:** a new folder passes `dataviz validate` without an edit under `src/`. Phase 11 draws it.
-
-### Phase 10. Engine in Python
-
-1. `pipeline seed` becomes a task that fills `silver/imports`, so every page has offline data.
-2. Settle the format of the data a page receives, the *View*. Then store a sample of it, and write
-   the test that compares pages with that sample.
-3. The component bodies, `view.build` with the row cap, and an error text per panel, so that one
-   panel cannot fail the page.
-4. Read through a set of allowed datasets, so an undeclared read is an error.
-5. The table that answers from rows or summaries, and one public function in `derive/days.py` that
-   says which days are late. Controller and pages both use it. The two prototypes do not fit
-   together yet because of it.
-6. Measure the lightning page with full hours, and set `rows_up_to` from the result.
-7. Fix the errors listed under [Rows and summaries](#rows-and-summaries), and test every filter
-   against every panel.
-
-**Exit:** pages match the sample. They equal a plain count of all rows in every window, also for
-made-up awkward rows. A cap changes no number. The size budget holds.
-
-### Phase 11. Engine in browser and server, replay player
-
-1. Shared helpers into `assets/core/kernel.js`. One draw function per mark.
-2. Routes `/p/<id>/`, `/e/<id>/`, `/api/view/…`, `/api/event/…`, `/api/rows/….csv`, `/assets/p/<id>/`.
-3. Both caches, the build limit and the memory limit.
-4. The replay player for every event kind, with the hours that were not observed shaded.
-5. Folder scripts run in their own scope. Two folders that both defined `layout()` silently ran
-   the wrong one.
-6. "A new version is running" on open pages.
-
-**Exit:** fire and earthquake render from their manifests without a network. A browser test opens
-every panel kind and plays every event kind.
-
-### Phase 12. Notebook API, sharing, Studio, first pages
-
-1. `dv.page`, `dv.follow`, `page.read`, `page.show`, `page.replay`, `dv.events`, `dv.event`, `dv.tag`.
-   The last four are in no prototype under these names.
-2. The absolute period, `where`, pins, **Share**, and the generated notebook.
-3. The Studio provider, the templates, `dataviz new view`.
-4. Port **fire** as the template, then weather, earthquake and lightning, each with its
-   presentation and bulletin.
-5. Extend `validate` to notebooks and views.
-
-**Exit:** old and new pages are compared side by side, and you accept each listed difference. One
-link opens the same rows on page, view and notebook.
-
-### Phase 13. Space weather and volcanology
-
-1. Solar disk and volcano terrain become custom panels in their folders.
-2. Their Studio views, events and remaining algorithms.
-3. `/<slug>/` redirects to `/p/<slug>/`, with a mapping for the saved parameters.
-
-**Exit:** you accept each listed difference from the old pages. Every flare and volcano alert
-plays. Every old address with saved parameters opens the same thing on the new page.
-
-### Phase 14. Overview, navigation, Analysis, MarimoHub
-
-1. The overview, with one layer per enabled phenomenology and the player's clock.
-2. The directory and the pages `/s/`, `/d/` and `/n/`.
-3. Analysis on silver and gold, also for an event.
-4. `dataviz new notebook`, the runtime image for MarimoHub, then the one-click address. **Needs
-   your approval:** it changes the MarimoHub repository.
-5. State of health, calibration, the products panel and `export` read the lake, not the Atlas.
-
-**Exit:** a study goes from a page to MarimoHub and back through a pull request. With the Atlas
-moved away, every page and `export` still work, with any set of enabled pages.
-
-### Phase 15. Remove the old path
-
-Delete the old notebooks, `notebooks/studio/`, `atlas/`, `publish/`, `algorithms/`,
-`assets/legacy/`, `phenomenologies/*.toml`, the old scripts and commands, the modules in `ui/` that
-read the Atlas, and the reading of old dataset names. `legacy/atlas` stays in the store as
-read-only history.
-
-**Exit:** a test adds a constellation, source, dataset, event kind, page and Studio view, and
-serves them with no edit under `src/`. No documentation page is marked as planned.
-
-## Features that change
-
-| Feature | Plan | Phase |
-| --- | --- | --- |
-| State of health and calibration | Stays a core page | 1, 14 |
-| Storm, flare and volcano replays | Events and the one player | 11 to 13 |
-| Lightning clusters | `storm` events, everywhere instead of in four boxes | 7 |
-| Products panel | Reads gold | 13, 14 |
-| Minimum filter with quartiles | Stays, as a filter | 12 |
-| Historic ranges | Any period, since nothing is deleted | 12 |
-| `?snapshot=` and `DATAVIZ_SNAPSHOT` | Pins and `as_of` | 12 |
-| "Load new data" | Per page instead of per site | 11 |
-| `export` of all pages to one file | Stays | 14 |
+**Exit.** A scientist adds a constellation, source, product, model, page and Studio view
+without editing `src/`. A shared event opens in MarimoHub and returns as a reviewed study.
+Check documentation, accessibility, deployment, recovery and all performance budgets.
 
 ## Open decisions
 
-None of these blocks Phases 0 to 3.
-
-| Question | Recommendation | Needed by |
+| Decision | Starting recommendation | Resolve by |
 | --- | --- | --- |
-| Keep raw responses of small feeds that forget? | Yes, 4 to 5 GB a year | Phase 4 |
-| Are the replay features listed as lost acceptable? | Yes, add back on request | Phase 13 |
-| May scientists tag events without review? | No, by pull request | Phase 7 |
-| Who reviews, and from which computer? | You, on this machine, at first. Anyone else needs a cluster they can reach | Phase 8 |
-| Must a shared link show the exact version for good? | No: exact for two days, then today's rows with a notice | Phase 12 |
-| Publish the documentation on GitHub Pages too? | No, that makes it public | any time |
-
-## Risks
-
-| Risk | Mitigation |
-| --- | --- |
-| The new storage has not run on the live setup | Phases 4 and 5 test on RustFS and Polaris. Phase 6 runs the old and the new pipeline side by side for a week |
-| The disk with the store fails | Accepted for the test environment. Production sets `[backup]` |
-| Three times as many flashes make the lightning page slow | Measured again in Phase 10. If needed, 24 hours come from the summaries too |
-| Rows and columns that sources leave out today go on being lost until Phase 6 is live | Phases 4 to 6 come before all work on pages. Feeds that can be asked again are fetched later |
-| A provider changes its format | Rows go to quarantine, raw responses are kept, `status` fails |
-| A rename hides stored rows | Declarations are compared with the stores before each release |
-| The code grows before it shrinks | The joined data side has 48 modules and 16,800 lines, instead of 40 and 13,100. Phase 15 is part of the work, not optional |
-| The move collides with work in progress | Phase 0 commits it. The script can be run again |
-| Studio is experimental | Exact version, one module, and the default page does not need it |
-| A release cannot be undone once data has new columns | Add in one release, use in the next. The plan comment lists new columns |
-
-## Out of scope
-
-- Installing `dataviz` as a package, or phenomenologies in a separate project.
-- A JavaScript bundler. Iceberg tables. Sharing notebooks outside MarimoHub.
-- New phenomenologies and visual redesign.
+| Exact original files to retain | Preserve declared native arrays and provenance. Capture bytes for short-lived feeds or explicit reproducibility needs | Phase 2 |
+| Polaris targets and proof of identity | Inventory existing native registrations, reserve distinct targets and test identity verification across replacement | Phase 2 |
+| Initial historical span | Re-fetch seven days where possible, throttled behind live collection | Phase 5 |
+| Second storm detector and overlap policy | Compare connected cells with a density-based method using the same pinned population | Phase 5 |
+| Lifetime of shared links | Retain a published snapshot set for at least two days after replacement and keep designated study inputs longer | Phase 5 |
+| Extra replay features | Decide whether to include weekly flare playback, volcano exploration without an alert, selectable volcano radius and latest-flash list | Phase 8 |
 
 ## Verification
 
-After every phase:
+Start with the tests for implemented capabilities. Add each phase's acceptance checks to
+the continuing suite. Never require a working copy of the retired system.
 
 ```sh
-uv run pytest -q
-node --test tests/*.test.cjs                  # from Phase 12, add phenomenologies/*/tests/
-uv run ruff check && uv run ruff format --check
-uv run marimo check --strict notebooks        # from Phase 12, add the folder notebooks
-uv run --locked dataviz validate
-uv run dataviz export --output .local/orbital.html
+uv run --locked pytest -q
+node --test tests/*.test.cjs
+uv run --locked ruff check
+uv run --locked ruff format --check
+uv run --locked constellation-insights validate
 ```
 
-Then start `uv run --locked dataviz serve --port 8766`, and open the overview and each page. From
-Phase 5, also run the kill test. From Phase 7, compare every derived dataset with one built from
-nothing.
+Include tests in phenomenology folders and `marimo check --strict` on every shipped notebook.
+Exercise empty, fixture and fully provisioned targets. From Phase 3 include kill tests, from
+Phase 4 a clean rebuild comparison, from Phase 5 browser and timing checks and from Phase 9
+a standalone HTML export. Compare the model selection and displayed numbers across all views.
 
 ## Not checked
 
-- **The new writer, controller and events on RustFS, Polaris and Airflow.** They ran on local
-  folders. Their predecessors ran on RustFS, and the DAG was only loaded in Airflow. Only reading
-  pages was timed on RustFS, in a separate container.
-- **GitHub, the registry, Argo CD and OpenShift.** Workflows and manifests were checked as files.
-- **More than about two days of live data.** Larger sizes repeat real rows.
-- **Other pages on the new engine.** Only fire and lightning ran on it. An earlier engine also drew
-  earthquake and weather.
-- **The scientific rules:** faulty pixels, the line that divides the two GOES satellites, and the
-  settings of the storm and fire detectors. Someone who knows the instruments should review them.
-- **Remote networks, phones, screen readers.**
+- Huron and Polaris bindings on a live mixed catalog and a second organization.
+- The complete controller, co-located arrays, competing models, Airflow and pages together.
+- Multi-month growth on real data, partial-hour read costs and remote network latency.
+- The scientific settings of the detectors, faulty pixels and satellite overlap policy.
+- GitHub releases, registry, OpenShift, MarimoHub integration, phones and screen readers.
 
-Designs, prototypes and raw results are in `.local/plan-prototypes/`, which is not in version
-control. `v2/spine2` holds the joined data side, `v2/summaries` the pages. Seven other areas have a
-`DESIGN.md`. Where a design and this plan differ, this plan is newer.
+Earlier designs and measurements are under `.local/plan-prototypes/` on the development
+machine. They are reference material only. No implementation or test may depend on that path.

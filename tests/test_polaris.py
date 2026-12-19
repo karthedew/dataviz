@@ -8,17 +8,17 @@ import icechunk as ic
 import pytest
 import xarray as xr
 
-from dataviz import jobs, polaris
-from dataviz.store import SAMPLES, Atlas
+from constellation_insights import jobs, polaris
+from constellation_insights.store import SAMPLES, Atlas
 
 
 def test_polaris_vends_scoped_access_for_publication_and_pinned_reads(
     monkeypatch, tmp_path
 ):
     for key, value in {
-        "DATAVIZ_STORAGE": "polaris",
-        "DATAVIZ_PREFIX": "ci",
-        "DATAVIZ_STORE": str(tmp_path / "unused"),
+        "CONSTELLATION_INSIGHTS_STORAGE": "polaris",
+        "CONSTELLATION_INSIGHTS_PREFIX": "ci",
+        "CONSTELLATION_INSIGHTS_STORE": str(tmp_path / "unused"),
         "POLARIS_URL": "https://catalog",
         "POLARIS_REALM": "test",
         "POLARIS_CLIENT_ID": "client",
@@ -29,7 +29,7 @@ def test_polaris_vends_scoped_access_for_publication_and_pinned_reads(
         "S3_ENDPOINT": "http://rustfs:9000",
     }.items():
         monkeypatch.setenv(key, value)
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     calls = []
     registration = {}
     storage = ic.in_memory_storage()

@@ -9,17 +9,17 @@ import icechunk as ic
 import numpy as np
 import pytest
 
-from dataviz import plots
-from dataviz.catalog import PAGES, STUDIES
-from dataviz.cli import run_notebooks
-from dataviz.store import Atlas
+from constellation_insights import plots
+from constellation_insights.catalog import PAGES, STUDIES
+from constellation_insights.cli import run_notebooks
+from constellation_insights.store import Atlas
 
 
 def test_all_notebooks_share_a_snapshot_and_use_the_registered_routes(
     tmp_path, monkeypatch
 ):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path / "atlas"))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path / "atlas"))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     figures = run_notebooks()
     assert set(figures) == {"overview", *PAGES}
     home = figures["overview"].model
@@ -58,7 +58,7 @@ def test_studio_story_and_dashboard_share_the_selection(atlas):
 
 @pytest.fixture
 def atlas(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return Atlas(ic.Repository.create(ic.in_memory_storage()))
 
 

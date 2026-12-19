@@ -31,7 +31,7 @@ function dashboard(search = "") {
   const initial = { snapshot: "first", snapshotUrl: "/api/snapshot" };
   const context = vm.createContext({ window, document, initial, URLSearchParams });
   for (const name of ["time-picker.js", "updates.js"])
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", name), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", name), "utf8"), context);
   return { ui, document, events };
 }
 

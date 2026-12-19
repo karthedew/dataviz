@@ -5,9 +5,9 @@ from datetime import datetime
 
 import pytest
 
-from dataviz.catalog import STUDIES
-from dataviz.store import SAMPLES
-from dataviz.stories import weekly_story
+from constellation_insights.catalog import STUDIES
+from constellation_insights.store import SAMPLES
+from constellation_insights.stories import weekly_story
 
 
 def reading(value, minutes=0, label="A", **fields):

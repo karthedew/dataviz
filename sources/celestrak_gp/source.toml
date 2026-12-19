@@ -15,7 +15,7 @@ context = ["celestrak_gp/elements"]
 
 # One query per satellite, and none for those that constellations/ switches off. A
 # group query would return them too. A new satellite needs its number here, and
-# `dataviz validate` says so.
+# `constellation-insights validate` says so.
 [[request]]
 format = "json"
 urls = ["https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=json"]

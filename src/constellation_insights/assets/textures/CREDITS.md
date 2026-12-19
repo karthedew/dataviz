@@ -52,7 +52,7 @@ Cesium’s Apache-2.0 software license is separate from this image’s credit.
 
 Run `python scripts/cesium/vendor.py` after fetching the pinned archive as
 described in that script. It verifies the archive checksum and copies the JPEG
-to `src/dataviz/assets/textures/moon.jpg` without re-encoding it.
+to `src/constellation_insights/assets/textures/moon.jpg` without re-encoding it.
 
 ## Celestial background
 

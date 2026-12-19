@@ -4,8 +4,8 @@ import asyncio
 import json
 import re
 
-from dataviz import cli
-from dataviz.catalog import PAGES
+from constellation_insights import cli
+from constellation_insights.catalog import PAGES
 
 
 async def get(app, path, query=b""):
@@ -37,8 +37,8 @@ async def get(app, path, query=b""):
 
 
 def test_analysis_is_mounted_in_read_mode_with_its_own_assets(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     app = cli.build_app()
     html = asyncio.run(get(app, "/analysis/", b"study=storms&storm=chaco&min=10"))
     assert "<title>Analysis · Constellation Insights</title>" in html
@@ -50,8 +50,8 @@ def test_analysis_is_mounted_in_read_mode_with_its_own_assets(tmp_path, monkeypa
 
 
 def test_only_served_pages_offer_analysis(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     figures = cli.run_notebooks()
     monkeypatch.setattr(cli, "run_notebooks", lambda: figures)
     app = cli.build_app()
@@ -65,8 +65,8 @@ def test_only_served_pages_offer_analysis(tmp_path, monkeypatch):
 
 
 def test_overview_replays_the_requested_range(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     app = cli.build_app()
     query = b"from=2026-12-11T10:01Z&to=2026-12-11T16:02Z"
     html = asyncio.run(get(app, "/", query))
@@ -85,10 +85,10 @@ def test_overview_replays_the_requested_range(tmp_path, monkeypatch):
 def test_dashboard_follows_publication_and_supports_pins(tmp_path, monkeypatch):
     import zarr
 
-    from dataviz.store import repository
+    from constellation_insights.store import repository
 
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     app = cli.build_app()
     before = json.loads(asyncio.run(get(app, "/api/snapshot")))["snapshot"]
     html = asyncio.run(get(app, "/"))
@@ -106,7 +106,7 @@ def test_dashboard_follows_publication_and_supports_pins(tmp_path, monkeypatch):
         assert before in asyncio.run(get(app, "/weather/"))
     assert json.loads(asyncio.run(get(app, "/api/snapshot")))["snapshot"] == after
     assert after in asyncio.run(get(app, "/weather/"))
-    monkeypatch.setenv("DATAVIZ_SNAPSHOT", before)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_SNAPSHOT", before)
     fixed = cli.build_app()
     html = asyncio.run(get(fixed, "/"))
     assert before in html and "updates.js" not in html and "snapshotUrl" not in html

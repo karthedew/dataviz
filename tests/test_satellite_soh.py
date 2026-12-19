@@ -5,11 +5,11 @@ import runpy
 import icechunk as ic
 import pytest
 
-from dataviz import catalog, cli, registry
-from dataviz.catalog import PAGES, ROOT, routes, soh_routes
-from dataviz.health import collection
-from dataviz.registry import load_registry
-from dataviz.store import Atlas
+from constellation_insights import catalog, cli, registry
+from constellation_insights.catalog import PAGES, ROOT, routes, soh_routes
+from constellation_insights.health import collection
+from constellation_insights.registry import load_registry
+from constellation_insights.store import Atlas
 
 
 @pytest.fixture(scope="module")

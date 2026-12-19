@@ -1,5 +1,5 @@
 [project]
-name = "dataviz"
+name = "constellation-insights"
 version = "0.1.0"
 description = "Notebook atlas for satellite and ground observations"
 readme = "README.md"
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
-dataviz = "dataviz.cli:main"
+constellation-insights = "constellation_insights.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.18,<0.13.0"]

@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import plots
-from dataviz.catalog import ROOT, STUDIES
-from dataviz.store import Atlas, ingest
+from constellation_insights import plots
+from constellation_insights.catalog import ROOT, STUDIES
+from constellation_insights.store import Atlas, ingest
 
 
 @pytest.fixture(scope="module")

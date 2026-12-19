@@ -4,7 +4,7 @@ Each enabled satellite has an editable notebook here. These notebooks show recor
 
 Each satellite's `constellations/<group>/constellation.toml` entry sets `soh_notebook` to its repository-relative notebook path, for example `soh_notebook = "notebooks/soh/goes_19.py"`. The Bodies sidebar's **State of Health** link opens `/soh/<NORAD ID>/`, which executes that configured notebook. Renaming the satellite does not change its destination. A missing configured file is reported as an error; bodies without a configured notebook use the generic SOH notebook.
 
-Run the commands below from the repository root. The dashboard routes are served by `uv run dataviz serve`; use the host and port printed by that command.
+Run the commands below from the repository root. The dashboard routes are served by `uv run constellation-insights serve`; use the host and port printed by that command.
 
 | Satellite | NORAD ID | Notebook | Dashboard route | Edit command |
 | --- | --- | --- | --- | --- |

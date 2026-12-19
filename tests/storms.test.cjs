@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const context = vm.createContext({});
 for (const file of ["replay.js", "storms.js", "globe.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), context);
 }
 const { createStormClock, flashWindow, flashStyle, minuteCounts, orbitRadius } = context;
 const minute = 60_000;

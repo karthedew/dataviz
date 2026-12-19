@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const data = require("../data/solar_events.json");
 const ctx = vm.createContext({});
 for (const file of ["globe", "replay", "solar-motion", "solar-disk", "solar-replay"])
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/" + file + ".js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/" + file + ".js"), "utf8"), ctx);
 
 const hour = 3600000;
 const period = ctx.solarReplayWindow(data, data.events.slice().reverse(), "");

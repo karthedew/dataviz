@@ -3,9 +3,9 @@ import json
 import icechunk as ic
 import pytest
 
-from dataviz import plots
-from dataviz.registry import apply_registry, load_registry
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights import plots
+from constellation_insights.registry import apply_registry, load_registry
+from constellation_insights.store import SAMPLES, Atlas, ingest
 
 PACKAGE = """
 name = "Example"

@@ -1,7 +1,7 @@
 import json
 
-from dataviz.catalog import ROOT
-from dataviz.missions import mission_profile
+from constellation_insights.catalog import ROOT
+from constellation_insights.missions import mission_profile
 
 
 def test_missions_explain_the_sensors_in_the_bundled_orbit_snapshot():

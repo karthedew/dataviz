@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const atlas = vm.createContext({ icon: String });
 for (const file of ["globe.js", "ground-track.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), atlas);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), atlas);
 }
 const { groundTrackPeriod, groundTrackSegment, mountGroundTrack, orbitPosition } = atlas;
 const { satellites, step_seconds } = require("../data/orbits.json");

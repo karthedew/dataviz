@@ -414,7 +414,7 @@ def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
 def _root() -> Path | None:
     if polaris.enabled():
         return None
-    return Path(os.environ.get("DATAVIZ_LAKE", ROOT / ".local/lake"))
+    return Path(os.environ.get("CONSTELLATION_INSIGHTS_LAKE", ROOT / ".local/lake"))
 
 
 def _split(id: str) -> tuple[str, str]:

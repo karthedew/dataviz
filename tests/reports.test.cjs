@@ -11,7 +11,7 @@ function components(overrides = {}) {
     ...overrides,
   });
   for (const file of ["products", "storms", "volcanology", "solar-disk", "solar-plots", "reports", "science"]) {
-    const script = fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8");
+    const script = fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file + ".js"), "utf8");
     vm.runInContext(script, context);
   }
   return context;

@@ -73,7 +73,7 @@ function volcanoTerrainLink({ id, lat, lon }, link) {
 }
 function volcanoLayout(spec) {
   if (!spec)
-    return `<section class="missing-volcano"><h2>Volcanology</h2><p>This snapshot predates the volcano catalog. Run <code>uv run dataviz ingest</code> and restart the atlas to load the bundled observations.</p></section>`;
+    return `<section class="missing-volcano"><h2>Volcanology</h2><p>This snapshot predates the volcano catalog. Run <code>uv run constellation-insights ingest</code> and restart the atlas to load the bundled observations.</p></section>`;
   const span = spec.end - spec.start, hours = span / 3600000;
   const windows = [6, 12, 24, 48, 168].filter(h => h < hours);
   const ticks = Math.min(7, Math.max(4, Math.ceil(hours / 24)));

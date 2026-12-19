@@ -9,7 +9,7 @@ supplied by this starter.
 Constellation Insights lets scientists browse observing platforms, replay seven days of
 estimated positions, and drill down into sampled observations. The overview
 notebook supplies the complete figure. Keep the native projection full-bleed.
-Use the shared dark WebGL and Leaflet components in src/dataviz/assets for
+Use the shared dark WebGL and Leaflet components in src/constellation_insights/assets for
 interaction and typography. Keep this view usable without a network connection.
 Maintain image credits and visible distinctions between samples, estimated
 tracks, and static textures.

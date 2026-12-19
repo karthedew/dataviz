@@ -18,9 +18,9 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from dataviz import fetch, pipeline
-from dataviz.declare import load
-from dataviz.lake import Lake
+from constellation_insights import fetch, pipeline
+from constellation_insights.declare import load
+from constellation_insights.lake import Lake
 
 REPO = Path(__file__).parents[1]
 PAYLOADS = Path(__file__).with_name("payloads") / "tables"
@@ -103,7 +103,7 @@ def feed(monkeypatch, tmp_path):
     monkeypatch.setattr(fetch, "HTTPSConnection", feed.connect)
     monkeypatch.setattr(pipeline, "ROOT", root)
     monkeypatch.setattr(pipeline, "find_spec", lambda _: None)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     yield feed
     feed.close()
 

@@ -10,7 +10,7 @@ import pytest
 import test_pipeline
 from test_pipeline import CSV, plain
 
-from dataviz import (
+from constellation_insights import (
     cli,
     jobs,
     lake,
@@ -21,11 +21,11 @@ from dataviz import (
     weekly_events,
     weekly_health,
 )
-from dataviz.catalog import STUDIES
-from dataviz.contract import build
-from dataviz.declare import load
-from dataviz.registry import load_registry
-from dataviz.store import Atlas, repository
+from constellation_insights.catalog import STUDIES
+from constellation_insights.contract import build
+from constellation_insights.declare import load
+from constellation_insights.registry import load_registry
+from constellation_insights.store import Atlas, repository
 
 ROOT = pipeline.ROOT
 feed = test_pipeline.feed
@@ -113,9 +113,9 @@ def granules(start, count, platform="GOES-19"):
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path / "atlas"))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path / "atlas"))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
 
 
 def feeds(*keys):
@@ -654,7 +654,7 @@ def test_a_reading_is_a_number_or_a_word():
     with pytest.raises(ValueError, match="unit"):
         read(row | {"value": 2})
 
-    from dataviz.domain import _latest
+    from constellation_insights.domain import _latest
 
     class Pinned:
         def operations(self):
@@ -722,7 +722,7 @@ def test_the_command_publishes_after_collecting_once(monkeypatch, capsys):
     monkeypatch.setattr(jobs, "publish_week", publish)
 
     def command(*words):
-        monkeypatch.setattr(sys, "argv", ["dataviz", *words])
+        monkeypatch.setattr(sys, "argv", ["constellation-insights", *words])
         cli.main()
 
     command("pipeline", "run", "--once", "--no-publish")

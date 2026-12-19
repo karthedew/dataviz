@@ -147,7 +147,7 @@ def derive(*, algorithms: Path = ALGORITHMS, dry_run: bool = False) -> dict:
         session = repo.writable_session("main")
         if repo.lookup_snapshot(session.snapshot_id).parent_id is None:
             raise ValueError(
-                "Publish observations with dataviz refresh or ingest first"
+                "Publish observations with constellation-insights refresh or ingest first"
             )
         root = zarr.open_group(session.store, mode="r", use_consolidated=False)
         changed = materialize(session, root.attrs["inputs"], recipes)

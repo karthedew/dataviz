@@ -95,7 +95,7 @@ class RangeAtlas(Atlas):
             return self._orbits()
         if group.startswith("derived/"):
             product = next(p for p in self.products() if p["group"] == group)
-            if product["entrypoint"] == "dataviz.aggregations:compute":
+            if product["entrypoint"] == "constellation_insights.aggregations:compute":
                 return self._series(product)
         elif not group.startswith(("observations/", "volcanology/")) and group not in {
             "storms",

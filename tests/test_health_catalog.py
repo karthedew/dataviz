@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import health
-from dataviz.registry import load_registry
+from constellation_insights import health
+from constellation_insights.registry import load_registry
 
 
 class Atlas:

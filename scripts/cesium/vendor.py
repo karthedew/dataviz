@@ -21,8 +21,8 @@ from pathlib import Path
 VERSION = "1.148.1"
 SHA256 = "296007749d5e2bc6797636d01aa37069dead33e1426bb945ddfbb411eab9c5c0"
 ROOT = Path(__file__).resolve().parents[2]
-VENDOR = ROOT / "src/dataviz/assets/vendor"
-TEXTURES = ROOT / "src/dataviz/assets/textures"
+VENDOR = ROOT / "src/constellation_insights/assets/vendor"
+TEXTURES = ROOT / "src/constellation_insights/assets/textures"
 
 
 def browser_build(source: str) -> str:

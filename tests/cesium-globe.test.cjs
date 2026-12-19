@@ -10,7 +10,7 @@ const frame = vm.createContext({
 });
 frame.global = frame.self = frame;
 for (const file of ["vendor/cesium.js", "vendor/three.js", "globe.js", "tiles.js", "terrain.js", "cesium-globe.js", "space.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), frame, {filename: file});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), frame, {filename: file});
 }
 
 test("Cesium enables day/night and relief shading without vertex normals", () => {

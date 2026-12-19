@@ -1,4 +1,4 @@
-from dataviz.catalog import ROOT
+from constellation_insights.catalog import ROOT
 
 
 def test_archive_matches_and_marks_approximate_centers(monkeypatch):

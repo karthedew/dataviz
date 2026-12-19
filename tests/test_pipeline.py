@@ -15,9 +15,9 @@ from types import SimpleNamespace
 import pytest
 from test_fetch import Feed
 
-from dataviz import adapter_host, cli, fetch, pipeline, validate
-from dataviz.declare import Column
-from dataviz.lake import Lake
+from constellation_insights import adapter_host, cli, fetch, pipeline, validate
+from constellation_insights.declare import Column
+from constellation_insights.lake import Lake
 
 NOW = datetime(2026, 12, 16, 12, 30, tzinfo=UTC)
 CSV = "time,platform,value\n2026-12-16T12:00:00Z,G19,1\n2026-12-16T12:01:00Z,G18,2\n"
@@ -97,7 +97,7 @@ def feed(monkeypatch, tmp_path):
     monkeypatch.setattr(pipeline, "PAUSE", 0)
     monkeypatch.setattr(pipeline, "RETRIES", (0, 0))
     monkeypatch.setattr(pipeline, "find_spec", lambda _: None)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     group = tmp_path / "root/constellations/demo/constellation.toml"
     group.parent.mkdir(parents=True)
     group.write_text(CONSTELLATION)
@@ -300,7 +300,7 @@ def test_products_follow_a_commit_and_fail_on_their_own(feed, monkeypatch):
 
     fake = SimpleNamespace(materialize=materialize)
     monkeypatch.setattr(pipeline, "find_spec", lambda _: True)
-    monkeypatch.setitem(sys.modules, "dataviz.derive", fake)
+    monkeypatch.setitem(sys.modules, "constellation_insights.derive", fake)
     result = pipeline.run_once("demo", now=NOW)
     assert told == [({"demo/readings"}, NOW)]
     assert (result.state, result.added) == ("ok", 2)
@@ -316,7 +316,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from test_fetch import _dial
-from dataviz import fetch, pipeline
+from constellation_insights import fetch, pipeline
 
 def connect(host, timeout):
     connection = HTTPConnection(host, timeout=timeout)
@@ -474,7 +474,7 @@ def test_rolling_repair_ignores_stale_validator_and_preserves_other_rows(feed):
 def test_remote_poll_and_repair_share_durable_state_across_workers(feed, monkeypatch):
     import icechunk as ic
 
-    from dataviz import polaris
+    from constellation_insights import polaris
 
     repos = {}
 
@@ -483,7 +483,7 @@ def test_remote_poll_and_repair_share_durable_state_across_workers(feed, monkeyp
             repos[name] = ic.Repository.create(ic.in_memory_storage())
         return repos.get(name)
 
-    monkeypatch.setenv("DATAVIZ_STORAGE", "polaris")
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORAGE", "polaris")
     monkeypatch.setattr(polaris, "repository", remote)
     plain("demo")
     feed.answers["feed.example.gov/demo.csv"] = (200, CSV.encode())
@@ -894,7 +894,7 @@ def test_the_history_follows_a_change_of_its_columns(feed, monkeypatch):
     monkeypatch.undo()
     monkeypatch.setattr(pipeline, "ROOT", feed.root)
     monkeypatch.setattr(fetch, "HTTPSConnection", feed.connect)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(feed.lake))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(feed.lake))
     pipeline.run_due(threading.Event(), "demo")
     attempts = Lake().read("_runs/attempts").sortby("time")
     assert attempts["added"].values.tolist() == [2, 0]
@@ -932,7 +932,14 @@ def test_a_backfill_that_stops_early_is_a_failure(feed, monkeypatch):
     declare("demo", request, READINGS, max_mb_per_day=0.0001)
     feed.answers["feed.example.gov/past.csv"] = (200, CSV.encode())
     days = ["--start", "2026-12-10T00:00Z", "--end", "2026-12-12T00:00Z"]
-    command = ["dataviz", "pipeline", "backfill", "--source", "demo", *days]
+    command = [
+        "constellation-insights",
+        "pipeline",
+        "backfill",
+        "--source",
+        "demo",
+        *days,
+    ]
     monkeypatch.setattr(sys, "argv", command)
     with pytest.raises(SystemExit) as stopped:
         cli.main()
@@ -1022,8 +1029,10 @@ def test_the_loop_collects_until_told_to_stop(feed, monkeypatch):
 
 
 def test_the_command_stops_on_sigterm(tmp_path):
-    environment = os.environ | {"DATAVIZ_LAKE": str(tmp_path / "lake")}
-    code = "from dataviz import cli, pipeline; from pathlib import Path; "
+    environment = os.environ | {"CONSTELLATION_INSIGHTS_LAKE": str(tmp_path / "lake")}
+    code = (
+        "from constellation_insights import cli, pipeline; from pathlib import Path; "
+    )
     code += f"pipeline.ROOT = Path({str(tmp_path)!r}); cli.main()"
     command = [sys.executable, "-c", code, "pipeline", "run"]
     with subprocess.Popen(command, env=environment) as process:

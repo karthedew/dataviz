@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dataviz.store import SAMPLES, observations
+from constellation_insights.store import SAMPLES, observations
 
 END = datetime(2026, 12, 16, 4, tzinfo=UTC)
 

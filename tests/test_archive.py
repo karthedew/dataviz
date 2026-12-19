@@ -9,10 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from dataviz import analysis, archive, contract, declare, lake
-from dataviz.catalog import ROOT
-from dataviz.lake import Lake
-from dataviz.store import Atlas
+from constellation_insights import analysis, archive, contract, declare, lake
+from constellation_insights.catalog import ROOT
+from constellation_insights.lake import Lake
+from constellation_insights.store import Atlas
 
 DECLS, _ = declare.load(ROOT)
 FLASHES, XRS = "noaa_glm/flashes", "noaa_swpc/xrs"
@@ -20,7 +20,7 @@ FLASHES, XRS = "noaa_glm/flashes", "noaa_swpc/xrs"
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     return tmp_path / "lake"
 
 
@@ -216,7 +216,7 @@ def app():
 
 @pytest.fixture
 def atlas(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return Atlas(ic.Repository.create(ic.in_memory_storage()))
 
 

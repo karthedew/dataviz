@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parents[1] / "data" / "orbits.json"
 # The collector has a separate PEP 723 environment. The compiler is stdlib-only.
 sys.path.insert(0, str(HERE.parents[1] / "src"))
-from dataviz.registry import REGISTRY, load_registry
+from constellation_insights.registry import REGISTRY, load_registry
 
 BASE = "https://celestrak.org/NORAD/elements/"
 STEP_SECONDS = 180

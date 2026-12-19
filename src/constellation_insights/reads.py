@@ -15,7 +15,11 @@ def _entered():
 
 
 def workers(count: int | None = None) -> int:
-    count = int(os.getenv("DATAVIZ_READ_WORKERS", "4")) if count is None else count
+    count = (
+        int(os.getenv("CONSTELLATION_INSIGHTS_READ_WORKERS", "4"))
+        if count is None
+        else count
+    )
     if not 1 <= count <= 32:
         raise ValueError("Choose between 1 and 32 read workers")
     return count

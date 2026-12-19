@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Distinct USGS notices per 24 hours across all catalog sites. A bulletin covering several summits counts once. Routine updates are included, so these counts cannot measure eruption frequency."
 kind = "series"
 pages = ["volcanology"]
-entrypoint = "dataviz.aggregations:compute"
+entrypoint = "constellation_insights.aggregations:compute"
 
 [inputs]
 observations = "volcanology/reports"

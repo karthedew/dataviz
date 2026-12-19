@@ -1,9 +1,9 @@
 """Run a source's adapter in its own environment, away from the network.
 
-An adapter needs packages Orbital does not install, such as a NetCDF reader. It
-gets files that are already on disk and returns arrays. `decode` is the Orbital
-side. `uv` then runs this same file inside the adapter's environment, which holds
-NumPy and whatever the adapter's header lists, so it imports nothing from dataviz.
+An adapter may need extra packages such as a NetCDF reader. It gets files that
+are already on disk and returns arrays. Constellation Insights calls `decode`.
+`uv` then runs this same file in an environment with NumPy and the adapter's
+declared dependencies, so this module must work without `constellation_insights`.
 
 The result of each file is written as soon as it is decoded. A file that crashes or
 hangs the process therefore costs only itself, and a new process goes on after it.
@@ -31,7 +31,8 @@ import numpy as np
 # this stays in the checkout rather than in a lake or a temporary folder.
 LAUNCHERS = Path(
     os.getenv(
-        "DATAVIZ_ADAPTERS", Path(__file__).resolve().parents[2] / ".local/adapters"
+        "CONSTELLATION_INSIGHTS_ADAPTERS",
+        Path(__file__).resolve().parents[2] / ".local/adapters",
     )
 )
 INSTALL_TIMEOUT = timedelta(minutes=10)

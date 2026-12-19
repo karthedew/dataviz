@@ -263,8 +263,8 @@ def code(queries: dict[str, dict], pins: dict[str, str] | None = None) -> str:
     any notebook.
     """
     lines = [
-        "from dataviz import archive as _archive",
-        "from dataviz.lake import Lake as _Lake",
+        "from constellation_insights import archive as _archive",
+        "from constellation_insights.lake import Lake as _Lake",
         "",
     ]
     used = {query["id"].split("/")[0] for query in queries.values()}

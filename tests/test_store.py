@@ -6,13 +6,13 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz.catalog import STUDIES
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights.catalog import STUDIES
+from constellation_insights.store import SAMPLES, Atlas, ingest
 
 
 @pytest.fixture
 def repo(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return ic.Repository.create(ic.in_memory_storage())
 
 

@@ -1,6 +1,6 @@
 # Solar direction
 
-[ephemeris.js](../../src/dataviz/assets/ephemeris.js) evaluates the
+[ephemeris.js](../../src/constellation_insights/assets/ephemeris.js) evaluates the
 [US Naval Observatory solar approximation](https://aa.usno.navy.mil/faq/sun_approx)
 at a Unix UTC timestamp in milliseconds. The calculation runs locally.
 
