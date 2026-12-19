@@ -85,10 +85,9 @@ operational telemetry.
 
 The pages and the cells above read one weekly snapshot. **Full archive**, at the
 end of the notebook, reads everything `dataviz pipeline run` has collected from
-all constellations and ground networks, for up to seven days at a time. Some
-datasets drop their oldest rows: `keep` in `sources/*/source.toml` says after how
-long. Without collected data it
-shows how to start the pipeline, and the rest of the notebook works as before.
+all constellations and ground networks, for up to seven days at a time. Collected
+rows are never dropped. Without collected data it shows how to start the pipeline,
+and the rest of the notebook works as before.
 
 1. Choose one or more datasets. **What the datasets cover** lists the agency,
    first and last row, number of rows, satellites, main measurement and sampling

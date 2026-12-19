@@ -62,8 +62,9 @@ def _(atlas, limit, plots, readings, study, subset):
 
 @app.cell
 def _(dashboard, studio_views):
-    observations_view, presentation, bulletin = studio_views(dashboard)
-    return bulletin, observations_view, presentation
+    observations_view, briefing, bulletin = studio_views(dashboard)
+    presentation = briefing  # Keep existing Python consumers compatible.
+    return briefing, bulletin, observations_view, presentation
 
 
 if __name__ == "__main__":

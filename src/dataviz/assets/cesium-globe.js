@@ -90,7 +90,7 @@ function createEarthLighting(C) {
   });
 }
 
-function createCesiumWorld(el, change, withFleet) {
+function createCesiumWorld(el, change, withFleet, celestial = false) {
   const C = Cesium;
   const canvas = document.createElement("canvas");
   if (!canvas.getContext("webgl2", { alpha: true, antialias: false })) return null;
@@ -121,6 +121,29 @@ function createCesiumWorld(el, change, withFleet) {
   globe.baseColor = C.Color.fromCssColorString("#102541");
   globe.maximumScreenSpaceError = 1.6;
   surface.skyAtmosphere = new C.SkyAtmosphere();
+  if (celestial) {
+    // Native sky bodies use render(frameTime) for their Earth-fixed positions,
+    // true sizes and lunar phase. They never enter the selectable fleet.
+    surface.sun = new C.Sun();
+    surface.sun.glowFactor = 0.15;
+    surface.sunBloom = false;
+    // Moon forwards this Resource to its image material. Refresh a paused
+    // scene after decoding either a served URL or a standalone data URL.
+    class MoonTexture extends C.Resource {
+      clone(result) {
+        return super.clone(result || new MoonTexture({ url: this.url }));
+      }
+      fetchImage(options) {
+        const request = super.fetchImage(options);
+        request?.then(queueRefinement, () => {});
+        return request;
+      }
+    }
+    surface.moon = new C.Moon({ textureUrl: new MoonTexture({ url: textures.moon }) });
+    // Native sky rendering still uses the camera's logarithmic depth limit.
+    // Keep real lunar/solar distances visible even at the widest Earth view.
+    surface.camera.frustum.far = 2e11;
+  }
   const detail = createEarthImagery(globe, C);
   const material = globe.material = createEarthLighting(C);
 
@@ -267,6 +290,8 @@ function createCesiumWorld(el, change, withFleet) {
     window.removeEventListener("online", connectivity);
     window.removeEventListener("offline", connectivity);
     if (terrain) terrain.destroy();
+    // Cesium 1.148 releases the Sun with Scene, but not the Moon.
+    surface.moon = surface.moon?.destroy();
     surface.destroy();
     if (renderer) {
       scene.traverse((obj) => {

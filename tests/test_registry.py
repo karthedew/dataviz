@@ -19,7 +19,9 @@ panels = 2
 
 [instruments.GLM]
 name = "Geostationary Lightning Mapper"
+slug = "lightning-mapper"
 description = "Flashes"
+url = "https://www.goes-r.gov/spacesegment/glm.html"
 
 [satellites.60133]
 name = "Eastern"
@@ -49,6 +51,11 @@ def test_custom_package_publishes_a_renamed_platform_without_changing_notebooks(
     assert sat["name"] == "Eastern" and sat["color"] == "#abcdef"
     assert sat["model"] == {"deck": "boom", "panels": 4}
     assert sat["mission"]["instruments"][0]["code"] == "GLM"
+    assert sat["mission"]["instruments"][0]["slug"] == "lightning-mapper"
+    assert (
+        sat["mission"]["instruments"][0]["url"]
+        == "https://www.goes-r.gov/spacesegment/glm.html"
+    )
     assert sat["mission"]["summary"] == "Lightning over the Americas"
     assert sat["related_notebooks"] == [
         {"page": "lightning", "query": "", "title": "Lightning"}
@@ -58,6 +65,128 @@ def test_custom_package_publishes_a_renamed_platform_without_changing_notebooks(
     assert atlas.link_orbits(first).replayable.item()
     with pytest.raises(ValueError, match="Select constellations"):
         plots.earth(atlas.read("orbits"), constellations=["Unknown"])
+
+
+def test_instruments_require_only_a_name_and_slug_and_keep_legacy_codes(tmp_path):
+    minimal = PACKAGE.replace('description = "Flashes"\n', "").replace(
+        'url = "https://www.goes-r.gov/spacesegment/glm.html"\n', ""
+    )
+    package(tmp_path, minimal)
+    (sensor,) = load_registry(tmp_path)["60133"]["mission"]["instruments"]
+    assert sensor == {
+        "code": "GLM",
+        "name": "Geostationary Lightning Mapper",
+        "slug": "lightning-mapper",
+        "description": "",
+        "url": "",
+    }
+    path = tmp_path / "example/constellation.toml"
+    path.write_text(minimal.replace('slug = "lightning-mapper"\n', ""))
+    assert (
+        load_registry(tmp_path)["60133"]["mission"]["instruments"][0]["slug"] == "glm"
+    )
+
+
+def test_instrument_metadata_inherits_and_member_selection_preserves_aliases(tmp_path):
+    package(
+        tmp_path,
+        PACKAGE.replace(
+            "[satellites.60133]",
+            '[instruments.EXIS]\nname = "Irradiance sensors"\nslug = "exis"\naliases = ["XRS"]\n\n[satellites.60133]',
+        )
+        + '\n[satellites.51850]\nname = "Western"\ninstruments = ["EXIS"]\n',
+    )
+    fleet = load_registry(tmp_path)
+    assert fleet["60133"]["instruments"] == ["GLM", "EXIS"]
+    (sensor,) = fleet["51850"]["mission"]["instruments"]
+    assert sensor["code"] == "EXIS" and sensor["slug"] == "exis"
+    assert sensor["aliases"] == ["XRS"]
+
+
+def test_ground_systems_accept_minimal_instruments_and_optional_external_links(
+    tmp_path,
+):
+    package(tmp_path)
+    ground = """
+name = "Ground system"
+agency = "NOAA"
+phenomena = ["weather"]
+[ground]
+source = "stations"
+description = "Fixed stations"
+url = "https://example.org/stations"
+[instruments.TEMP]
+name = "Temperature sensor"
+slug = "temperature"
+"""
+    package(tmp_path, ground, "ground")
+    (system,) = load_registry(tmp_path).ground
+    assert system["url"] == "https://example.org/stations"
+    assert system["instruments"] == [
+        {
+            "code": "TEMP",
+            "name": "Temperature sensor",
+            "slug": "temperature",
+            "description": "",
+            "url": "",
+        }
+    ]
+    path = tmp_path / "ground/constellation.toml"
+    path.write_text(ground.replace('url = "https://example.org/stations"\n', ""))
+    assert load_registry(tmp_path).ground[0]["url"] == ""
+    path.write_text(
+        ground.replace("https://example.org/stations", "javascript:alert(1)")
+    )
+    with pytest.raises(ValueError, match="HTTPS"):
+        load_registry(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "slug", ["GLM", "lightning mapper", "-glm", "glm-", "glm--sensor", "1-glm", ""]
+)
+def test_rejects_invalid_instrument_slugs(tmp_path, slug):
+    package(
+        tmp_path,
+        PACKAGE.replace('slug = "lightning-mapper"', f"slug = {json.dumps(slug)}"),
+    )
+    with pytest.raises(ValueError, match="instrument slug"):
+        load_registry(tmp_path)
+
+
+def test_rejects_duplicate_instrument_slugs(tmp_path):
+    package(
+        tmp_path,
+        PACKAGE.replace(
+            "[satellites.60133]",
+            '[instruments.OTHER]\nname = "Other"\nslug = "lightning-mapper"\n\n[satellites.60133]',
+        ),
+    )
+    with pytest.raises(ValueError, match="duplicate instrument slug"):
+        load_registry(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.org/",
+        "javascript:alert(1)",
+        "https:///missing-host",
+        "https://reader:secret@example.org/",
+        "https://example.org/bad path",
+        r"https://example.org\other",
+        "https://example.org/\x01",
+    ],
+)
+def test_rejects_unsafe_external_instrument_urls(tmp_path, url):
+    package(
+        tmp_path,
+        PACKAGE.replace(
+            'url = "https://www.goes-r.gov/spacesegment/glm.html"',
+            f"url = {json.dumps(url)}",
+        ),
+    )
+    with pytest.raises(ValueError, match="URL"):
+        load_registry(tmp_path)
 
 
 def test_related_notebooks_inherit_or_replace_group_links(tmp_path):
@@ -255,3 +384,70 @@ def test_only_us_operated_groups_are_enabled():
         "Meteosat",
         "Copernicus",
     }
+
+
+def test_satellites_explicitly_select_soh_notebooks_without_filename_inference(
+    tmp_path,
+):
+    package(
+        tmp_path,
+        PACKAGE
+        + 'soh_notebook = "notebooks/soh/custom_housekeeping.py"\n'
+        + '[satellites.51850]\nname = "Western"\n',
+    )
+    fleet = load_registry(tmp_path)
+    assert fleet["60133"]["soh_notebook"] == "notebooks/soh/custom_housekeeping.py"
+    assert fleet["51850"]["soh_notebook"] is None
+    source = json.loads((SAMPLES / "orbits.json").read_bytes())
+    saved = apply_registry(source, fleet)
+    assert saved["satellites"][0]["soh_notebook"] == fleet["60133"]["soh_notebook"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/notebooks/soh/goes_19.py",
+        "notebooks/soh/../goes_19.py",
+        "notebooks/soh//goes_19.py",
+        r"notebooks\soh\goes_19.py",
+        "https://example.org/goes_19.py",
+        "notebooks/lightning.py",
+        "notebooks/soh/goes_19.ipynb",
+        "notebooks/soh/goes_19.py ",
+        "",
+        42,
+    ],
+)
+def test_soh_notebook_paths_are_local_normalized_python_paths(tmp_path, path):
+    package(tmp_path, PACKAGE + f"soh_notebook = {json.dumps(path)}\n")
+    with pytest.raises(ValueError, match="soh_notebook"):
+        load_registry(tmp_path)
+
+
+def test_soh_notebook_is_not_a_shared_constellation_default(tmp_path):
+    package(tmp_path, 'soh_notebook = "notebooks/soh/goes_19.py"\n' + PACKAGE)
+    with pytest.raises(ValueError, match="unknown field.*soh_notebook"):
+        load_registry(tmp_path)
+
+
+def test_each_enabled_satellite_has_an_explicit_soh_notebook():
+    fleet = load_registry()
+    assert len(fleet) == 10
+    assert {sat["soh_notebook"] for sat in fleet.values()} == {
+        f"notebooks/soh/{name}.py"
+        for name in (
+            "goes_19",
+            "goes_18",
+            "noaa_20",
+            "noaa_21",
+            "suomi_npp",
+            "aqua",
+            "landsat_8",
+            "landsat_9",
+            "gpm_core",
+            "sdo",
+        )
+    }
+    assert all(
+        sat["soh_notebook"] is None for sat in load_registry(enabled=False).values()
+    )

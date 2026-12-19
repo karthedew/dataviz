@@ -18,10 +18,13 @@ panels = 5
 
 [instruments.GLM]
 name = "Geostationary Lightning Mapper"
+slug = "glm"
 description = "In-cloud and cloud-to-ground flashes"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 
 [satellites.60133]
 name = "GOES-19"
+soh_notebook = "notebooks/soh/goes_19.py"
 aliases = ["GOES East"]
 summary = "GOES-19 observes weather and lightning over the Americas."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"
@@ -30,8 +33,8 @@ instruments = ["GLM"]
 
 1. Set the group `name`, `agency` and at least one `[satellites.<NORAD_ID>]` with a display `name`. Members declaring scientific phenomena need at least one instrument. Lower `order` values appear first, defaulting to 1000. Members keep file order. Colors use six-digit hex.
 2. Omit `feed` for individual CelesTrak queries by catalog number. For a shared query set `feed = "GROUP=weather"` or another group. Each query is downloaded once. Only listed members are included. A satellite may override `feed` with its own group or `CATNR=<its ID>`.
-3. Add `summary` and an HTTPS `url` together. Declare sensors under `[instruments.<code>]`. By default a member uses every declared sensor. An explicit list selects a subset. Instrument aliases support older sensor codes. Satellite aliases match observation platform labels and `?sat=` links. Use exact spelling. IDs, names and aliases must be unambiguous across the fleet.
-4. Set `phenomena` to keys from the [phenomenology catalog](../phenomenologies/README.md) to describe observing capabilities. Collecting a new instrument product requires its own observation adapter. Set [related notebooks](#related-notebooks) separately to choose links. Members can override agency, phenomena, links, model settings and instrument selection.
+3. Add `summary` and an HTTPS `url` together. Declare sensors under `[instruments.<code>]`, giving each a `name` and `slug`. `description` and an external HTTPS `url` are optional. Slugs use lowercase letters and digits separated by single hyphens, start with a letter, and must be unique within the constellation. Keep the code stable: observations, health readings and calibration join on that code. By default a member uses every declared sensor. An explicit list selects a subset. Instrument aliases support older sensor codes. Satellite aliases match observation platform labels and `?sat=` links. Use exact spelling. IDs, names and aliases must be unambiguous across the fleet.
+4. Set `phenomena` to keys from the [phenomenology catalog](../phenomenologies/README.md) to describe observing capabilities. Collecting a new instrument product requires its own observation adapter. Set [related phenomenologies](#related-phenomenologies) separately to choose links. Members can override agency, phenomena, links, model settings and instrument selection.
 5. Set `enabled = false` at the top of a file to switch a group off. Its satellites are not collected, listed or drawn. The file is still checked. Set it back to `true`, or remove the line, to restore the group.
 6. Add the NORAD ID of a new satellite to the `each` list in [sources/celestrak_gp/source.toml](../sources/celestrak_gp/source.toml). The pipeline asks CelesTrak by number and only for those listed there, whatever `feed` says. Take the ID out again when you remove the satellite. Himawari-9, Meteosat-12 and both Sentinel-3 are listed already, so `enabled` is all their groups need.
 7. Validate offline, then collect the orbits and publish from the repository root. `validate` names an ID that is missing or no longer declared. A running pipeline reads the change by itself and asks for the new orbits at its next check, within six hours.
@@ -42,6 +45,8 @@ uv run --locked dataviz pipeline run --once --source celestrak_gp
 ```
 
 An alternate root can be supplied with `--registry PATH`. For metadata edits when all tracks already exist in the saved week, use `dataviz refresh --from-dir data` if the store has no newer publication. A new spacecraft requires a fresh orbit download. Until then it is left out of the published week. Published snapshots include the mission metadata, notebook links and model settings used to render them.
+
+Older declarations and snapshots without an instrument slug remain readable: the code supplies a lowercase, hyphenated slug. New declarations should spell out the slug so future display-name edits do not change it. Missing descriptions and URLs render without empty labels. External instrument URLs must use HTTPS and cannot contain credentials, whitespace or backslashes.
 
 ## Platforms without an Earth orbit
 
@@ -56,9 +61,9 @@ location = "l1"
 
 `location` is required and is `l1` or `ground`. `feed` and `model` are not accepted, because nothing is asked of CelesTrak and nothing is drawn on the globe. `name`, `aliases`, `agency`, `summary`, `url` and `instruments` work as they do for satellites. These entries are read by [declare.py](../src/dataviz/declare.py). The dashboards served today ignore them.
 
-## Related notebooks
+## Related Phenomenologies
 
-Set `related_notebooks` before the first table header for a group default, or inside `[satellites.<NORAD_ID>]` for a single spacecraft. A member's list replaces the entire group list. Set `related_notebooks = []` to hide the section. If neither level supplies a list, the panel links to the spacecraft's `phenomena` pages in order.
+The Bodies sidebar labels these links **Related Phenomenologies**. The declaration key remains `related_notebooks` for compatibility. Set it before the first table header for a group default, or inside `[satellites.<NORAD_ID>]` for a single spacecraft. A member's list replaces the entire group list. Set `related_notebooks = []` to hide the section. If neither level supplies a list, the panel links to the spacecraft's `phenomena` pages in order. State of health has its own dashboard link, separate from these science notebooks.
 
 ```toml
 related_notebooks = [
@@ -87,7 +92,7 @@ For a new type of hardware beyond these shapes, extend the [renderer](../src/dat
 
 ## Ground systems
 
-A fixed constellation uses a `[ground]` table in place of satellite entries. See [weather stations](metar/constellation.toml) and [seismographs](seismographs/constellation.toml). Set the group's name, agency, one or more `phenomena` keys, a ground description and at least one `[instruments.<code>]` table.
+A fixed constellation uses a `[ground]` table in place of satellite entries. See [weather stations](metar/constellation.toml) and [seismographs](seismographs/constellation.toml). Set the group's name, agency, one or more `phenomena` keys, a ground description and at least one `[instruments.<code>]` table with a name and slug. Add an optional HTTPS `url` under `[ground]` for more information about the system. Ground instruments accept the same optional description, URL and aliases as satellite instruments.
 
 - Use `source = "stations"` for a station inventory with unique IDs, names, latitudes and longitudes.
 - Use `source = "observations/<key>"` for the primary group of a [station study](../phenomenologies/README.md). Each unique `body` ID, or station label when no ID is supplied, becomes one site. Repeated measurements retain their own times.
@@ -98,6 +103,16 @@ The observation layer and the inventory are independent. For example, a USGS ear
 ## State of health and calibration
 
 State of health says how a body works, such as its temperatures, currents, modes and orbit, and how late its data arrives. Calibration says how an instrument is tuned, as read back from its registers and coefficients.
+
+Each satellite can explicitly select its State of Health notebook with `soh_notebook` inside its `[satellites.<NORAD_ID>]` table:
+
+```toml
+[satellites.60133]
+name = "GOES-19"
+soh_notebook = "notebooks/soh/goes_19.py"
+```
+
+This optional field is a normalized repository-relative path under `notebooks/soh/`. The filename uses lowercase letters, digits and underscores and ends in `.py`. The loader rejects absolute paths, traversal, URLs and other file types. Set the field on each satellite; it is not a shared group default. No path is inferred from a satellite's name or NORAD ID. Omitting it leaves the satellite without a dedicated notebook mapping. All ten enabled satellites currently declare their own notebook. These notebooks are separate from `related_notebooks` and the phenomenology catalog; the dashboard route is `/soh/<NORAD_ID>/`.
 
 A prepared batch may include an optional `operations.json` next to `orbits.json`. Its top level contains an HTTPS `source_url` and a nonempty `records` array. Each record has these fields.
 
@@ -111,7 +126,7 @@ A prepared batch may include an optional `operations.json` next to `orbits.json`
 | `instrument` | Omit for the body itself. Include a sensor code from this body for a reading of that instrument |
 | `register` | The register or field that holds a calibration readback. Omit it for the health of an instrument |
 
-The publisher validates identifiers and rejects duplicate timestamps for a body, instrument, metric and register. The overview displays the latest value of each metric. Under an instrument, readings with a `register` appear as Calibration and the others as State of health. A notebook can inspect the history with `atlas.health("60133")` or `atlas.calibration("60133", "GLM")`. The second returns every reading of that instrument, both with and without a register. Both return `None` when the snapshot has no operational feed. The bundled sample has none. This is a read-only interface with no command transmission.
+The publisher validates identifiers and rejects duplicate timestamps for a body, instrument, metric and register. The Bodies sidebar opens the selected body's independent State of health dashboard. Readings with a `register` appear as Calibration and the others as State of health. A notebook can inspect the history with `atlas.health("60133")` or `atlas.calibration("60133", "GLM")`. The second returns every reading of that instrument, both with and without a register. Both return `None` when the snapshot has no operational feed. The bundled sample has none. This is a read-only interface with no command transmission.
 
 ### Where the readings come from
 

@@ -1,11 +1,18 @@
 """Read embedded profiles, with stable-ID lookup for pre-registry snapshots."""
 
+from .instruments import instrument_profile
 from .registry import load_registry
 
 
 def mission_profile(sat: dict, registry: dict | None = None) -> dict:
     if "mission" in sat:
-        return sat["mission"]
+        profile = sat["mission"]
+        return {
+            **profile,
+            "instruments": [
+                instrument_profile(sensor) for sensor in profile.get("instruments", [])
+            ],
+        }
     if registry is None:
         registry = load_registry()
     entry = registry.get(str(sat.get("id")), {})
@@ -19,7 +26,7 @@ def mission_profile(sat: dict, registry: dict | None = None) -> dict:
         "summary": profile.get("summary", ""),
         "url": profile.get("url", ""),
         "instruments": [
-            sensors.get(code, {"code": code, "name": "", "description": ""})
+            instrument_profile(sensors.get(code, {"code": code}))
             for code in sat.get("instruments", entry.get("instruments", []))
         ],
     }

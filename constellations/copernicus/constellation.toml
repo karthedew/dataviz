@@ -16,6 +16,7 @@ side_sensor = true
 
 # https://www.esa.int/media/sentinel-3-s-scanning-radiometer
 [instruments.SLSTR]
+slug = "slstr"
 name = "Sea and Land Surface Temperature Radiometer"
 description = "Surface temperature and fire radiative power"
 

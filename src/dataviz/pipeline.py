@@ -104,7 +104,6 @@ ATTEMPTS = Dataset(
     frame="space",
     key=("run",),
     primary="bytes",
-    keep=timedelta(days=90),
     sampling={"design": "complete"},
     license="Written by this installation",
     platforms={"Orbital": "Orbital"},

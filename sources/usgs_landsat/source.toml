@@ -28,7 +28,7 @@ key = ["scene"]
 version = "updated"
 primary = "latency_s"
 partition = "month"
-keep = "365d"
+keep = "forever"
 health = "metadata"
 sampling = { design = "complete", note = "Level-1 scenes, day and night. A scene processed again replaces its first version and then shows the later delay." }
 

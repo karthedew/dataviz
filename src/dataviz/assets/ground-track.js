@@ -1,3 +1,24 @@
+// A calendar selection can start between samples or before the first retained
+// week. Keep the replay clock independent of the local index into an orbit.
+function orbitClock(orbits, sats, step) {
+  const start = Date.parse(orbits.start);
+  const tracks = sats.map(s => s.positions);
+  let active;
+  return time => {
+    if (orbits.segments) {
+      const segment = orbits.segments.find(s => s.start <= time && time <= s.end);
+      if (!segment) return null;
+      if (segment !== active) {
+        active = segment;
+        sats.forEach((s, i) => { s.positions = tracks[i].slice(segment.offset, segment.stop); });
+      }
+      return (time - segment.start) / step;
+    }
+    const index = (time - start) / step;
+    return index >= 0 && index <= tracks[0].length - 1 ? index : null;
+  };
+}
+
 // Interpolate the direction on a unit sphere to avoid longitude jumps at ±180°.
 function orbitPosition(s, t) {
   if (Number.isInteger(t)) return s.positions[t];

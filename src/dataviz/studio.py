@@ -20,4 +20,4 @@ def studio_views(dashboard: Figure) -> tuple[Figure, Figure, Figure]:
             height="calc(100dvh - 2rem)",
         )
 
-    return project("observations"), project("presentation"), project("bulletin")
+    return project("observations"), project("briefing"), project("bulletin")

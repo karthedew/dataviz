@@ -1,5 +1,7 @@
 """Simulation-free smoke checks for the committed marimo notebooks and exports."""
 
+import base64
+import hashlib
 import json
 import re
 
@@ -81,6 +83,7 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
         html = figure.document(assets_url="/assets")
         assert "day.webp" in html
         assert "sun.webp" not in html
+        assert "moon.jpg" not in html
         assert (
             html.index("vendor/cesium.js")
             < html.index("vendor/cesium-assets.js")
@@ -110,3 +113,24 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
         assert ".webp" not in html
         assert "cesium.js" not in html
         assert "charts.js" in html
+
+
+@pytest.mark.parametrize("assets_url", ["/assets", None])
+@pytest.mark.parametrize("with_pages", [False, True])
+def test_overview_and_embedded_pages_package_the_original_moon_jpeg(
+    assets_url, with_pages
+):
+    pages = {"overview": {"kind": "overview"}} if with_pages else None
+    figure = plots.Figure({"kind": "earth" if with_pages else "overview"})
+    html = figure.document(assets_url=assets_url, pages=pages)
+    textures, _ = json.JSONDecoder().raw_decode(html.split("\ntextures=", 1)[1])
+    original = (plots.ASSETS / "textures/moon.jpg").read_bytes()
+    assert hashlib.sha256(original).hexdigest() == (
+        "380fa69424e1cd2268816e346dc56393bd1c809b8e0cb078e705ec469a5847db"
+    )
+    if assets_url:
+        assert textures["moon"] == "/assets/textures/moon.jpg"
+    else:
+        prefix, payload = textures["moon"].split(",", 1)
+        assert prefix == "data:image/jpeg;base64"
+        assert base64.b64decode(payload) == original

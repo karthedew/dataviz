@@ -286,16 +286,24 @@ function createGlobe(el, { center, solar, layout, change }) {
     update();
   };
   el.onpointerdown = (e) => {
-    if (e.target.closest("button")) return;
-    drag = [e.clientX, e.clientY, lat, lon];
-    el.setPointerCapture(e.pointerId);
+    if (e.isPrimary === false || (drag && drag.pointerId !== e.pointerId)) return;
+    const control = e.target.closest("button, a");
+    if (control && !control.classList.contains("craft")) return;
+    e.preventDefault();
+    drag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, lat, lon };
+    (control || el).setPointerCapture(e.pointerId);
   };
   el.onpointermove = (e) => {
-    if (!drag) return;
-    setView(drag[2] + ((e.clientY - drag[1]) * 64) / r, drag[3] - ((e.clientX - drag[0]) * 78) / r);
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (e.buttons === 0) { drag = null; return; }
+    setView(drag.lat + ((e.clientY - drag.y) * 64) / r, drag.lon - ((e.clientX - drag.x) * 78) / r);
   };
-  el.onlostpointercapture = () => {
-    drag = null;
+  el.onpointerup = el.onpointercancel = el.onlostpointercapture = (e) => {
+    if (drag?.pointerId === e.pointerId) drag = null;
+  };
+  el.oncontextmenu = (e) => {
+    const control = e.target.closest("button, a");
+    if (!control || control.classList.contains("craft")) e.preventDefault();
   };
   el.onwheel = (e) => {
     e.preventDefault();

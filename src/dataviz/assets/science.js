@@ -35,14 +35,45 @@ function studyCharts({source, kind}) {
     .join("")}</div>${diagnostics}`;
 }
 
-function studySummary(model, { legend, min, max, peak, compareLayers }) {
+// Lightning events are a section of Observations, including older replay links.
+function lightningQuery(query, defaultView) {
+  const params = new URLSearchParams(query);
+  const view = params.get("view") ?? defaultView;
+  if (view === "storm" || (!params.has("view") && params.has("storm") && params.get("tab") !== "measurements")) {
+    params.set("view", "observations");
+    params.set("tab", "events");
+  } else if (view === "story") {
+    params.set("view", "observations");
+    for (const key of ["story", "chapter", "tab", "storm", "product"]) params.delete(key);
+  }
+  return params;
+}
+
+function lightningExplorer({ link, query, events = false }) {
+  const tabs = [["measurements", "Measurements"], ["events", "Events"]].map(([key, label]) => {
+    const params = new URLSearchParams(query);
+    params.set("view", "observations");
+    params.set("tab", key);
+    for (const name of ["story", "chapter", "play"]) params.delete(name);
+    if (key === "measurements") for (const name of ["storm", "product"]) params.delete(name);
+    else for (const name of ["min", "row"]) params.delete(name);
+    const active = events === (key === "events");
+    return link("lightning", label, "lightning-tab" + (active ? " active" : ""), "?" + esc(params))
+      .replace("<a ", `<a data-lightning-tab="${key}"${active ? ' aria-current="page"' : ""} `);
+  }).join("");
+  return `<div class="panel-heading"><h2>Lightning explorer</h2>${btn("collapse", "Hide lightning explorer", "panel-right-close")}</div>
+    <nav class="lightning-tabs" aria-label="Lightning observations">${tabs}</nav>`;
+}
+
+function studySummary(model, { legend, min, max, peak, compareLayers, explorer = "" }) {
   const { source, rows } = model;
-  return `<div class="panel-heading"><h2>${esc(source.variable)}</h2>${model.kind === "space_weather" ? "" : btn(
+  return `${explorer || `<div class="panel-heading"><h2>${esc(source.variable)}</h2>${model.kind === "space_weather" ? "" : btn(
     "collapse",
     "Hide observations",
     "panel-left-close",
-  )}</div>
+  )}</div>`}
     <div class="study">
+      ${explorer ? `<h3 class="measurement-label">${esc(source.variable)} · ${esc(source.unit)}</h3>` : ""}
       <div class="measures">
         <button id="records" title="Explore observations"><small>Observations ${icon(
           "arrow-up-right",

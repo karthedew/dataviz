@@ -18,7 +18,7 @@ SCIENCE = {p for key, p in routes().items() if key != "overview"} | {
 }
 HOSTS = {
     "observations": "observations_view",
-    "presentation": "presentation",
+    "briefing": "briefing",
     "bulletin": "bulletin",
 }
 
@@ -54,6 +54,7 @@ def test_studio_projections_are_registered_and_valid(notebook):
         assert status.default_view == "observations"
         names = {view.name for view in status.views}
         assert set(HOSTS) <= names
+        assert "presentation" not in names
         if notebook.stem == "earthquake":
             assert "story" in names
         for name, variable in HOSTS.items():
@@ -90,9 +91,10 @@ def test_weather_subset_reaches_every_studio_view(atlas):
 def test_studio_figure_embeds_the_same_components_as_the_server(atlas):
     app = runpy.run_path(str(NOTEBOOKS / "lightning.py"))["app"]
     _, defs = app.run(defs={"atlas": atlas})
-    presentation = defs["presentation"]
-    html = presentation.document()
-    assert '"defaultView":"presentation"' in html
+    briefing = defs["briefing"]
+    assert defs["presentation"] is briefing
+    html = briefing.document()
+    assert '"defaultView":"briefing"' in html
     for filename in ("reports.js", "reports.css", "study-plots.js", "study-plots.css"):
         assert (ASSETS / filename).read_text() in html
     assert "function mountReport(" in html

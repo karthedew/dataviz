@@ -81,6 +81,19 @@ def _tracks(ds: xr.Dataset, constellations: Iterable[str] | None = None) -> dict
         load_registry() if any("mission" not in s for s in catalog.values()) else {}
     )
     xyz = np.stack([ds[k].values for k in ("lon", "lat", "alt")], axis=-1)
+    # Keep separate paths on either side of a gap in the retained publications.
+    times = ds.time.values.astype("datetime64[ms]").astype("int64")
+    breaks = np.flatnonzero(np.diff(times) != attrs["step_seconds"] * 1000) + 1
+    if len(breaks):
+        attrs["segments"] = [
+            {
+                "start": int(times[a]),
+                "end": int(times[b - 1]),
+                "offset": int(a),
+                "stop": int(b),
+            }
+            for a, b in zip([0, *breaks], [*breaks, len(times)], strict=True)
+        ]
     attrs["satellites"] = [
         {
             **catalog[key],
@@ -117,7 +130,7 @@ class Figure:
 
         kind = self.model["kind"]
         model = self.model
-        if analysis_url and (kind in PAGES or kind == "overview"):
+        if analysis_url and (kind in PAGES or kind in {"overview", "soh"}):
             model = {**model, "analysisUrl": analysis_url}
         if snapshot_url and not pages:
             model = {**model, "snapshotUrl": snapshot_url}
@@ -128,10 +141,10 @@ class Figure:
         if self.atlas is not None and not assets_url and pages is None:
             pages = {kind: self.model}
             if kind != "overview":
-                parent = self.atlas
-                if parent.period:
-                    parent = Atlas(parent.repo, snapshot=parent.snapshot)
-                pages["overview"] = overview(parent).model
+                pages["overview"] = overview(self.atlas).model
+            if kind == "soh":
+                # All embedded SOH links use the overview's shared history.
+                pages[kind] = {k: v for k, v in self.model.items() if k != "soh"}
             for slug in STUDIES:
                 if slug != kind:
                     pages[slug] = dashboard(
@@ -139,14 +152,16 @@ class Figure:
                     ).model
             if kind != "volcanology":
                 pages["volcanology"] = volcanology(self.atlas).model
-        earth = bool(pages) or (not chart and not solar)
+        earth = bool(pages) or (not chart and not solar and kind != "soh")
         system = kind == "sun_earth"
         names = ["day", "night", "specular", "clouds"] if earth or system else []
-        if not chart and (earth or kind != "space_weather"):
+        if not chart and (pages or kind != "soh"):
             names.append("stars")
         if solar and kind != "space_weather":
             names.append("sun")
         textures = {k: asset(f"textures/{k}.webp", "image/webp") for k in names}
+        if pages or kind == "overview":
+            textures["moon"] = asset("textures/moon.jpg", "image/jpeg")
         files = ["atlas.css", "charts.js", "globe.js"]
         if not chart:
             files.extend(["ephemeris.js", "replay.js"])
@@ -197,6 +212,8 @@ class Figure:
         if pages or model.get("products"):
             files.extend(["products.css", "products.js"])
         files.extend(["sky.css", "insights.css", "time-picker.js", "navigation.js"])
+        if pages or model.get("soh") or kind == "soh":
+            files.extend(["soh.css", "soh.js"])
         if pages or kind in PAGES:
             files.extend(["reports.js", "reports.css"])
         files.append("app.js")
@@ -261,8 +278,8 @@ def _page(atlas: Atlas, slug: str) -> dict:
     }
     if slug != "overview":
         page["products"] = _product_models(atlas, slug)
-        if atlas.period:
-            page["period"] = atlas.period
+    if atlas.period:
+        page["period"] = atlas.period
     if slug in {"overview", "fire", "earthquake"}:
         reports = atlas.volcano_reports()
         if reports is not None:
@@ -324,7 +341,7 @@ def replay(
     constellations: Iterable[str] | None = None,
     center: tuple[float, float] = (22, -92),
 ) -> Figure:
-    """Compose registered feeds or custom xarray slices on one seven-day UTC clock."""
+    """Compose registered feeds or custom xarray slices on one UTC clock."""
     if view not in ("globe", "tiles") or window_hours not in (1, 3, 6, 12, 24):
         raise ValueError("Use globe or tiles with a 1, 3, 6, 12 or 24 hour window")
     layers = list(layers)
@@ -335,8 +352,11 @@ def replay(
         ]
     )
     tracks = atlas.read("orbits")
-    times = tracks.time.values.astype("datetime64[ms]").astype("int64")
-    start, end = int(times[0]), int(times[-1])
+    if atlas.period:
+        start, end = atlas.period["start"], atlas.period["end"]
+    else:
+        times = tracks.time.values.astype("datetime64[ms]").astype("int64")
+        start, end = int(times[0]), int(times[-1])
     rendered = []
     keys = set()
     for item in layers:
@@ -348,7 +368,7 @@ def replay(
         if not layer.key or layer.key in keys:
             raise ValueError("Layer keys must be unique and nonempty")
         keys.add(layer.key)
-        rendered.append(layer.model(start, end))
+        rendered.append(layer.model(start, end - 1 if atlas.period else end))
     if not rendered and not satellites:
         raise ValueError("Select at least one observation layer")
     return Figure(
@@ -374,6 +394,7 @@ def replay(
 def overview(atlas: Atlas | None = None) -> Figure:
     atlas = atlas or Atlas()
     from .domain import attach_operations, ground_groups, overview_layers
+    from .health import collection
 
     atlas.prefetch(
         ["stations", "orbits", *(f"observations/{slug}" for slug in STUDIES)]
@@ -387,6 +408,7 @@ def overview(atlas: Atlas | None = None) -> Figure:
             **composite,
             **_page(atlas, "overview"),
             "ground": ground,
+            "soh": collection(atlas),
             "coverage": {
                 "days": counts.day.values.astype("datetime64[D]").astype(str).tolist(),
                 "counts": {
@@ -396,6 +418,26 @@ def overview(atlas: Atlas | None = None) -> Figure:
                     for key in counts.data_vars
                 },
             },
+        },
+        atlas=atlas,
+    )
+
+
+def soh(atlas: Atlas | None = None, body_id: str | None = None, *, data=None) -> Figure:
+    """A body's recorded state of health and instrument calibration history."""
+    from .health import collection, select
+
+    atlas = atlas or Atlas()
+    body_id, selected = select(
+        data if data is not None else collection(atlas, body_id), body_id
+    )
+    body = next(body for body in selected["bodies"] if body["id"] == body_id)
+    return Figure(
+        {
+            **_page(atlas, "soh"),
+            "title": f"{body['name']} · State of Health",
+            "bodyId": body_id,
+            "soh": selected,
         },
         atlas=atlas,
     )

@@ -1,7 +1,8 @@
 // One navigation contract for served, embedded and exported notebook views.
 function notebookViews(model, { link, query, view, storm, report }) {
   const { kind, snapshot, analysisUrl, rows, solarEvents, volcanology } = model;
-  const event = storm || (report && model.storms && query.has("storm"));
+  const lightning = kind === "lightning";
+  const event = storm || (report && stormReportSelected(model, query));
   const flares = solarEvents && view !== "story" && (!report || query.has("flares"));
   const periods = model.period || (flares ? solarEvents : volcanology);
   const start = periods?.start ?? rows?.[0]?.time;
@@ -17,7 +18,8 @@ function notebookViews(model, { link, query, view, storm, report }) {
     selected.delete("storm");
     selected.delete("product");
   }
-  if (!report || event || flares) selected.delete("story");
+  if (lightning && event) selected.set("tab", "events");
+  if (lightning || !report || event || flares) selected.delete("story");
   if (event || view === "story") {
     selected.delete("min");
     selected.delete("row");
@@ -25,7 +27,7 @@ function notebookViews(model, { link, query, view, storm, report }) {
   const modes = (key, text, active) => {
     const params = new URLSearchParams(selected);
     if (key === "story" || key === "observations") params.delete("story");
-    if (flares && (key === "bulletin" || key === "presentation")) params.set("flares", "1");
+    if (flares && (key === "bulletin" || key === "briefing")) params.set("flares", "1");
     if (key === "storm") {
       params.delete("row");
       params.delete("min");
@@ -33,7 +35,7 @@ function notebookViews(model, { link, query, view, storm, report }) {
     params.set("view", key);
     return link(kind, text, "view-link" + (active ? " current" : ""), "?" + esc(params.toString()));
   };
-  const special = [
+  const special = lightning ? "" : [
     model.finding && !storm && !report && view !== "story" && '<button class="view-link" id="finding-jump">Findings ↓</button>',
     model.storms && modes("storm", "Storm replay", storm),
     model.story && modes("story", "Story", view === "story"),
@@ -50,13 +52,20 @@ function notebookViews(model, { link, query, view, storm, report }) {
       <h1>${esc(model.title || model.studies[kind].title)}</h1></div>
     <span class="date-range" id="study-period">${range}</span>
     <div class="study-modes" aria-label="Notebook views">
-      ${modes("observations", "Observations", !report && !storm && view !== "story")}
-      ${modes("presentation", "Presentation", view === "presentation")}
+      ${modes("observations", "Observations", !report && (lightning || !storm) && view !== "story")}
+      ${modes("briefing", "Briefing", view === "briefing" || view === "presentation")}
       ${modes("bulletin", "Bulletin", view === "bulletin")}
     </div>
     ${special ? `<div class="special">${special}</div>` : ""}
     ${analysisUrl ? `<a id="analyze" target="_blank" rel="noopener noreferrer" href="${esc(analysisUrl + "?" + analyze)}">Analysis ${icon("arrow-up-right",15)}</a>` : ""}
-  </div>${model.period?.partial ? `<p class="period-notice">Partial coverage · Available UTC intervals: ${model.period.coverage.map(p => `${dateLabel(p.start)} – ${dateLabel(p.end)}`).join("; ")}. Uncovered times have no published data.</p>` : ""}`;
+  </div>${model.period?.partial ? coverageNotice(model.period) : ""}`;
+}
+
+function stormReportSelected(model, query) {
+  if (!model.storms) return false;
+  if (model.kind !== "lightning") return query.has("storm");
+  return query.get("tab") === "events"
+    || (query.get("tab") !== "measurements" && query.has("storm"));
 }
 
 // A single set of findings feeds both formats. Each bar counts records,
@@ -78,7 +87,7 @@ function measurementBrief(model, query) {
   let { source, rows, title } = model;
   let scope = source.variable;
   let storm = false;
-  if (model.storms && query.has("storm")) {
+  if (stormReportSelected(model, query)) {
     const selected = stormSelection(stormSources(model.storms, model.products),
       query.get("product"), query.get("storm"));
     rows = selected.choice.rows;
@@ -211,9 +220,10 @@ function reportBars({ chart, bins }) {
 }
 
 function reportTable([heading, records]) {
+  const readings = records.some(record => record[2]);
   return `<div class="report-table"><h3>${esc(heading)}</h3>
-    ${records.length ? records.map(([label, time, reading]) => `<div>
-      <span>${esc(label)}</span><time>${esc(time)}</time><strong>${esc(reading)}</strong></div>`).join("") :
+    ${records.length ? `<table><thead><tr><th scope="col">Record</th><th scope="col">Time (UTC)</th>${readings ? '<th scope="col">Reading</th>' : ""}</tr></thead>
+      <tbody>${records.map(([label, time, reading]) => `<tr><td>${esc(label)}</td><td><time>${esc(time)}</time></td>${readings ? `<td><strong>${esc(reading)}</strong></td>` : ""}</tr>`).join("")}</tbody></table>` :
       "<p>No matching records in the saved interval.</p>"}</div>`;
 }
 
@@ -226,7 +236,6 @@ function mountReport(model, query, view) {
   }
   const { title, scope, start, end, metrics, sections, sources, method } = data;
   const period = `${dateLabel(start)} – ${dateLabel(end)}, ${new Date(end).getUTCFullYear()} UTC`;
-  const meta = `<div class="report-meta">${esc(scope)} <span>${period}</span></div>`;
   const readings = `<dl class="report-metrics">${metrics.map(([value,label]) =>
     `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
   const provenance = `<div class="report-source"><h3>Coverage and sources</h3>
@@ -238,42 +247,127 @@ function mountReport(model, query, view) {
     <small>Icechunk snapshot · ${esc(model.snapshot)}</small></div>`;
   const chart = reportBars(data);
   const table = reportTable(data.table);
-  const block = ([name, text]) => `<section><h3>${esc(name)}</h3><p>${esc(text)}</p></section>`;
   if (view === "bulletin") {
-    host.innerHTML = `<article class="bulletin">
-      <div class="report-top">${icon("file-text",16)} Observation bulletin
-        <button id="print-report">Print / PDF ${icon("arrow-up-right",14)}</button></div>
-      <h2>${esc(title)}</h2>${meta}${readings}${block(sections[0])}${chart}
-      ${sections.slice(1).map(block).join("")}${table}${provenance}</article>`;
+    const headings = [sections[0][0], sections[1][0], data.table[0], sections[2][0], "Coverage and sources"];
+    const section = (index, content, heading = true) => `<section class="bulletin-section" id="report-section-${index}" tabindex="-1">
+      <span class="section-number">${String(index + 1).padStart(2, "0")}</span>
+      ${heading ? `<h3>${esc(headings[index])}</h3>` : ""}${content}</section>`;
+    host.innerHTML = `<div class="bulletin-layout">
+      <nav class="bulletin-toc" aria-label="In this bulletin"><h3>In this bulletin</h3>
+        ${headings.map((heading, index) => `<button type="button" data-report-section="${index}" aria-controls="report-section-${index}">${esc(heading)}</button>`).join("")}
+      </nav>
+      <article class="bulletin">
+        <header class="bulletin-header">
+          <div class="report-top">${icon("file-text",16)} Observation bulletin
+            <button id="print-report">Print / PDF ${icon("arrow-up-right",14)}</button></div>
+          <h2>${esc(title)}</h2><p class="bulletin-subtitle">${esc(scope)}</p>
+          <dl class="bulletin-meta"><div><dt>Prepared by</dt><dd>Constellation Insights</dd></div>
+            <div><dt>Reporting interval</dt><dd>${period}</dd></div></dl>
+          <div class="bulletin-abstract"><small>Abstract</small><p>${esc(sections[0][1])}</p></div>
+        </header>
+        ${readings}
+        ${section(0, `<p>${esc(method)}</p>${chart}<p class="figure-note"><b>Figure 1.</b> ${esc(data.chart)}. Each bar counts records in the selected data.</p>`)}
+        ${section(1, `<p>${esc(sections[1][1])}</p>`)}
+        ${section(2, table, false)}
+        ${section(3, `<aside class="report-callout"><p>${esc(sections[2][1])}</p></aside>`)}
+        ${section(4, provenance, false)}
+      </article></div>`;
     $("#print-report").onclick = () => window.print();
-    return;
+    // The exported notebook owns location.hash, so section jumps stay local.
+    const contents = host.querySelectorAll("[data-report-section]");
+    for (const button of contents) button.onclick = () => {
+      const target = host.querySelector(`#report-section-${button.dataset.reportSection}`);
+      target.scrollIntoView({ block:"start", behavior:"smooth" });
+      target.focus({ preventScroll:true });
+      for (const item of contents) item.setAttribute("aria-current", item === button ? "location" : "false");
+    };
+    return () => { for (const button of contents) button.onclick = null; };
   }
   let page = 0;
-  host.innerHTML = `<article class="deck">
-    <div class="report-top">${icon("chart-line",17)} Presentation
-      <div>${btn("prev-slide","Previous slide","chevron-left")}<span id="slide-index"></span>
-      ${btn("next-slide","Next slide","chevron-right")}</div></div>
-    <div id="slide" aria-live="polite"></div></article>`;
+  let disposed = false, nativeFullscreen = false, previousFocus;
+  host.innerHTML = `<article class="deck" aria-label="${esc(title)} briefing" aria-roledescription="carousel">
+    <div class="deck-top"><span class="deck-label">${icon("chart-line",17)} Briefing</span>
+      <button id="present-briefing" type="button">${icon("maximize",16)} Present fullscreen</button>
+      <button id="exit-briefing" type="button" hidden>${icon("minimize",16)} Exit presentation</button></div>
+    <div id="slide" aria-live="polite" aria-atomic="true" aria-roledescription="slide"></div>
+    <footer class="deck-footer"><span class="deck-context">${esc(title)} · ${period}</span>
+      <div class="deck-controls">${btn("prev-slide","Previous slide","chevron-left")}<span id="slide-index"></span>
+      ${btn("next-slide","Next slide","chevron-right")}</div></footer>
+    <div class="deck-progress" aria-hidden="true"><span id="slide-progress"></span></div>
+  </article>`;
   function change(delta) {
     page = Math.max(0,Math.min(sections.length - 1,page + delta));
     $("#prev-slide").disabled = page === 0;
     $("#next-slide").disabled = page === sections.length - 1;
     $("#slide-index").textContent = (page+1) + " / " + sections.length;
+    $("#slide-progress").style.width = 100 * (page + 1) / sections.length + "%";
     const [name, text] = sections[page];
-    $("#slide").innerHTML = `<h2>${esc(page === 0 ? title : name)}</h2>${meta}
-      <p>${esc(text)}</p>${[readings + chart, table, provenance][page]}`;
+    $("#slide").setAttribute("aria-label", `${page + 1} of ${sections.length}: ${page === 0 ? title : name}`);
+    $("#slide").innerHTML = `<div class="slide-layout">
+      <div class="slide-copy"><small class="slide-kicker">${esc(scope)}</small>
+        <h2>${esc(page === 0 ? title : name)}</h2><p>${esc(text)}</p>
+        ${page === 0 ? `<ol class="slide-agenda" aria-label="In this briefing">${sections.map(([heading]) => `<li>${esc(heading)}</li>`).join("")}</ol>` : ""}</div>
+      <div class="slide-visual">${[chart + readings, table, provenance][page]}</div>
+    </div>`;
+    $("#slide").scrollTop = 0;
   }
   $("#prev-slide").onclick = () => change(-1);
   $("#next-slide").onclick = () => change(1);
-  function arrows(e) {
-    if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented ||
-        e.target.closest("input,select,nav,dialog") || $("dialog[open]")) return;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      change(e.key === "ArrowLeft" ? -1 : 1);
+  function presentation(active) {
+    host.classList.toggle("presenting", active);
+    $("#present-briefing").hidden = active;
+    $("#exit-briefing").hidden = !active;
+  }
+  async function exit() {
+    presentation(false);
+    if (document.fullscreenElement === host) await document.exitFullscreen().catch(() => {});
+    previousFocus?.focus();
+  }
+  $("#present-briefing").onclick = async () => {
+    previousFocus = document.activeElement;
+    presentation(true);
+    $("#exit-briefing").focus();
+    // Embedded notebooks may disallow the browser Fullscreen API. The same
+    // presentation stage still fills their available viewport.
+    try { await host.requestFullscreen?.(); } catch { /* Keep viewport presentation. */ }
+    if (disposed || !host.classList.contains("presenting")) {
+      if (document.fullscreenElement === host) await document.exitFullscreen().catch(() => {});
+      return;
     }
+    nativeFullscreen = document.fullscreenElement === host;
+  };
+  $("#exit-briefing").onclick = exit;
+  function fullscreen() {
+    const active = document.fullscreenElement === host;
+    if (nativeFullscreen && !active) {
+      presentation(false);
+      previousFocus?.focus();
+    }
+    nativeFullscreen = active;
+  }
+  function arrows(e) {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.isComposing ||
+        e.target.closest("input,select,textarea,[contenteditable],nav,dialog,[role=dialog]") || $("dialog[open]")) return;
+    if (e.key === "Escape" && host.classList.contains("presenting")) {
+      e.preventDefault();
+      exit();
+      return;
+    }
+    if (e.key === " " && e.target.closest("button,a")) return;
+    const delta = {ArrowLeft:-1, ArrowRight:1, PageUp:-1, PageDown:1,
+      Home:-sections.length, End:sections.length, " ":e.shiftKey ? -1 : 1}[e.key];
+    if (delta === undefined) return;
+    e.preventDefault();
+    change(delta);
   }
   change(0);
   document.addEventListener("keydown", arrows);
-  return () => document.removeEventListener("keydown", arrows);
+  document.addEventListener("fullscreenchange", fullscreen);
+  return () => {
+    disposed = true;
+    document.removeEventListener("keydown", arrows);
+    document.removeEventListener("fullscreenchange", fullscreen);
+    host.classList.remove("presenting");
+    if (document.fullscreenElement === host) document.exitFullscreen().catch(() => {});
+  };
 }

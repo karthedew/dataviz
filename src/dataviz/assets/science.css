@@ -279,6 +279,41 @@
 }
 
 /* Lightning study */
+.lightning-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 var(--inset) 12px;
+  padding: 4px;
+  background: #080a1080;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.lightning-tab {
+  flex: 1;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.lightning-tab.active { color: var(--gold); background: #35302a; }
+.lightning-tab:hover { color: var(--fg); }
+.lightning-notebook .measurement-label { margin: 0 0 12px; color: var(--dim); font-size: 12px; }
+#atlas.lightning-notebook #panel.storm-controls { display: block; padding: 0; }
+.lightning-notebook .storm-body { display: flex; flex-direction: column; gap: 18px; padding: 0 var(--inset) 18px; }
+.lightning-notebook .storm-body > h3 { margin: 0; font-size: 14px; }
+#atlas.lightning-notebook #scene #open { left: auto; right: 14px; top: 14px; }
+#atlas.lightning-notebook #scene:has(#open:not([hidden])) :is(.modes, #settings-toggle) { right: 68px; }
+@media (max-width: 800px) {
+  #atlas.lightning-notebook .dashboard-core { flex-direction: row; min-height: 355px; }
+  #atlas.lightning-notebook #scene #open { right: 10px; top: 12px; }
+  #atlas.lightning-notebook #scene:has(#open:not([hidden])) :is(.modes, #settings-toggle) { right: 62px; }
+  #atlas.lightning-notebook #panel.storm-controls { width: min(300px, 95%); }
+  #atlas.lightning-notebook .storm-controls :is(.ranked, .note) { display: block; }
+  #atlas.lightning-notebook .storm-controls .tail-choices { display: block; align-self: stretch; }
+  #atlas.lightning-notebook .storm-controls .tabs { margin-top: 8px; }
+  #atlas.lightning-notebook .storm-controls .tabs button { flex: 1; }
+}
 .storm-location {
   position: absolute;
   pointer-events: none;
@@ -797,4 +832,3 @@
   }
   .solar-disk .study-modes a { flex: 1; }
 }
-

@@ -21,6 +21,7 @@ from string import Formatter
 from urllib.parse import urlsplit
 
 from .contract import DATUMS, EPOCH_FORMATS, FIXED, FRAMES, GRID_AXES
+from .instruments import https_url, instrument_slug, legacy_slug
 
 DESIGNS = (
     "complete",
@@ -49,8 +50,10 @@ Where = tuple[tuple, ...]
 class Instrument:
     code: str
     name: str
-    description: str
+    description: str = ""
     aliases: tuple[str, ...] = ()
+    slug: str = ""
+    url: str = ""
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,7 @@ class Platform:
     instruments: tuple[Instrument, ...] = ()
     feed: str | None = None  # CelesTrak query, satellites only
     model: dict = field(default_factory=dict)
+    soh_notebook: str | None = None
 
 
 @dataclass(frozen=True)
@@ -511,7 +515,16 @@ _GROUP = (
     *("name", "order", "enabled", "agency", "color", "feed", "model"),
     *("instruments", "satellites", "platforms", *_IGNORED),
 )
-_MEMBER = ("name", "aliases", "agency", "summary", "url", "instruments", *_IGNORED)
+_MEMBER = (
+    "name",
+    "aliases",
+    "agency",
+    "summary",
+    "url",
+    "instruments",
+    "soh_notebook",
+    *_IGNORED,
+)
 
 
 def _platforms(root, errors):
@@ -616,6 +629,7 @@ def _constellation(doc):
                     instruments=tuple(sensors[c] for c in codes if c in sensors),
                     feed=own_feed if orbits else None,
                     model=model | _model(doc, entry, at) if orbits else {},
+                    soh_notebook=get(entry, at, "soh_notebook", _soh_notebook, None),
                     **shared,
                 )
             )
@@ -628,20 +642,33 @@ def _feed(value):
     return value
 
 
+def _soh_notebook(value):
+    if not re.fullmatch(r"notebooks/soh/[a-z][a-z0-9_]*\.py", _text(value)):
+        raise ValueError("must be a path like notebooks/soh/goes_19.py")
+    return value
+
+
 def _instruments(doc):
-    sensors = {}
+    sensors, slugs = {}, set()
     tables = doc.get(doc.table, "", "instruments", _table, {}) or {}
     for code, table in tables.items():
         at = f"instruments.{code}."
         if not isinstance(table, dict):
             doc.fail(at[:-1], "must be a table")
             continue
-        doc.keys(table, at, ("name", "description", "aliases"))
+        doc.keys(table, at, ("name", "slug", "description", "url", "aliases"))
+        slug = doc.get(table, at, "slug", instrument_slug, legacy_slug(code))
+        if slug is not None:
+            if slug in slugs:
+                doc.fail(f"{at}slug", f"duplicate instrument slug {slug!r}")
+            slugs.add(slug)
         sensors[code] = Instrument(
-            code,
-            doc.get(table, at, "name", _text),
-            doc.get(table, at, "description", _text),
-            doc.get(table, at, "aliases", _list(_text), ()),
+            code=code,
+            name=doc.get(table, at, "name", _text),
+            slug=slug,
+            description=doc.get(table, at, "description", _text, ""),
+            url=doc.get(table, at, "url", https_url, ""),
+            aliases=doc.get(table, at, "aliases", _list(_text), ()),
         )
     return sensors
 

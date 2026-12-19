@@ -112,24 +112,40 @@ function bindNotebookPicker(nav) {
   return close;
 }
 function mountAtlas(model) {
+  if (model.kind === "soh") return mountSoh(model);
   let unbindHeader, unbindClear, sidebar;
   let wide, refreshChart, highlight, disposePlayer, daylight, daylightTimer, terrain;
-  const query = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
+  let query = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
+  if (query.get("view") === "presentation") {
+    query.set("view", "briefing");
+    history.replaceState(history.state, "", (pages ? `#${model.kind}?` : "?") + query);
+  }
+  const defaultView = model.defaultView === "presentation" ? "briefing" : model.defaultView;
+  if (!query.has("view") && ["briefing", "bulletin"].includes(defaultView)) query.set("view", defaultView);
+  const lightning = model.kind === "lightning";
+  if (lightning) {
+    const canonical = lightningQuery(query, model.defaultView);
+    if (canonical.toString() !== query.toString())
+      history.replaceState(history.state, "", (pages ? "#lightning?" : "?") + canonical);
+    query = canonical;
+  }
   // Older spacecraft links and bookmarks requested the former standalone view.
   if (model.kind === "space_weather" && query.get("view") === "flares") {
     query.set("view", "observations");
     history.replaceState(history.state, "", (pages ? "#space_weather?" : "?") + query);
   }
-  const view = query.get("view") ?? model.defaultView;
-  const report = !!model.studies && model.kind !== "overview" && ["presentation", "bulletin"].includes(view);
+  const view = query.get("view") ?? defaultView;
+  const report = !!model.studies && model.kind !== "overview" && ["briefing", "bulletin"].includes(view);
+  const lightningEvents = lightning && !report && query.get("tab") === "events";
   const story = !!model.story && view === "story";
   const solarNotebook = model.kind === "space_weather";
   const disk = solarNotebook && !!model.solarEvents && !story && !report;
   let storyGroup;
   const storm =
+    !report &&
     !story &&
     !!model.storms &&
-    (model.kind === "storm" || view === "storm" || (!view && query.has("storm")));
+    (lightningEvents || model.kind === "storm" || view === "storm" || (!lightning && !view && query.has("storm")));
   const {
     kind,
     orbits,
@@ -147,7 +163,7 @@ function mountAtlas(model) {
     lighting = !volcano && !storm && (!solar || system) && typeof createDaylight === "function",
     overview = kind === "overview",
     study = !!studies && !overview;
-  const sats = orbits?.satellites || [],
+  const sats = orbits?.segments ? orbits.satellites.map(s => ({...s})) : orbits?.satellites || [],
     groups = [...new Set(sats.map((s) => s.group))];
   const apogees = new Map(sats.map((s) => [s, s.positions.reduce((a, p) => Math.max(a, p[2]), 0)]));
   const maxAltitude = Math.max(35786, ...apogees.values());
@@ -174,7 +190,13 @@ function mountAtlas(model) {
   const end = replay ? (model.replay.end - start) / step : sats[0]?.positions.length - 1;
   const min = Math.min(...rows.map((r) => r.value)),
     max = Math.max(...rows.map((r) => r.value));
-  let frame = Math.max(0, end - (14 * 3600000) / step),
+  const trackAt = sats.length && replay ? orbitClock(orbits, sats, step) : null;
+  // Open historic selections near the end of actual coverage, even if the
+  // requested range is shorter than the usual 14-hour replay lead-in.
+  const last = replay && model.period?.coverage.at(-1);
+  let cursor = last ? (last.end - start - Math.min(60000, (last.end - last.start) / 2)) / step
+                    : Math.max(0, end - (14 * 3600000) / step),
+    frame = trackAt ? trackAt(start + cursor * step) : cursor,
     playing = false,
     speed = replay ? 5 : 1,
     overviewSpeed,
@@ -201,18 +223,15 @@ function mountAtlas(model) {
       ? clamp(+query.get("min"), min, max) : min;
   const hidden = new Set(),
     enabledGround = new Set();
-  const visibleSatellite = (s) => !hidden.has(s.group) && (!orbitFocus || orbitFocus === s);
+  const visibleSatellite = (s) => frame !== null && !hidden.has(s.group) && (!orbitFocus || orbitFocus === s);
   const link = (slug, text, cls = "", search = "") => {
     const target = pages ? "#" + (slug || "overview") : "/" + (slug ? slug + "/" : "");
     const params = new URLSearchParams(search.replaceAll("&amp;", "&"));
     if (!pages) {
       if (query.has("poll")) params.set("poll", query.get("poll"));
-      if (model.period && slug) {
+      if (model.period) {
         params.set("from", new Date(model.period.start).toISOString());
         params.set("to", new Date(model.period.end).toISOString());
-      } else if (model.period && params.has("t")) {
-        const part = model.period.coverage.find(p => p.start <= +params.get("t") && +params.get("t") < p.end);
-        if (part) params.set("snapshot", part.snapshot);
       } else if (query.has("snapshot")) params.set("snapshot", model.snapshot);
     }
     return `<a class="${cls}" href="${target}${params.size ? "?" + esc(params) : ""}">${text}</a>`;
@@ -348,7 +367,7 @@ function mountAtlas(model) {
        }
        ${
          orbits
-           ? "<p>Seven-day replay of SGP4 estimates. Markers and paths use the same orbital samples relative to rotating Earth. Solid lines show elapsed tracks and fainter lines show the remaining path. Select a spacecraft, then choose Orbit view for a full period at true altitude. SDO’s inclined orbit traces a figure eight. Close-up follows the vehicle. The camera uses modeled heights and slows playback to 15 simulated seconds per second. Earth view restores your earlier speed. Models are illustrative and enlarged. Compact mode exaggerates low orbits and compresses high ones. True scale on the Cesium globe uses the modeled heights above the WGS84 ellipsoid. The 2D map shows ground tracks. GOES stays close to a fixed longitude. The mission profiles link to agency descriptions. Orbit period is estimated from the element set’s mean motion. The reset icon beside the zoom controls restores the camera.</p>"
+           ? "<p>Replay of SGP4 estimates. Markers and paths use the same orbital samples relative to rotating Earth. Solid lines show elapsed tracks and fainter lines show the remaining path. Select a spacecraft, then choose Orbit view for up to one period at true altitude. SDO’s inclined orbit traces a figure eight. Close-up follows the vehicle. The camera uses modeled heights and slows playback to 15 simulated seconds per second. Earth view restores your earlier speed. Models are illustrative and enlarged. Compact mode exaggerates low orbits and compresses high ones. True scale on the Cesium globe uses the modeled heights above the WGS84 ellipsoid. The 2D map shows ground tracks. GOES stays close to a fixed longitude. The mission profiles link to agency descriptions. Orbit period is estimated from the element set’s mean motion. The reset icon beside the zoom controls restores the camera.</p>"
            : ""
        }
        ${refs
@@ -365,12 +384,18 @@ function mountAtlas(model) {
            ? '<h3>Sunlight</h3><p>Earth’s lighting follows the selected UTC time using the <a href="https://aa.usno.navy.mil/faq/sun_approx" target="_blank" rel="noopener">US Naval Observatory approximation</a>. Local Sun angles exclude refraction and terrain. Coordinates stay in this view. Now uses your device clock.</p>'
            : ""
        }
+       ${overview
+         ? '<p>The Sun and Moon follow the displayed UTC time at their natural sizes and distances. The Moon’s illuminated phase changes with time. Both appear when the camera faces their part of the sky.</p>'
+         : ""}
        ${
          system
            ? "<p>The Sun and Earth are shown at illustrative sizes and separation. The solar surface is a fixed 2012 image. Select a GOES reading to see which side of Earth faced the Sun at measurement time. The X-ray data do not locate individual flares. The one-way light time is an estimate between centers.</p>"
            : ""
        }
        <h3>Imagery & credits</h3>
+       ${overview
+         ? '<p>Moon texture: James Hastings-Trew / <a href="http://planetpixelemporium.com/planets.html" target="_blank" rel="noopener noreferrer">JHT’s Planetary Pixel Emporium</a>, distributed with CesiumJS.</p>'
+         : ""}
        ${typeof terrainCredit !== "undefined" ? `<p>The 3D globe uses ${terrainCredit} via
          <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>.
          Elevation is approximate and changes with tile resolution. The surface is a static reference and can predate eruptions.
@@ -391,14 +416,16 @@ function mountAtlas(model) {
     );
   }
   function timeline() {
+    const span = end * step;
+    const ticks = Math.min(7, Math.ceil(span / (span <= 86400000 ? 3600000 : 86400000)));
     const labels = Array.from(
-      { length: 8 },
+      { length: ticks + 1 },
       (_, i) =>
-        `<span style="left:${(i * 100) / 7}%">${dateLabel(start + i * 86400000, "date")}</span>`,
+        `<span style="left:${(i * 100) / ticks}%">${dateLabel(start + i * span / ticks, span <= 86400000 ? "time" : "date")}</span>`,
     ).join("");
     return `<section id="timeline" class="panel">
         <div class="playback">${btn("rewind", "Go back one hour", "chevrons-left")}
-            ${btn("play", "Play seven-day replay", "play")}${btn(
+            ${btn("play", "Play replay", "play")}${btn(
               "forward",
               "Go forward one hour",
               "chevrons-right",
@@ -414,7 +441,7 @@ function mountAtlas(model) {
               )
               .join("")}</select>
         </div>
-        <div class="scrub"><input id="time" aria-label="Replay time" type="range" min="0" max="${end}" step="any" value="${frame}"><div class="dates">${labels}</div></div>
+        <div class="scrub"><input id="time" aria-label="Replay time" type="range" min="0" max="${end}" step="any" value="${cursor}"><div class="dates">${labels}</div></div>
         <div class="stamp"><div id="clock"></div><small>UTC</small></div>
     ${btn("hide-time","Hide replay controls","x")}</section>`;
   }
@@ -424,25 +451,25 @@ function mountAtlas(model) {
     $("#toggle-time")?.classList.toggle("running", value);
     const button = $("#play");
     button.innerHTML = icon(value ? "pause" : "play", 20);
-    button.title = value ? "Pause seven-day replay" : "Play seven-day replay";
+    button.title = value ? "Pause replay" : "Play replay";
     button.setAttribute("aria-label", button.title);
     if (value) {
-      if (frame >= end) frame = 0;
+      if (cursor >= end) cursor = 0;
       lastTick = performance.now();
       animation = requestAnimationFrame(tick);
     } else cancelAnimationFrame(animation);
   }
   function tick(now) {
     if (!playing) return;
-    frame += (clamp(now - lastTick, 0, 100) * 600 * speed) / step;
+    cursor += (clamp(now - lastTick, 0, 100) * 600 * speed) / step;
     lastTick = now;
-    if (frame > end) frame = 0;
+    if (cursor > end) cursor = 0;
     render();
     animation = requestAnimationFrame(tick);
   }
   function scrub(value) {
     if (now) useClock(false);
-    frame = clamp(value, 0, end);
+    cursor = clamp(value, 0, end);
     setPlay(false);
     render();
   }
@@ -485,55 +512,30 @@ function mountAtlas(model) {
     if (sidebar) return sidebar.pin(open);
     $("#panel").hidden = !open;
     $("#open").hidden = open;
+    $("#open").setAttribute("aria-expanded", String(open));
     globe?.update();
+  }
+  function bindObservationPanel() {
+    $("#open").setAttribute("aria-controls", "panel");
+    $("#open").onclick = () => togglePanel(true);
+    if ($("#collapse")) $("#collapse").onclick = () => {
+      togglePanel(false);
+      $("#open").focus();
+    };
+    wide = matchMedia("(min-width:801px)");
+    togglePanel(wide.matches);
+    wide.onchange = () => togglePanel(wide.matches);
   }
   function missionDetails(sat) {
     const { mission, elements } = sat;
-    const sensors = mission?.instruments || sat.instruments.map((code) => ({ code }));
-    const orbit = [];
-    if (elements?.MEAN_MOTION > 0) {
-      const minutes = 1440 / elements.MEAN_MOTION;
-      const period =
-        minutes >= 120
-          ? Math.floor(Math.round(minutes) / 60) + " h " + (Math.round(minutes) % 60) + " min"
-          : minutes.toFixed(1) + " min";
-      orbit.push(["Orbit period", period]);
-    }
-    if (Number.isFinite(elements?.INCLINATION))
-      orbit.push(["Inclination", number(elements.INCLINATION) + "°"]);
-    // Snapshots published before notebook links were configurable only have science tags.
-    const destinations = sat.related_notebooks ?? (sat.phenomena || []).map((page) => ({ page }));
-    const related = destinations.map(({ page, title, query, url }) => {
-      if (url && /^https:\/\//i.test(url))
-        return `<a class="study-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("file-text", 16)}${esc(title)}${icon("arrow-up-right", 14)}</a>`;
-      if (!Object.hasOwn(studies, page)) return "";
-      const label = icon(studies[page].icon, 16) + esc(title || studies[page].title) + icon("arrow-right", 14);
-      return link(page, label, "study-link", query ? "?" + esc(query) : "");
-    }).join("");
-    return `<div class="mission-meta">${esc(sat.agency)} · ${esc(sat.group)}</div>
-      ${
-        mission?.summary
-          ? `<p class="mission-copy">${esc(mission.summary)}</p>
-        <a class="mission-source" target="_blank" rel="noopener noreferrer" href="${esc(
-          mission.url,
-        )}">Mission overview ${icon("arrow-up-right", 14)}</a>`
-          : ""
-      }
-      <div class="orbit-facts">
-        <div><small>Altitude</small><strong id="altitude"></strong></div>
-        <div><small>Ground position</small><strong id="coordinates"></strong></div>
-        ${orbit
-          .map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`)
-          .join("")}
-      </div>
-      ${groundTrackPeriod(sat, step) ? groundTrackChart() : ""}
-      ${related ? `<h3>Related notebooks</h3>${related}` : ""}
-      ${instrumentList(sensors)}
-      ${operationalReadings(sat.health, "State of health")}
-      <p class="note">NORAD ${esc(sat.id)}${
-        elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""
-      }
-        <br>SGP4 estimate${sat.epoch ? " · Epoch " + dateLabel(sat.epoch) + " UTC" : ""}</p>`;
+    return bodyDetails({
+      ...sat, kind: "satellite", elements, description: mission?.summary, url: mission?.url,
+      instruments: mission?.instruments || (sat.instruments || []).map(code => ({ code })),
+    }, {
+      track: groundTrackPeriod(sat, step) ? groundTrackChart() : "",
+      healthUrl: bodyHealthUrl(sat.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
+      studies, link,
+    });
   }
   function updateOrbit([lon, lat, alt]) {
     const altitude = $("#altitude");
@@ -543,6 +545,8 @@ function mountAtlas(model) {
     const where = coordinates(lat, lon);
     if (altitude.textContent !== km) altitude.textContent = km;
     if (location.textContent !== where) location.textContent = where;
+    const stamp = $("#position-time");
+    if (stamp) stamp.textContent = "At replay time · " + dateLabel(start + cursor * step) + " UTC";
     return groundTrack?.(frame, lon, lat);
   }
   function aimAtOrbit(sat) {
@@ -623,6 +627,10 @@ function mountAtlas(model) {
       return;
     }
     const sat = sats.find((s) => s.id === id);
+    if (sat && frame === null) {
+      showDialog(sat.name, "<p>No satellite track at this time. Move the replay to a covered interval.</p>");
+      return;
+    }
     if (!studies) {
       if (sat) {
         if (hidden.delete(sat.group)) {
@@ -656,7 +664,7 @@ function mountAtlas(model) {
         now = false;
         highlight?.(reading);
       }
-      title = study ? model.title : ground[g].name;
+      title = study ? model.title : rec.label;
       ({ lat, lon } = rec);
       const atTime = rec.platform
         ? link(
@@ -679,11 +687,16 @@ function mountAtlas(model) {
          ${eventMetadata(rec)}
          ${nearbyReplay(rec)}
          ${
-           study
-             ? atTime + compareLayers(rec.time, "Compare layers at this time")
-             : instrumentList(rec.instruments ?? ground[g].instruments) + operationalReadings(rec.health, "State of health") +
-               link(ground[g].study, "Open notebook " + icon("arrow-right", 16), "study-link")
+           study ? atTime + compareLayers(rec.time, "Compare layers at this time") : ""
          }`;
+      if (overview) html = bodyDetails({
+        ...ground[g], ...rec, kind: "ground", group: ground[g].name, url: ground[g].url || ground[g].source_url,
+        instruments: rec.instruments ?? ground[g].instruments,
+      }, {
+        position: lat != null && lon != null ? coordinates(lat, lon) : "Not available",
+        healthUrl: bodyHealthUrl(rec.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
+        studies, link,
+      });
     }
     if (solarNotebook) {
       showDialog(title, html);
@@ -697,7 +710,7 @@ function mountAtlas(model) {
     }
     togglePanel(true);
     panel.scrollTop = 0;
-    panel.innerHTML = `<div class="detail${sat ? " mission" : ""}"><button id="back">${icon("arrow-left", 16)} ${
+    panel.innerHTML = `<div class="detail${sat || overview ? " mission" : ""}"><button id="back">${icon("arrow-left", 16)} ${
       overview ? "Bodies" : "All observations"
     }</button>
       <h2>${esc(title)}</h2>${html}</div>`;
@@ -725,10 +738,14 @@ function mountAtlas(model) {
   }
   function studyPanel() {
     const peak = rows.findIndex((r) => r.value === max);
-    $("#panel").innerHTML = studySummary(model, { legend, min, max, peak, compareLayers });
+    const explorer = lightning ? lightningExplorer({ link, query }) : "";
+    $("#panel").innerHTML = studySummary(model, { legend, min, max, peak, compareLayers, explorer });
     refreshChart?.();
     $("#peak").onclick = () => select(peak, true);
-    if ($("#collapse")) $("#collapse").onclick = () => togglePanel(false);
+    if ($("#collapse")) $("#collapse").onclick = () => {
+      togglePanel(false);
+      $("#open").focus();
+    };
     $("#threshold").value = filter;
     $("#threshold").oninput = (e) => {
       filter = Math.min(max, +e.target.value);
@@ -887,18 +904,21 @@ function mountAtlas(model) {
   }
   function render() {
     if ((flat && !map) || (!flat && !globe)) return;
-    const time = now ? Date.now() : timed ? start + frame * step : reading.time;
+    const time = now ? Date.now() : timed ? start + cursor * step : reading.time;
     if (timed && !now) {
+      frame = trackAt ? trackAt(time) : cursor;
+      if (frame === null && sats.some(s => s.id === selected)) return returnToEarth();
       const t = $("#time");
-      t.value = frame;
-      const stamp = dateLabel(time) + " UTC";
+      t.value = cursor;
+      const unavailable = frame === null ? " · No satellite tracks" : "";
+      const stamp = dateLabel(time) + " UTC" + unavailable;
       if ($("#compact-time").textContent !== stamp) $("#compact-time").textContent = stamp;
-      t.style.setProperty("--progress", (100 * frame) / end + "%");
+      t.style.setProperty("--progress", (100 * cursor) / end + "%");
       const date = new Date(time);
       $("#clock").innerHTML = `<span>${dateLabel(
         time,
         "date",
-      )}, ${date.getUTCFullYear()}</span> ${date.toISOString().slice(11, 19)}`;
+      )}, ${date.getUTCFullYear()}</span> ${date.toISOString().slice(11, 19)}${unavailable}`;
       t.setAttribute("aria-valuetext", date.toISOString());
     }
     let ctx;
@@ -1054,6 +1074,7 @@ function mountAtlas(model) {
         : createGlobe;
       globe = factory(el, {
         solar,
+        celestial: overview,
         center,
         layout,
         change: render,
@@ -1079,7 +1100,14 @@ function mountAtlas(model) {
       if (!solar) $(".markers").innerHTML = sats.map(satelliteMarkup).join("");
       if (!clouds && (!solar || globe.setMode)) globe.clouds(false);
       if (solar) return globe.update();
-      for (const s of sats) document.getElementById("craft-" + s.id).onclick = () => select(s.id);
+      let press;
+      for (const s of sats) document.getElementById("craft-" + s.id).onclick = (e) => {
+        // Keyboard activation and wheel-to-follow remain available; pointer
+        // activation shares the same drag threshold as observation markers.
+        const activate = e.detail === 0 || (press && (e.pointerId === undefined || e.pointerId === press[2]));
+        press = null;
+        if (activate) select(s.id);
+      };
       const nearest = (e) => {
         const b = el.getBoundingClientRect();
         let match,
@@ -1093,12 +1121,19 @@ function mountAtlas(model) {
         }
         return match;
       };
-      let press;
       el.addEventListener("pointerdown", (e) => {
-        press = [e.clientX, e.clientY];
+        if (e.isPrimary === false) return;
+        press = e.button === 0 ? [e.clientX, e.clientY, e.pointerId] : null;
+      });
+      function cancelDragClick(e) {
+        if (press && e.pointerId === press[2] && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5) press = null;
+      }
+      el.addEventListener("pointerup", cancelDragClick);
+      el.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === press?.[2]) press = null;
       });
       el.addEventListener("pointermove", (e) => {
-        if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5) press = null;
+        cancelDragClick(e);
         const p = nearest(e),
           out = $("#tip");
         out.hidden = !p || !!e.buttons;
@@ -1112,7 +1147,7 @@ function mountAtlas(model) {
         $("#tip").hidden = true;
       });
       el.addEventListener("click", (e) => {
-        if (!press || e.target.closest("button")) return;
+        if (!press || e.target.closest("button, a")) return;
         const p = nearest(e);
         if (p) select(p.id);
       });
@@ -1178,17 +1213,27 @@ function mountAtlas(model) {
     root.classList.toggle("composite", !!replay);
     root.classList.toggle("science", study || storm);
     root.classList.toggle("storm", storm);
+    root.classList.toggle("lightning-notebook", lightning && !report);
     root.classList.toggle("story", story);
     root.classList.toggle("solar-disk", disk);
     root.scrollTop = 0;
     root.classList.toggle("volcanology", volcano);
-    root.classList.remove("true-scale", "present", "time-open", "bodies-open", "bodies-pinned", "unobstructed");
+    root.classList.remove("soh-notebook", "true-scale", "present", "time-open", "bodies-open", "bodies-pinned", "unobstructed");
     root.classList.toggle("brief", report);
     root.classList.toggle("solar-system", system);
     const top =
       (studies ? header() : "") +
       (study ? notebookViews(model, { link, query, view, storm, report }) :
-        storm ? scienceHeading(model) : "");
+        storm ? scienceHeading(model) : overview ? coverageNotice(model.period) : "");
+    if (lightning && !report && ((lightningEvents && !model.storms) || (!lightningEvents && !rows.length))) {
+      root.innerHTML = top + `<div class="dashboard-core"><div id="scene">
+        ${btn("open", "Show lightning explorer", "panel-right-open", "panel")}
+        <p class="period-notice">${lightningEvents ? "No storm events are available for this time range." : "No observations in this time range. Choose another range in History."}</p>
+        </div><aside id="panel" class="panel" aria-label="Lightning explorer">${lightningExplorer({ link, query, events: lightningEvents })}</aside></div><dialog></dialog>`;
+      bindToolbar();
+      bindObservationPanel();
+      return;
+    }
     if (study && !volcano && !solarNotebook && !storm && !rows.length) {
       root.innerHTML = top + '<p class="period-notice">No observations in this time range. Choose another range in History.</p><dialog></dialog>';
       bindToolbar();
@@ -1244,9 +1289,11 @@ function mountAtlas(model) {
     }
     if (storm) {
       const sources = stormSources(model.storms, model.products);
-      root.innerHTML = top + stormLayout(sources) + "<dialog></dialog>";
+      const explorer = lightning ? lightningExplorer({ link, query, events: true }) : "";
+      root.innerHTML = top + stormLayout(sources, { explorer }) + "<dialog></dialog>";
       bindToolbar();
-      disposePlayer = mountStorm(sources, { showDialog, coordinates, query });
+      disposePlayer = mountStorm(sources, { showDialog, coordinates, query, observations: lightning });
+      if (lightning) bindObservationPanel();
       return;
     }
     const scene = `
@@ -1254,7 +1301,7 @@ function mountAtlas(model) {
         <div id="space"></div><div id="tiles" hidden></div>
         ${
           study && !story
-            ? btn("open", "Show observations", "panel-left-open", "panel")
+            ? btn("open", lightning ? "Show lightning explorer" : "Show observations", lightning ? "panel-right-open" : "panel-left-open", "panel")
             : ""
         }
         ${
@@ -1352,12 +1399,14 @@ function mountAtlas(model) {
         sidebar = bindBodiesSidebar();
         groupList();
       } else {
-        $("#open").onclick = () => togglePanel(true);
         studyPanel();
+        bindObservationPanel();
       }
-      wide = matchMedia(bodies ? "(min-width:740px)" : "(min-width:801px)");
-      togglePanel(wide.matches);
-      wide.onchange = () => togglePanel(wide.matches);
+      if (bodies) {
+        wide = matchMedia("(min-width:740px)");
+        togglePanel(wide.matches);
+        wide.onchange = () => togglePanel(wide.matches);
+      }
     }
     $("#plus").onclick = () => (flat ? map : globe).zoomBy(1);
     $("#minus").onclick = () => (flat ? map : globe).zoomBy(-1);
@@ -1395,8 +1444,8 @@ function mountAtlas(model) {
       $("#archive").onclick = () => useClock(false);
       $("#time").oninput = (e) => scrub(+e.target.value);
       $("#play").onclick = () => setPlay(!playing);
-      $("#rewind").onclick = () => scrub(frame - 3600000 / step);
-      $("#forward").onclick = () => scrub(frame + 3600000 / step);
+      $("#rewind").onclick = () => scrub(cursor - 3600000 / step);
+      $("#forward").onclick = () => scrub(cursor + 3600000 / step);
       $("#speed").onchange = (e) => {
         speed = +e.target.value;
       };
@@ -1453,10 +1502,21 @@ function mountAtlas(model) {
       const platform = sats.find((s) => s.name === target || s.id === target || s.aliases?.includes(target));
       const t = (Number(query.get("t")) - start) / step;
       if (t >= 0 && t <= end) {
-        frame = t;
+        cursor = t;
         render();
       }
       if (platform) select(platform.id, true, view === "orbit");
+      else if (query.has("body")) {
+        for (const [g, group] of ground.entries()) {
+          const i = group.records.findIndex(record => record.id === query.get("body"));
+          if (i < 0) continue;
+          enabledGround.add(g);
+          tab = "ground";
+          expanded = group.name;
+          select(`${g}:${i}`, true);
+          break;
+        }
+      }
       if (query.get("play") === "1") {
         $("#toggle-time").click();
         setPlay(true);
@@ -1479,14 +1539,42 @@ function mountAtlas(model) {
   };
 }
 
+// Sidebar sections switch within the current notebook; native links still
+// support copied URLs, opening another tab and the exported hash router.
+function mountServedNotebook(model) {
+  let unmount = mountAtlas(model);
+  if (model.kind !== "lightning") return;
+  function navigate() {
+    const open = $("#panel") && !$("#panel").hidden;
+    unmount?.();
+    unmount = mountAtlas(model);
+    if (open && $("#open") && !$("#open").hidden) $("#open").click();
+  }
+  root.addEventListener("click", event => {
+    const tab = event.target.closest("a[data-lightning-tab]");
+    if (!tab || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (tab.classList.contains("active")) return;
+    history.pushState(history.state, "", tab.href);
+    navigate();
+    $(".lightning-tab.active")?.focus();
+  });
+  window.addEventListener("popstate", navigate);
+}
+
 if (pages) {
   let unmount;
+  root.addEventListener("click", event => {
+    if (event.target.closest("a[data-lightning-tab].active") && event.button === 0
+        && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
+  });
   function navigate() {
+    const explorerOpen = root.classList.contains("lightning-notebook") && $("#panel") && !$("#panel").hidden;
     unmount?.();
-    const key = location.hash.slice(1).split("?")[0];
-    const page = pages[Object.hasOwn(pages, key) ? key : initial];
+    const page = exportedNotebook(pages, initial, location.hash);
     document.title = "Constellation Insights · " + (page.title || "Overview");
     unmount = mountAtlas(page);
+    if (explorerOpen && page.kind === "lightning" && $("#open") && !$("#open").hidden) $("#open").click();
   }
   window.addEventListener("hashchange", navigate);
   navigate();
@@ -1498,6 +1586,6 @@ if (pages) {
   styles.href = new URL("science.css", document.currentScript.src);
   const controls = document.createElement("script");
   controls.src = new URL("science.js", document.currentScript.src);
-  controls.onload = () => mountAtlas(initial);
+  controls.onload = () => mountServedNotebook(initial);
   document.head.append(styles, controls);
-} else mountAtlas(initial);
+} else mountServedNotebook(initial);

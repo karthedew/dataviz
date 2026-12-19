@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 from .catalog import PAGES, ROOT, STUDIES, _fields, _strings, _text
+from .instruments import https_url, instrument_slug, legacy_slug
 
 REGISTRY = ROOT / "constellations"
 _SHARED = {
@@ -111,23 +112,41 @@ def _feed(value):
     return query
 
 
+def _soh_notebook(value):
+    path = _text(value, "soh_notebook")
+    if not re.fullmatch(r"notebooks/soh/[a-z][a-z0-9_]*\.py", path):
+        raise ValueError("soh_notebook must be a path like notebooks/soh/goes_19.py")
+    return path
+
+
 def _instruments(doc):
     sensors = doc.get("instruments", {})
     if not isinstance(sensors, dict):
         raise TypeError("instruments must be a table of sensor codes")
+    declared, slugs = {}, set()
     for code, info in sensors.items():
         _text(code, "instrument code")
-        _fields(info, {"name", "description", "aliases"})
-        for k in ("name", "description"):
-            _text(info.get(k), f"instruments.{code}.{k}")
+        _fields(info, {"name", "slug", "description", "url", "aliases"})
+        _text(info.get("name"), f"instruments.{code}.name")
+        slug = instrument_slug(info.get("slug", legacy_slug(code)))
+        if slug in slugs:
+            raise ValueError(f"duplicate instrument slug {slug!r}")
+        slugs.add(slug)
+        description = (
+            _text(info["description"], f"instruments.{code}.description")
+            if "description" in info
+            else ""
+        )
+        url = https_url(info["url"]) if "url" in info else ""
         _strings(info.get("aliases", []), "instrument aliases")
-    return sensors
+        declared[code] = {**info, "slug": slug, "description": description, "url": url}
+    return declared
 
 
 def _ground(doc):
     _fields(doc, {"name", "agency", "order", "ground", "phenomena", "instruments"})
     sites = doc["ground"]
-    _fields(sites, {"description", "source"})
+    _fields(sites, {"description", "source", "url"})
     source = _text(sites.get("source"), "ground.source")
     if source != "stations" and source not in {
         study.sources[0] for study in STUDIES.values() if study.mode == "stations"
@@ -142,6 +161,7 @@ def _ground(doc):
         "name": _text(doc["name"], "name"),
         "agency": _text(doc.get("agency"), "agency"),
         "description": _text(sites.get("description"), "ground.description"),
+        "url": https_url(sites["url"]) if "url" in sites else "",
         "source": source,
         "study": pages[0],
         "phenomena": pages,
@@ -173,7 +193,7 @@ def _compile(doc):
     for key, sat in members.items():
         if not re.fullmatch("[1-9][0-9]{0,8}", key):
             raise ValueError(f"invalid NORAD ID {key!r}")
-        _fields(sat, _SHARED | {"aliases", "summary", "url"})
+        _fields(sat, _SHARED | {"aliases", "summary", "url", "soh_notebook"})
         name = _text(sat.get("name"), f"satellites.{key}.name")
         feed = _feed(sat["feed"]) if "feed" in sat else default_feed or f"CATNR={key}"
         if feed.startswith("CATNR=") and feed != f"CATNR={key}":
@@ -210,6 +230,9 @@ def _compile(doc):
             "agency": _text(sat.get("agency", agency), "agency"),
             "phenomena": pages,
             "related_notebooks": _related(pages) if links is None else links,
+            "soh_notebook": _soh_notebook(sat["soh_notebook"])
+            if "soh_notebook" in sat
+            else None,
             "instruments": codes,
             "aliases": _strings(sat.get("aliases", []), "platform aliases"),
             "color": color,

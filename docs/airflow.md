@@ -37,7 +37,7 @@ In [Airflow](http://localhost:8080/), enable the `constellation` DAGs. For a fre
 | `constellation_repair` | 00:17, 06:17, 12:17, 18:17 | Re-query the six-hour interval ending 24 hours before the scheduled hour, mapped across dated sources. |
 | `constellation_backfill` | Manual | One mapped task per day (or partial day), up to 31 days per trigger. |
 | `constellation_seed` | Manual | Collect thinned samples for gaps in the most recent week, in separate import datasets. |
-| `constellation_maintenance` | Daily at 04:43 | Apply source `keep` limits, tag daily snapshots and reclaim expired history. |
+| `constellation_maintenance` | Daily at 04:43 | Tag daily snapshots and reclaim superseded versions. No collected row is dropped: every source has `keep = "forever"`. |
 
 ## Repair and backfill
 
@@ -51,7 +51,17 @@ Use past timestamps with UTC offsets. The interval includes the start and exclud
 
 Replay uses the same keys, version checks, sampling rules and download budgets as live collection. The file ledger skips unchanged objects and accepts newly issued keys or a newer modification time. Partial responses never remove unrelated rows. A repair with files still waiting releases the slot and retries the same interval up to four times. If capped, retry unfinished tasks after midnight UTC. Refusals also block live requests for a day. Check task logs and `dataviz pipeline status` for source health. Backfills leave the live polling cursor alone.
 
-Archive changes are visible to a new **Analysis** session after commit. Republish for the weekly views, or wait for the hourly job. The weekly view requires stored orbits for the full window. Backfilling does not override retention: for example, GLM flashes older than 14 days are eligible for removal at maintenance. Adjust a source's `keep` before importing history you need to retain longer.
+Archive changes are visible to a new **Analysis** session after commit. Republish for the weekly views, or wait for the hourly job. The weekly view requires stored orbits for the full window. Backfilled rows are kept like any other.
+
+### Historical replays on the local lakehouse
+
+The December 2026 backfill added twelve seven-day `week-…` branches to `constellation_atlas`, covering September 18 through December 11 (exclusive), UTC. These are sampled dashboard publications. They do not populate the separate raw source repositories. The rolling publication and daily tags cover subsequent dates. `/api/history` lists the actual cutoffs; each covers the preceding seven days. Choose up to 30 days per calendar selection.
+
+- The ten tracks in each imported week are SGP4 estimates every three minutes from [archived CelesTrak elements](https://github.com/jtmiclat/celestrak-historical). Each snapshot records the source revision and element epochs. The usual ten-day epoch limit applies.
+- The samples use IEM METAR temperatures, GOES-19 GLM flashes, USGS earthquake and HANS records, and EarthScope station lists. Historical [NOAA-20 VIIRS EFIRE](https://registry.opendata.aws/noaa-jpss/) coverage is sparse: up to four granules per day, strongest qualifying pixel per 5° cell per granule. Compare coverage before comparing fire counts to live FIRMS data.
+- [NOAA GOES-19 XRS](https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes19/l2/data/) supplies flux peaks, flare summaries and a separate science location product. Historical three-hour Kp is from [GFZ Potsdam, Matzka et al. (2021)](https://doi.org/10.5880/Kp.0001), CC BY 4.0. Forecasts and detailed storm replays were not reconstructed.
+
+For GOES-19 summary imports, run `uv run scripts/observations/solar_locations.py --cache /tmp/opencode/flare-input --output /tmp/opencode/located <weekly-solar-files...>` before publishing. Use the resulting `<week-end>/solar_events.json` in each staged week. The script matches science coordinates by flare ID and UTC peak. A region center requires an unambiguous SWPC assignment at the same start and peak and a matching region report within 24 hours. Check mapped counts as well as total counts before accepting a batch. The hourly Airflow publisher reads the rolling week; it does not revisit these imported branches.
 
 ## Storage and read performance
 

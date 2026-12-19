@@ -194,7 +194,7 @@ function createSpaceScene(el, change) {
 // satellite, with an animated transition that stays outside the planet.
 function createSpaceView(el, options) {
   const { center, layout, change, sats, position, visibleSatellite, scaleHeight } = options;
-  const world = typeof Cesium !== "undefined" && createCesiumWorld(el, change, sats.length > 0);
+  const world = typeof Cesium !== "undefined" && createCesiumWorld(el, change, sats.length > 0, options.celestial);
   if (!world) return createGlobe(el, options);
   const { scene, camera, paths, update, clouds } = world;
   const V = THREE.Vector3,
@@ -336,17 +336,25 @@ function createSpaceView(el, options) {
   const focalLength = () => world.h / (2 * Math.tan((camera.fov * RAD) / 2));
   const altitudeAtFit = () => Math.hypot(1, focalLength() / Math.max(1, layout().r)) - 1;
   el.onpointerdown = (e) => {
-    if (e.target.closest("button, a")) return;
+    if (e.isPrimary === false || (drag && drag.pointerId !== e.pointerId)) return;
+    const control = e.target.closest("button, a");
+    if (control && !control.classList.contains("craft")) return;
+    e.preventDefault();
     const orbit = e.shiftKey || e.button === 2 || e.button === 1;
-    drag = { x: e.clientX, y: e.clientY, lat, lon, yaw, pitch, tilt, heading, orbit };
-    el.setPointerCapture(e.pointerId);
+    drag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, lat, lon, yaw, pitch, tilt, heading, orbit };
+    // Keep taps targeted at the satellite while its drag moves the camera.
+    (control || el).setPointerCapture(e.pointerId);
   };
   el.oncontextmenu = (e) => {
-    if (!e.target.closest("button, a")) e.preventDefault();
+    const control = e.target.closest("button, a");
+    if (!control || control.classList.contains("craft")) e.preventDefault();
   };
-  el.onlostpointercapture = () => (drag = null);
+  el.onpointerup = el.onpointercancel = el.onlostpointercapture = (e) => {
+    if (drag?.pointerId === e.pointerId) drag = null;
+  };
   el.onpointermove = (e) => {
-    if (!drag) return;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (e.buttons === 0) { drag = null; return; }
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
     flight = null;

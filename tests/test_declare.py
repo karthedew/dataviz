@@ -230,3 +230,128 @@ def test_durations():
     for wrong in ("5", "5 m", "0h", "1w", 5):
         with pytest.raises(ValueError, match="is not a duration"):
             duration(wrong)
+
+
+def test_instrument_name_and_slug_are_sufficient_and_members_inherit_metadata(root):
+    path = root / "constellations/demo/constellation.toml"
+    path.write_text(
+        path.read_text().replace(
+            'description = "In-cloud and cloud-to-ground flashes"',
+            'slug = "lightning-mapper"',
+        )
+    )
+    decls, errors = load(root)
+    assert errors == []
+    (glm,) = decls.platforms["60133"].instruments
+    assert (glm.code, glm.name, glm.slug, glm.description, glm.url) == (
+        "GLM",
+        "Geostationary Lightning Mapper",
+        "lightning-mapper",
+        "",
+        "",
+    )
+    assert glm in decls.platforms["54234"].instruments
+    assert decls.platforms["43013"].instruments[0].slug == "viirs"
+
+
+def test_instrument_optional_metadata_and_aliases_are_retained(root):
+    path = root / "constellations/demo/constellation.toml"
+    path.write_text(
+        path.read_text().replace(
+            'description = "In-cloud and cloud-to-ground flashes"',
+            'description = "Flashes"\nslug = "lightning-mapper"\nurl = "https://example.org/glm"\naliases = ["OLD-GLM"]',
+        )
+    )
+    decls, errors = load(root)
+    assert errors == []
+    (glm,) = decls.platforms["60133"].instruments
+    assert (glm.description, glm.url, glm.aliases) == (
+        "Flashes",
+        "https://example.org/glm",
+        ("OLD-GLM",),
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "problem"),
+    [
+        ("slug", '"GLM"', "instrument slug"),
+        ("slug", '"glm--sensor"', "instrument slug"),
+        ("slug", '"viirs"', "duplicate instrument slug"),
+        ("url", '"http://example.org/glm"', "URL"),
+        ("url", '"https://reader:secret@example.org/glm"', "URL"),
+    ],
+)
+def test_instrument_schema_errors_identify_the_field(root, field, value, problem):
+    errors = edit(
+        root,
+        "constellations/demo/constellation.toml",
+        (
+            'description = "In-cloud and cloud-to-ground flashes"',
+            f"{field} = {value}",
+        ),
+    )
+    assert any(
+        key == f"instruments.GLM.{field}" and problem in message
+        for key, message in errors
+    ), errors
+
+
+def test_no_collected_row_is_ever_dropped():
+    """Retention deletes rows for good, so no source may set a limit."""
+    decls, _ = load(FIXTURES.parents[1])
+    assert decls.datasets
+    assert not [d.id for d in decls.datasets.values() if d.keep is not None]
+
+
+def test_platform_keeps_the_explicit_soh_notebook_and_defaults_to_none(root):
+    errors = edit(
+        root,
+        "constellations/demo/constellation.toml",
+        (
+            "[satellites.60133]",
+            '[satellites.60133]\nsoh_notebook = "notebooks/soh/custom_housekeeping.py"',
+        ),
+    )
+    assert errors == []
+    platforms = load(root)[0].platforms
+    assert platforms["60133"].soh_notebook == "notebooks/soh/custom_housekeeping.py"
+    assert platforms["43013"].soh_notebook is None
+    assert platforms["solar-1"].soh_notebook is None
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/notebooks/soh/goes_19.py",
+        "notebooks/soh/../goes_19.py",
+        "notebooks/soh//goes_19.py",
+        "https://example.org/goes_19.py",
+        "notebooks/lightning.py",
+        "notebooks/soh/goes_19.ipynb",
+        "",
+    ],
+)
+def test_invalid_soh_notebook_reports_its_satellite_field(root, path):
+    errors = edit(
+        root,
+        "constellations/demo/constellation.toml",
+        (
+            "[satellites.60133]",
+            f'[satellites.60133]\nsoh_notebook = "{path}"',
+        ),
+    )
+    assert len(errors) == 1
+    assert errors[0][0] == "satellites.60133.soh_notebook"
+
+
+def test_repository_platforms_keep_the_declared_soh_notebooks():
+    platforms, errors = load(FIXTURES.parents[1])
+    assert errors == []
+    orbiting = [
+        platform
+        for platform in platforms.platforms.values()
+        if platform.location == "orbit"
+    ]
+    assert len(orbiting) == 10
+    assert all(platform.soh_notebook for platform in orbiting)

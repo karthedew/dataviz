@@ -16,10 +16,12 @@ primary_radius = 0.62
 
 # https://www-cdn.eumetsat.int/files/2026-06/MTG-I_Facts%20and%20Figures_web.pdf
 [instruments.FCI]
+slug = "fci"
 name = "Flexible Combined Imager"
 description = "Visible and infrared images of clouds"
 
 [instruments.LI]
+slug = "li"
 name = "Lightning Imager"
 description = "Flashes across Europe and Africa"
 

@@ -33,7 +33,13 @@ def test_profiles_match_stable_ids_and_only_describe_selected_sensors():
     assert "GOES East" in profile["summary"]
     glm, unknown = profile["instruments"]
     assert glm["name"] == "Geostationary Lightning Mapper"
-    assert unknown == {"code": "NEW", "name": "", "description": ""}
+    assert unknown == {
+        "code": "NEW",
+        "name": "",
+        "slug": "new",
+        "description": "",
+        "url": "",
+    }
 
 
 def test_new_platform_preserves_codes_without_assuming_a_mission():
@@ -41,6 +47,49 @@ def test_new_platform_preserves_codes_without_assuming_a_mission():
     assert mission_profile(sat) == {
         "summary": "",
         "url": "",
-        "instruments": [{"code": "LI", "name": "", "description": ""}],
+        "instruments": [
+            {"code": "LI", "name": "", "slug": "li", "description": "", "url": ""}
+        ],
     }
     assert mission_profile({})["instruments"] == []
+
+
+def test_legacy_embedded_profiles_gain_optional_metadata_without_mutating_the_snapshot():
+    sat = {
+        "mission": {
+            "summary": "Archived mission",
+            "url": "",
+            "instruments": [
+                {"code": "TIRS-2", "name": "Thermal sensor", "aliases": ["TIRS"]}
+            ],
+        }
+    }
+    profile = mission_profile(sat)
+    assert profile["instruments"] == [
+        {
+            "code": "TIRS-2",
+            "name": "Thermal sensor",
+            "slug": "tirs-2",
+            "description": "",
+            "url": "",
+            "aliases": ["TIRS"],
+        }
+    ]
+    assert "slug" not in sat["mission"]["instruments"][0]
+
+
+def test_explicit_instrument_metadata_survives_embedded_profiles():
+    sat = {
+        "mission": {
+            "instruments": [
+                {
+                    "code": "GLM",
+                    "name": "Lightning mapper",
+                    "slug": "lightning-mapper",
+                    "description": "Flashes",
+                    "url": "https://example.org/glm",
+                }
+            ]
+        }
+    }
+    assert mission_profile(sat) == sat["mission"]

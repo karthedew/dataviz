@@ -47,7 +47,7 @@ function productStormList(product, link) {
     <h3>${number(choices.length)} clusters · ${number(total)} flashes</h3>
     <p>${dateLabel(start)} – ${dateLabel(end)} UTC · ${esc(product.storms.source.agency)}</p>
     <div class="product-cluster-list">${choices.map((c) => {
-      const params = new URLSearchParams({ view: "storm", product: product.key, storm: c.id });
+      const params = new URLSearchParams({ view: "observations", tab: "events", product: product.key, storm: c.id });
       return link(
         "lightning",
         `<span>${esc(c.title)}<small>${number(c.rows.length)} flashes · ${dateLabel(c.rows[0].time)} UTC</small></span>

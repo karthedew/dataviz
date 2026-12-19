@@ -39,7 +39,7 @@ key = ["platform", "product", "object"]
 version = "received"
 primary = "latency_s"
 partition = "month"
-keep = "365d"
+keep = "forever"
 health = "metadata"
 sampling = { design = "complete", note = "The delay ends when the provider last changed its record of the file. The catalog listed some files up to an hour later." }
 

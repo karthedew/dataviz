@@ -1376,7 +1376,7 @@ th {
 }
 .orbit-facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   column-gap: 18px;
   row-gap: 9px;
   margin-top: 14px;
@@ -1386,7 +1386,7 @@ th {
 }
 .orbit-facts small, .orbit-facts strong {
   display: block;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .orbit-facts strong {
   font-size: 13px;
@@ -1444,16 +1444,17 @@ th {
   margin: 4px 0 9px;
   text-align: center;
 }
-.sensor summary {
+.sensor summary, .sensor-heading {
   display: grid;
-  grid-template-columns: 46px 1fr 14px;
+  grid-template-columns: minmax(40px, auto) 1fr 14px;
   gap: 6px;
   padding: 6px 0;
   align-items: baseline;
-  cursor: pointer;
   color: #bcbec6;
   font-size: 12px;
 }
+.sensor summary { cursor: pointer; }
+.sensor-name { grid-column: 1 / 3; }
 .sensor b {
   font-weight: 560;
   color: var(--fg);
@@ -1461,7 +1462,7 @@ th {
 .sensor summary:hover, .sensor[open] b {
   color: var(--gold);
 }
-.sensor[open] svg {
+.sensor[open] summary svg {
   transform: rotate(180deg);
 }
 .sensor summary svg {
@@ -1469,7 +1470,31 @@ th {
 }
 .sensor p {
   font-size: 12px;
-  margin: 0 0 6px 52px;
+  margin: 2px 0 6px;
+}
+.instrument-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 12px;
+}
+.instrument-source:hover { text-decoration: underline; }
+.mission .position-time, .track-unavailable p {
+  margin: 7px 0 14px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.mission .soh-link {
+  justify-content: space-between;
+  margin: 14px 0 18px;
+}
+.soh-link b, .soh-link small { display: block; }
+.soh-link small {
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 11px;
 }
 .mission .study-link {
   margin: 2px 0;

@@ -1,9 +1,11 @@
 // Shared notebook directory and camera controls. Native links also work in
 // exported HTML, where the top-level router follows hash changes.
 function insightsHeader(model, { link, plots, camera, view, bodies }) {
-  const { studies, kind, analysisUrl, snapshot } = model;
+  const { studies, kind, analysisUrl } = model;
+  const analysis = analysisUrl && kind === "overview" ? analysisLink(model) : null;
   const categories = [...new Set(Object.values(studies).map((s) => s.category || "Other"))];
-  const browse = ["presentation", "bulletin"].includes(view) ? view : "observations";
+  const canonicalView = view === "presentation" ? "briefing" : view;
+  const browse = ["briefing", "bulletin"].includes(canonicalView) ? canonicalView : "observations";
   const cards = Object.entries(studies).map(([key, s]) => {
     const destination = link(
       key,
@@ -24,13 +26,13 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
   return `<header>
     ${bodies ? btn("bodies-toggle", "Show bodies", "panel-left-open") : ""}
     ${link("", brand, "brand")}
-    ${model.publication ? '<button id="week-status" title="Data freshness and history" aria-haspopup="dialog"></button>' : ""}
+    ${model.publication ? '<button id="week-status" type="button" title="Time range, live refresh and data history" aria-haspopup="dialog"></button>' : ""}
     <button id="menu" hidden popovertarget="toolbar-items" aria-controls="toolbar-items">
       Menu ${icon("chevron-down",15)}
     </button>
     <div id="toolbar-items">
     <nav id="notebook-nav" aria-label="Notebooks">
-      ${analysisUrl && kind === "overview" ? `<a class="open-lab" href="${esc(analysisUrl)}?snapshot=${encodeURIComponent(snapshot)}" target="_blank" rel="noopener noreferrer">${icon("chart-line",16)}<span>Analysis</span></a>` : ""}
+      ${analysis ? `<a class="open-lab" href="${esc(analysis)}" target="_blank" rel="noopener noreferrer">${icon("chart-line",16)}<span>Analysis</span></a>` : ""}
       <div class="notebook-switch">
         <button aria-expanded="false" aria-controls="notebook-picker" aria-label="Browse phenomenology notebooks">
           ${icon("grid-2x2", 16)}<span class="notebook-title">Phenomenologies</span>${icon("chevron-down", 14)}
@@ -47,10 +49,6 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
       </div>
     </nav>
     <div class="actions">
-      ${model.publication && kind !== "overview" ? `<button class="icon" id="calendar" type="button" aria-label="Choose time range and live refresh" title="Choose time range and live refresh" aria-haspopup="dialog">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1M7 17h2m3 0h2"/>
-        </svg></button>` : ""}
       ${plots ? btn("more-plots", "Scroll to science plots", "chart-no-axes-column") : ""}
       ${model.products?.length ? productsButton() : ""}
       ${camera ? btn("clear-view", "Hide floating controls", "eye-off") : ""}
@@ -60,20 +58,44 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
   </header>`;
 }
 
+function analysisLink({analysisUrl, snapshot, period}) {
+  let url = analysisUrl + "?snapshot=" + encodeURIComponent(snapshot);
+  if (period) {
+    url += "&from=" + encodeURIComponent(new Date(period.start).toISOString())
+      + "&to=" + encodeURIComponent(new Date(period.end).toISOString());
+  }
+  return url;
+}
+
+function coverageNotice(period) {
+  if (!period?.partial) return "";
+  const spans = [];
+  for (const {start, end} of period.coverage) {
+    if (spans.at(-1)?.end === start) spans.at(-1).end = end;
+    else spans.push({start, end});
+  }
+  return `<p class="period-notice">Partial coverage · Available UTC intervals: ${spans.map(p => `${dateLabel(p.start)} – ${dateLabel(p.end)}`).join("; ")}. Uncovered times have no published data.</p>`;
+}
+
 function bindWeeks(model, showDialog) {
   const button = $("#week-status");
   const { published, end, live } = model.publication;
   const following = !!(model.snapshotUrl || model.publication.following);
-  const calendar = $("#calendar");
+  const calendarIcon = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1M7 17h2m3 0h2"/>
+  </svg>`;
   const stamp = iso => new Date(iso).toISOString().slice(0, 16).replace("T", " ");
   function refresh() {
     const age = Date.now() - Date.parse(end);
     const current = live && age >= 0 && age < 2 * 3600000;
     const label = following ? "Live" : "Historic";
-    const detail = following && !current ? (live ? "Delayed" : "Saved data")
-      : dateLabel(model.period?.end ?? end, following ? "time" : "date") + " UTC";
+    const detail = model.period ? `${dateLabel(model.period.start)} – ${dateLabel(model.period.end)} UTC`
+      : following && !current ? (live ? "Delayed" : "Saved data")
+      : dateLabel(end, following ? "time" : "date") + " UTC";
+    const interval = model.snapshotUrl ? pollOptions.get(pollSeconds(location.search)) : null;
+    const rate = interval ? `<span class="refresh-rate" aria-label="Refresh every ${interval}"> · ${interval.replace("seconds", "sec").replace(/minutes?/, "min")} Refresh</span>` : "";
     button.classList.toggle("fresh", following && current);
-    button.innerHTML = `<i></i>${label}<span> · ${detail}</span>`;
+    button.innerHTML = `${calendarIcon}${label}<span class="time-detail"> · ${detail}</span>${rate}`;
   }
   refresh();
   button.refresh = refresh;
@@ -91,17 +113,17 @@ function bindWeeks(model, showDialog) {
       const {weeks, sources = [], pinned} = history;
       // Old servers serve current assets but cache the HTML and ignore from/to.
       // Keep week selection usable until the server and page are both current.
-      const ranges = calendar && history.latest && typeof timePicker === "function";
+      const ranges = history.latest && typeof timePicker === "function";
       const notice = !history.latest ? "Restart the dashboard server to enable custom dates."
         : "Reload the page to enable the calendar.";
-      host.innerHTML = `<div id="time-picker">${calendar && !ranges ? notice : ""}</div>
+      host.innerHTML = `<div id="time-picker">${!ranges ? notice : ""}</div>
         ${pinned ? "" : `<details ${ranges ? "" : "open"}><summary>Published seven-day replays</summary>
           <label>Ending (UTC) <select id="week-pick"><option value="">Latest publication</option>
           ${Object.entries(weeks).map(([cutoff,id]) => `<option value="${esc(id)}" ${!following && id === model.snapshot ? "selected" : ""}>${stamp(cutoff)}</option>`).join("")}
           </select></label><button id="week-open">Load week</button></details>`}
         ${sources.length ? `<details><summary>Latest collection · all feeds</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Last success UTC</th><th>State</th><th>New / revised</th></tr></thead><tbody>
         ${sources.map(s => `<tr><td>${esc(s.source)}</td><td>${s.last ? stamp(s.last) : "—"}</td><td>${esc(s.state || "—")}</td><td>${number(s.added)} / ${number(s.revised)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
-        <a href="${esc(model.analysisUrl)}?study=${encodeURIComponent(model.kind === "overview" ? "weather" : model.kind)}&amp;snapshot=${encodeURIComponent(model.snapshot)}#full-archive">Full archive in Analysis ↗</a>`;
+        ${model.kind === "soh" ? "" : `<a href="${esc(analysisLink(model))}&amp;study=${encodeURIComponent(model.kind === "overview" ? "weather" : model.kind)}#full-archive">Full archive in Analysis ↗</a>`}`;
       function open(params) {
         const url = new URL(location.href);
         const view = url.searchParams.get("view");
@@ -122,7 +144,6 @@ function bindWeeks(model, showDialog) {
       host.textContent = "Could not load history. Reopen to retry.";
     }
   };
-  if (calendar) calendar.onclick = button.onclick;
 }
 
 // Measure the actual one-line controls, including an optional update
@@ -382,16 +403,87 @@ function operationalReadings(readings, title) {
     <small>${dateLabel(r.time)} UTC</small></div>`).join("")}</div>`;
 }
 
-// A reading that names its register says how the instrument is tuned. The others say
-// how it is doing.
+function informationUrl(value) {
+  if (typeof value !== "string" || /[\s\\]/.test(value)) return "";
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch { return ""; }
+}
+
+// Instrument identity belongs in Bodies; operational readings live in SOH.
 function instrumentList(sensors) {
   if (!sensors?.length) return "";
-  return `<h3>Instruments</h3>${sensors.map(s => `<details class="sensor">
-    <summary><b>${esc(s.code)}</b><span>${esc(s.description || s.name || "")}</span>${icon("chevron-down", 14)}</summary>
-    <p>${esc(s.name || s.code)}</p>${
-      operationalReadings(s.calibration?.filter(r => !r.register), "State of health") +
-      operationalReadings(s.calibration?.filter(r => r.register), "Calibration")}
-    </details>`).join("")}`;
+  return `<section class="body-instruments"><h3>Instruments</h3>${sensors.map(s => {
+    const url = informationUrl(s.url);
+    const name = esc(s.name || s.code || s.slug);
+    const heading = s.code && s.code !== s.name ? `<b>${esc(s.code)}</b><span>${name}</span>` : `<span class="sensor-name">${name}</span>`;
+    const attr = `class="sensor" data-instrument="${esc(s.slug || s.code || "")}"`;
+    if (!s.description && !url) return `<div ${attr}><div class="sensor-heading">${heading}</div></div>`;
+    return `<details ${attr}><summary>${heading}${icon("chevron-down", 14)}</summary>
+      ${s.description ? `<p>${esc(s.description)}</p>` : ""}
+      ${url ? `<a class="instrument-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Instrument information ${icon("arrow-up-right", 14)}</a>` : ""}
+      </details>`;
+  }).join("")}</section>`;
+}
+
+function bodyHealthUrl(id, { embedded = false, query = new URLSearchParams(), period, snapshot } = {}) {
+  const params = new URLSearchParams();
+  if (embedded) params.set("body", id);
+  else {
+    if (query.has("poll")) params.set("poll", query.get("poll"));
+    if (period) {
+      params.set("from", new Date(period.start).toISOString());
+      params.set("to", new Date(period.end).toISOString());
+    } else if (query.has("snapshot")) params.set("snapshot", snapshot || query.get("snapshot"));
+  }
+  const target = embedded ? "#soh" : `/soh/${encodeURIComponent(id)}/`;
+  return target + (params.size ? "?" + params : "");
+}
+
+function exportedNotebook(pages, initial, hash) {
+  const [key, search] = hash.replace(/^#/, "").split("?");
+  if (key !== "soh" || !pages.overview?.soh)
+    return pages[Object.hasOwn(pages, key) ? key : initial];
+  const bodyId = new URLSearchParams(search).get("body") || pages.soh?.bodyId;
+  const body = pages.overview.soh.bodies.find(body => body.id === bodyId);
+  return { ...pages.overview, kind: "soh", bodyId,
+    title: (body?.name || "Body") + " · State of Health" };
+}
+
+function bodyDetails(body, { track = "", position = "", healthUrl, studies = {}, link }) {
+  const satellite = body.kind === "satellite";
+  const url = informationUrl(body.url);
+  const facts = satellite ? [
+    ["Altitude", "—", "altitude"], ["Current position", "—", "coordinates"],
+  ] : [["Elevation", Number.isFinite(body.altitude) ? number(body.altitude) + " km" : "Not available"],
+    ["Fixed position", position]];
+  const elements = body.elements;
+  if (satellite) {
+    const minutes = elements?.MEAN_MOTION > 0 ? 1440 / elements.MEAN_MOTION : null;
+    facts.push(["Orbit period", minutes === null ? "Not available" : minutes >= 120
+      ? Math.floor(Math.round(minutes) / 60) + " h " + Math.round(minutes) % 60 + " min"
+      : minutes.toFixed(1) + " min"]);
+    facts.push(["Inclination", Number.isFinite(elements?.INCLINATION) ? number(elements.INCLINATION) + "°" : "Not available"]);
+  }
+  const related = (body.related_notebooks ?? (body.phenomena || []).map(page => ({ page }))).map(destination => {
+    const external = informationUrl(destination.url);
+    if (external) return `<a class="study-link" href="${esc(external)}" target="_blank" rel="noopener noreferrer">${icon("file-text", 16)}${esc(destination.title || "Phenomenology")}${icon("arrow-up-right", 14)}</a>`;
+    const { page, title, query } = destination;
+    if (!Object.hasOwn(studies, page)) return "";
+    return link(page, icon(studies[page].icon, 16) + esc(title || studies[page].title) + icon("arrow-right", 14),
+      "study-link", query ? "?" + query : "");
+  }).join("");
+  return `<div class="mission-meta">${[body.agency, body.group].filter(Boolean).map(esc).join(" · ")}</div>
+    ${body.description ? `<p class="mission-copy">${esc(body.description)}</p>` : ""}
+    ${url ? `<a class="mission-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${satellite ? "Mission" : "System"} information ${icon("arrow-up-right", 14)}</a>` : ""}
+    ${satellite ? track || '<div class="track-unavailable"><h3>Ground track</h3><p>A complete orbit is unavailable for this interval.</p></div>' : ""}
+    ${instrumentList(body.instruments)}
+    <div class="orbit-facts">${facts.map(([label, value, id]) => `<div><small>${label}</small><strong${id ? ` id="${id}"` : ""}>${esc(value)}</strong></div>`).join("")}</div>
+    ${satellite ? '<p class="position-time" id="position-time"></p>' : ""}
+    <a class="study-link soh-link" href="${esc(healthUrl)}"><span><b>State of Health</b><small>Open SOH dashboard</small></span>${icon("arrow-right", 16)}</a>
+    ${related ? `<h3>Related Phenomenologies</h3>${related}` : ""}
+    ${satellite ? `<p class="note">NORAD ${esc(body.id)}${elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""}<br>SGP4 estimate${body.epoch ? " · Epoch " + dateLabel(body.epoch) + " UTC" : ""}</p>` : ""}`;
 }
 
 function groupBrowser({ panel, groups, sats, ground, tab, hidden, enabledGround, groupColor,

@@ -34,7 +34,7 @@ title = "Lightning flashes"
 frame = "earth"
 key = ["platform", "time", "flash"]
 primary = "energy"
-keep = "14d"
+keep = "forever"
 cadence = "1h"
 sampling = { design = "windows", ledger = "granules", note = "Every flash in 20 minutes of each hour, from :45 to :05." }
 
@@ -58,7 +58,7 @@ frame = "space"
 key = ["platform", "product", "object"]
 version = "created"
 primary = "latency_s"
-keep = "14d"
+keep = "forever"
 cadence = "1h"
 health = "self-measured"
 sampling = { design = "complete", note = "One row for each 20 s file that was read." }

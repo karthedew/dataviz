@@ -115,10 +115,73 @@ test("the title is the single home link and the responsive menu contains one sha
   assert.match(overview, /<header>\s*<button id="bodies-toggle".*\s*<a href="\/"/);
 });
 
+test("the notebook picker keeps report modes and canonicalizes legacy Presentation links", () => {
+  const context = vm.createContext({esc:String, icon:() => "", btn:() => ""});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  const studies = {weather:{title:"Weather"}, lightning:{title:"Lightning"}};
+  for (const [view, expected] of [["briefing", "briefing"], ["presentation", "briefing"], ["bulletin", "bulletin"], ["story", "observations"]]) {
+    const links = [];
+    context.insightsHeader({studies, kind:"weather"}, {
+      view, link(key, label, cls, search) { if (key) links.push(search); return ""; },
+    });
+    assert.deepEqual(links, ["?view=" + expected, "?view=" + expected]);
+  }
+});
+
+test("Briefing accepts legacy served, exported and Studio defaults without dropping selection", () => {
+  for (const exported of [false, true]) {
+    for (const kind of ["weather", "lightning"]) {
+      for (const entry of ["presentation", "briefing", "default-presentation", "default-briefing", "default-bulletin"]) {
+        const nodes = {"#info":{}, "#fullscreen":{}};
+        const classes = new Set();
+        const root = {style:{setProperty() {}}, classList:{
+          toggle(name, on) { on ? classes.add(name) : classes.delete(name); },
+          remove(...names) { names.forEach(name => classes.delete(name)); },
+        }};
+        const defaultView = entry.startsWith("default-") ? entry.slice(8) : undefined;
+        const query = new URLSearchParams("min=4&row=2&tab=events&storm=west&product=clusters%402&snapshot=saved&poll=60");
+        if (!defaultView) query.set("view", entry);
+        const location = new URL(exported ? `http://localhost/export.html#${kind}?${query}` : `http://localhost/${kind}/?${query}`);
+        let mounted, cleaned = false;
+        const context = vm.createContext({
+          document:{querySelector:selector => selector === "#atlas" ? root : nodes[selector]},
+          URLSearchParams, location, initial:{kind:"timeseries", source:{variable:"Test"}}, pages:null,
+          textures:{}, icons:{}, chartView() {}, cancelAnimationFrame() {}, clearInterval() {},
+          clamp:(value, min, max) => Math.max(min, Math.min(max, value)),
+          insightsHeader:() => "", notebookViews:() => "", bindHeader:() => () => {}, bindClearView:() => () => {},
+          history:{state:{}, replaceState(state, title, url) { location.href = new URL(url, location).href; }},
+          mountReport(model, selection, view) { mounted = {model, selection, view}; return () => { cleaned = true; }; },
+        });
+        for (const file of ["science", "app"]) {
+          vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8"), context);
+        }
+        context.pages = exported ? {} : null;
+        const dispose = context.mountAtlas({kind, defaultView, studies:{[kind]:{title:kind}},
+          source:{variable:"Test"}, rows:[{value:4}], snapshot:"saved"});
+        const expected = entry === "default-bulletin" ? "bulletin" : "briefing";
+        assert.equal(mounted.view, expected);
+        assert.equal(mounted.selection.get("view"), expected);
+        for (const [key, value] of query) {
+          if (key !== "view") assert.equal(mounted.selection.get(key), value, key);
+        }
+        assert.ok(classes.has("brief"));
+        if (entry === "presentation") {
+          const canonical = new URLSearchParams(exported ? location.hash.split("?")[1] : location.search);
+          assert.equal(canonical.get("view"), "briefing");
+          assert.equal(canonical.get("storm"), "west");
+          if (exported) assert.match(location.hash, new RegExp(`^#${kind}\\?`));
+        }
+        dispose();
+        assert.ok(cleaned);
+      }
+    }
+  }
+});
+
 test("an older history service and page shell still allow loading a published week", async () => {
   const end = "2026-12-17T22:00:00Z";
   const nodes = {
-    "#week-status": { classList: { toggle() {} } }, "#calendar": {},
+    "#week-status": { classList: { toggle() {} } },
     "#week-choices": { isConnected: true }, "#week-pick": { value: "saved" }, "#week-open": {},
   };
   let destination;
@@ -129,10 +192,90 @@ test("an older history service and page shell still allow loading a published we
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
   context.bindWeeks({ publication: { end, published: end }, analysisUrl: "/analysis/" }, () => {});
-  await nodes["#calendar"].onclick();
+  await nodes["#week-status"].onclick();
   assert.doesNotMatch(nodes["#week-choices"].textContent || "", /Could not load history/);
   nodes["#week-open"].onclick();
   assert.equal(destination.searchParams.get("snapshot"), "saved");
+});
+
+test("one combined time status stays visible outside the collapsed menu with no separate calendar button", () => {
+  const context = vm.createContext({esc: String, icon: () => "", btn: () => "", URLSearchParams});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  for (const kind of ["overview", "weather", "soh"]) {
+    const model = {kind, studies:{}, publication:{}, analysisUrl:"/analysis/", snapshot:"week",
+      period:{start:Date.UTC(2026,10,18), end:Date.UTC(2026,11,18)}};
+    const html = context.insightsHeader(model, {link: () => ""});
+    const visible = html.split('id="toolbar-items"')[0];
+    assert.match(visible, /<button\b[^>]*id="week-status"[^>]+aria-haspopup="dialog"/);
+    assert.doesNotMatch(visible.match(/<button\b[^>]*id="week-status"[^>]*>/)[0], /\bhidden\b/);
+    assert.equal(html.match(/id="week-status"/g).length, 1);
+    assert.doesNotMatch(html, /id="calendar"/);
+    if (kind === "overview") assert.match(html, /analysis\/\?snapshot=week.*from=2026-11-18.*to=2026-12-18/);
+  }
+});
+
+test("Live shows its browser refresh interval while Historic and native notebooks retain accurate status", async () => {
+  const end = "2026-12-18T12:00:00Z";
+  const history = {latest:"latest", weeks:{[end]:"latest"}, sources:[], pinned:false};
+  for (const {following, browser, search, rate} of [
+    {following:true, browser:true, search:"?view=briefing&poll=30", rate:"30 seconds"},
+    {following:true, browser:true, search:"?view=briefing", rate:"1 minute"},
+    {following:true, browser:true, search:"?view=briefing&poll=invalid", rate:"1 minute"},
+    {following:true, browser:false, search:"?view=briefing&poll=30"},
+    {following:false, browser:false, search:"?view=briefing&poll=30"},
+  ]) {
+    let now = Date.parse(end) + 30 * 60_000;
+    const classes = new Set();
+    const button = {classList:{toggle(name, on) { on ? classes.add(name) : classes.delete(name); }},
+      setAttribute(key, value) { this[key] = value; }};
+    const nodes = {"#week-status":button, "#week-choices":{isConnected:true}, "#time-picker":{},
+      "#week-open":{}, "#week-pick":{value:"latest"}};
+    const model = {kind:"weather", analysisUrl:"/analysis/", snapshot:"saved",
+      publication:{end, published:end, live:true, following},
+      ...(browser ? {snapshotUrl:"/api/snapshot"} : {}),
+      ...(!following ? {period:{start:Date.parse(end) - 86400000, end:Date.parse(end)}} : {})};
+    let picker, dialog;
+    const context = vm.createContext({
+      $:key => nodes[key], URL, URLSearchParams, dateLabel:String, esc:String, number:String,
+      Date:class extends Date { static now() { return now; } },
+      location:{href:"http://localhost/weather/" + search, search},
+      fetch:async (url, options) => {
+        assert.equal(url, "/api/history");
+        assert.equal(options.cache, "no-store");
+        return {ok:true, json:async () => history};
+      },
+    });
+    for (const file of ["time-picker", "navigation"]) {
+      vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file + ".js"), "utf8"), context);
+    }
+    context.timePicker = (host, selectedModel, available, open) => { picker = {host, selectedModel, available, open}; };
+    const checkRate = () => {
+      if (rate) {
+        assert.ok(button.innerHTML.includes("Refresh every " + rate));
+        assert.match(button.innerHTML, /class="refresh-rate"/);
+        assert.match(button.innerHTML, /class="time-detail"/);
+      } else assert.doesNotMatch(button.innerHTML, /Every |refresh-rate/);
+    };
+    context.bindWeeks(model, (title, html) => { dialog = {title, html}; });
+    assert.match(button.innerHTML, /<svg\b[^>]*>[\s\S]*<rect\b/);
+    assert.match(button.innerHTML, following ? /Live/ : /Historic/);
+    if (following) assert.ok(button.innerHTML.includes(end + " UTC"));
+    checkRate();
+    assert.equal(classes.has("fresh"), following);
+    await button.onclick();
+    assert.match(dialog.title, /Time range/);
+    assert.equal(picker.host, nodes["#time-picker"]);
+    assert.equal(picker.selectedModel, model);
+    assert.equal(picker.available, history);
+    assert.equal(typeof picker.open, "function");
+    assert.doesNotMatch(nodes["#week-choices"].innerHTML, /Reload the page|Restart the dashboard/);
+    now += 3 * 3600000;
+    button.refresh();
+    assert.match(button.innerHTML, /<svg\b[^>]*>[\s\S]*<rect\b/);
+    assert.match(button.innerHTML, following ? /Live.*Delayed/ : /Historic/);
+    checkRate();
+    assert.equal(classes.has("fresh"), false);
+  }
 });
 
 function bodiesSidebar() {
@@ -297,14 +440,80 @@ test("readings show words, units and numbers of any size", () => {
   assert.equal(shown({ value: 2.5e9, unit: "counts" }), "2.5 × 10<sup>9</sup> counts");
 });
 
-test("an instrument separates its health from its calibration registers", () => {
-  const context = vm.createContext({ esc: String, icon: () => "", dateLabel: () => "Dec 17 · 15:00" });
+function bodiesContext() {
+  const context = vm.createContext({ URL, URLSearchParams,
+    esc: value => String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;"),
+    icon: () => "", number: value => value.toLocaleString("en-US"), dateLabel: () => "Dec 17 · 15:00",
+  });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/navigation.js"), "utf8"), context);
+  return context;
+}
+
+test("instruments show optional reference metadata without inline operational readings", () => {
+  const context = bodiesContext();
   const reading = { metric: "Focal plane temperature", register: "", value: 60.4, unit: "K", time: "2026-12-17T15:00:00Z" };
-  const register = { ...reading, metric: "Planck coefficient", register: "planck_fk2" };
-  const list = (calibration) => context.instrumentList([{ code: "ABI", name: "Imager", calibration }]);
-  assert.match(list([register, reading]), /State of health<\/h3>[^]*Focal plane[^]*Calibration<\/h3>[^]*planck_fk2/);
-  assert.doesNotMatch(list([register]), /State of health/);
-  assert.doesNotMatch(list([]), /readback/);
-  assert.doesNotMatch(list(undefined), /readback|undefined/);
+  const html = context.instrumentList([
+    { name: "Imager", slug: "imager" },
+    { code: "ABI", name: "Advanced Imager", slug: "abi", description: "Clouds & <smoke>",
+      url: "https://example.org/instrument?x=1&y=2", calibration: [reading] },
+  ]);
+  assert.match(html, /data-instrument="imager"><div class="sensor-heading">[^]*Imager/);
+  assert.match(html, /data-instrument="abi"><summary>[^]*Advanced Imager/);
+  assert.match(html, /Clouds &amp; &lt;smoke>/);
+  assert.match(html, /href="https:\/\/example.org\/instrument\?x=1&amp;y=2"[^]*Instrument information/);
+  assert.doesNotMatch(html, /State of health|Focal plane|Calibration|readback|undefined/);
+  assert.doesNotMatch(context.instrumentList([{ name: "Test", slug: "test", url: "javascript:alert(1)" }]), /href|details/);
+  assert.equal(context.informationUrl("https://user:password@example.org/"), "");
+  assert.equal(context.informationUrl("https://example.org\\evil"), "");
+});
+
+test("Bodies places instruments between ground track and position, with SOH separate from phenomenologies", () => {
+  const context = bodiesContext();
+  const body = { kind: "satellite", id: "123", agency: "Agency", group: "Fleet", description: "Mission description",
+    url: "https://example.org/mission", elements: { MEAN_MOTION: 15, INCLINATION: 98.2 },
+    instruments: [{ name: "Imager", slug: "imager" }], phenomena: ["weather", "missing"] };
+  const options = { track: "<div>Ground track</div>", healthUrl: "/soh/123/",
+    studies: { weather: { title: "Weather" } }, link: (page, label) => `<a href="/${page}/">${label}</a>` };
+  const html = context.bodyDetails(body, options);
+  const order = ["Mission description", "Mission information", "Ground track", "Instruments", "Altitude", "Current position", "Orbit period", "Inclination", "State of Health", "Related Phenomenologies"];
+  for (let i = 1; i < order.length; i++) assert.ok(html.indexOf(order[i - 1]) < html.indexOf(order[i]), order[i]);
+  assert.match(html, /96\.0 min/);
+  assert.match(html, /98\.2°/);
+  assert.match(html, /href="\/soh\/123\/"/);
+  assert.doesNotMatch(html, /Related notebooks|href="\/missing/);
+  assert.match(context.bodyDetails({ ...body, description: "" }, options), /Mission information/);
+
+  const ground = context.bodyDetails({ ...body, kind: "ground", elements: undefined }, { ...options, track: "", position: "40°N 105°W" });
+  assert.match(ground, /Instruments[^]*Elevation[^]*Not available[^]*Fixed position[^]*40°N 105°W/);
+  assert.doesNotMatch(ground, /Ground track|Orbit period|Inclination|SGP4|position-time/);
+});
+
+test("body health links preserve the selected data and support exported dashboards", () => {
+  const { bodyHealthUrl } = bodiesContext();
+  assert.equal(bodyHealthUrl("IU.ANMO", { query: new URLSearchParams("snapshot=older&poll=30"), snapshot: "saved" }), "/soh/IU.ANMO/?poll=30&snapshot=saved");
+  const range = new URL(bodyHealthUrl("123", { query: new URLSearchParams("snapshot=old&poll=0"),
+    period: { start: Date.parse("2026-12-01T00:00:00Z"), end: Date.parse("2026-12-02T00:00:00Z") } }), "https://example.org");
+  assert.equal(range.searchParams.get("from"), "2026-12-01T00:00:00.000Z");
+  assert.equal(range.searchParams.get("to"), "2026-12-02T00:00:00.000Z");
+  assert.equal(range.searchParams.has("snapshot"), false);
+  assert.equal(bodyHealthUrl("Body & sensor", { embedded: true }), "#soh?body=Body+%26+sensor");
+});
+
+test("exported notebooks route to body SOH and back using the same embedded selection", () => {
+  const { exportedNotebook } = bodiesContext();
+  const overview = { kind: "overview", snapshot: "saved", period: { start: 1, end: 2 },
+    soh: { bodies: [{ id: "IU.ADK", name: "Adak" }], rows: [{ body: "IU.ADK" }] } };
+  const pages = { overview, weather: { kind: "weather" }, soh: { kind: "soh", bodyId: "IU.ADK" } };
+  const health = exportedNotebook(pages, "overview", "#soh?body=IU.ADK");
+  assert.equal(health.kind, "soh");
+  assert.equal(health.bodyId, "IU.ADK");
+  assert.equal(health.title, "Adak · State of Health");
+  assert.equal(health.soh, overview.soh);
+  assert.equal(health.period, overview.period);
+  assert.equal(health.snapshot, "saved");
+  assert.equal(exportedNotebook(pages, "overview", "#overview?body=IU.ADK"), overview);
+  assert.equal(exportedNotebook(pages, "overview", "#weather"), pages.weather);
+  assert.equal(exportedNotebook(pages, "soh", ""), pages.soh);
+  assert.equal(exportedNotebook(pages, "soh", "#soh").bodyId, "IU.ADK");
+  assert.equal(exportedNotebook(pages, "overview", "#missing"), overview);
 });

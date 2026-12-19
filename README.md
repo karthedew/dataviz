@@ -2,15 +2,16 @@
 
 Replay a week of weather, lightning, fire, earthquakes and solar X-ray observations alongside estimated satellite tracks. The CesiumJS globe and the 2D Leaflet map share the same clock, layer selection and trailing window. Open a science notebook for individual readings and their distributions.
 
-## Explore the three levels
+## Explore
 
 | Level | What you can do |
 | --- | --- |
 | [Constellation view](notebooks/overview.py) | Use the sidebar icon beside the title to open or close **Bodies**. On desktop, hover over the icon or the map’s left edge for a preview. Click the icon to keep it open or press Escape to close it. On phones the sidebar fills the available width. Choose **Settings → Layers** to combine observations on the globe or tiled map. Use the eye icon to hide floating controls and Escape to restore them. Click the title to return here. |
-| [Phenomenologies](phenomenologies/README.md) | Open **Observations** to explore measurements and replay events. Switch to **Presentation** for three slides or **Bulletin** for a printable report. [Studio](notebooks/studio/README.md) exposes the same named views. |
+| [Phenomenologies](phenomenologies/README.md) | Open **Observations** to explore measurements and replay events. Switch to **Briefing** for three slides or **Bulletin** for a printable report. [Studio](notebooks/studio/README.md) exposes the same named views. |
+| [State of Health](notebooks/soh/README.md) | Open a satellite’s **State of Health** link from Bodies, or edit its dedicated notebook. Review recorded engineering history and instrument calibration independently of the phenomenology notebooks. |
 | [Analysis](docs/analysis.md) | Carry the selected data to Python, compare groups and bodies on one snapshot, run new aggregations and open a local authenticated marimo editor. |
 
-The [constellation registry](constellations/README.md) describes bodies and their instruments. When available, body details include the latest state of health and instrument calibration. [Live data](#run-with-live-data) has them for the ten satellites and the airports. The bundled sample has none. Calibration registers are read-only.
+The [constellation registry](constellations/README.md) describes bodies and their instruments. Each of the ten enabled satellites has its own [SOH notebook](notebooks/soh/README.md), opened by its State of Health link in Bodies. [Live data](#run-with-live-data) includes engineering readings for these satellites and the airports. The bundled sample has none; the notebooks show explicit empty states and still open when a satellite’s track is absent. Calibration registers are read-only.
 
 ## Run from this checkout
 
@@ -30,6 +31,7 @@ uv run --locked dataviz serve
 | Publish one week of the collected data, without network | `uv run --locked dataviz publish` |
 | Compose a replay in marimo | `uv run marimo edit notebooks/layers.py` |
 | Work with a reactive science notebook | `uv run marimo edit notebooks/weather.py --watch` |
+| Edit a satellite’s SOH notebook | `uv run marimo edit notebooks/soh/goes_19.py --watch` |
 | Change the aggregation or model in Python | `uv run --locked marimo edit notebooks/analysis.py -- --study=space_weather` |
 | Produce a self-contained HTML file | `uv run dataviz export --output .local/orbital.html` |
 | Run the Python and JavaScript tests | `uv run pytest -q`, `node --test tests/*.test.cjs` |
@@ -39,9 +41,9 @@ Run these in the project environment. The notebooks import the editable Python p
 
 ## Run with live data
 
-Open the **calendar** beside **Scroll to science plots** or select the **Live / Historic** badge in the toolbar. **Live** follows the latest publication. Choose a polling interval of 15 seconds to 15 minutes (default one minute), then select **Live**. Airflow checks for due sources every five minutes and publishes hourly at :08 UTC. A green badge indicates a rolling publication less than two hours old. Individual feeds may end earlier.
+On the overview or any science dashboard, open the **Live / Historic** button with the calendar icon in the toolbar. **Live** follows the latest seven-day publication. Choose a polling interval of 15 seconds to 15 minutes (default one minute), then select **Live**. The Live button shows that refresh interval. Airflow checks for due sources every five minutes and publishes hourly at :08 UTC. A green badge indicates a rolling publication less than two hours old. Individual feeds may end earlier.
 
-For **Historic**, choose the first and last calendar days or enter exact UTC times, then **Apply time range**. The interval includes the start and excludes the end. Presets anchor to the latest publication. A range of up to 30 days follows you between phenomenology notebooks and their views. Overlapping published weeks contribute each time interval once. A partial-coverage notice identifies gaps; the offline sample covers just one week. Historical Kp charts show completed measurements within the range. For historical forecasts, open a published seven-day replay. The publisher retains midnight UTC snapshots for 90 days. **Analysis → Full archive** supports raw queries of up to seven days and 200 MB per load.
+For **Historic**, choose the first and last calendar days or enter exact UTC times, then **Apply time range**. The interval includes the start and excludes the end. Presets anchor to the latest publication. A range of up to 30 days follows you between the overview, science notebooks and Analysis. Open **Replay** to scrub the selected interval on the globe or 2D map. Overlapping published weeks contribute each time interval once. A partial-coverage notice identifies gaps; the offline sample covers just one week. Historical Kp charts show completed measurements within the range. For historical forecasts, open a published seven-day replay. The publisher retains midnight UTC snapshots for 90 days. **Analysis → Full archive** supports raw queries of up to seven days and 200 MB per load.
 
 **Lakehouse:** [Install the Airflow DAGs and connect the notebooks](docs/airflow.md) to the Polaris Icechunk repositories on RustFS. Scheduled jobs poll, repair late data, publish the weekly view and maintain the archive. You can also trigger a historical backfill or seed a week. To open the read-only dashboard from the host with the sibling kind deployment:
 
@@ -80,14 +82,14 @@ uv run --locked dataviz serve            # in a second terminal
 | Data | On the pages | In the lake |
 | --- | --- | --- |
 | Weather | Latest report of 140 airports per three hours | Every routine report of these airports |
-| Lightning | Up to 110 flashes from 20 seconds of every third hour | Every flash from :45 to :05 of each hour, both GOES, for 14 days |
+| Lightning | Up to 110 flashes from 20 seconds of every third hour | Every flash from :45 to :05 of each hour, both GOES |
 | Storm replay | Every good flash in up to four recent storms and the four saved ones | The same flashes |
-| Fire | Strongest NOAA-20 detection per 5° cell per six hours | Every detection of NOAA-20, NOAA-21 and Aqua, for 90 days |
-| Earthquakes | Every listed event of magnitude 2.5 or higher | The same, and all magnitudes for 90 days |
+| Fire | Strongest NOAA-20 detection per 5° cell per six hours | Every detection of NOAA-20, NOAA-21 and Aqua |
+| Earthquakes | Every listed event of magnitude 2.5 or higher | The same, and all magnitudes |
 | X-ray flux | Highest minute per 15 minutes, one GOES | Every minute, both GOES |
 | Solar wind, magnetic field, particles | Every reading in `atlas.sources("space_weather")`, some as [derived products](#explore-derived-products) | Every reading |
 | Volcanoes | Every notice, earthquake and NOAA-20 pixel near a listed volcano | Every U.S. notice |
-| State of health, calibration | Latest reading of each metric | Mostly one value per hour |
+| State of health, calibration | Per-body SOH dashboard with recorded history and the latest reading of each metric | Mostly one value per hour |
 
 ## Explore
 
@@ -98,13 +100,13 @@ For a camera link, use `lat` and `lon` in signed degrees, `tilt` from 0° (overh
 1. Open **Replay** to reveal the timeline. Closing the timeline keeps the clock running during playback. Press **Play** or [open the animated overview](http://127.0.0.1:8765/?play=1). The initial frame is 14 hours before the cutoff. Playback loops over seven days at 5× by default. At 1×, each second advances ten minutes. Drag the timeline to pause and seek, or step one hour with the arrows.
 2. Open **Settings** below the **3D Globe / 2D Map** switch. Choose **Layers** to select feeds in either view. The globe also offers **Sunlight**, **Clouds** and **True scale**. Each frame includes observations in the preceding 1, 3, 6, 12 or 24 hours, through the displayed time and excluding the lower boundary. The default is six hours. Older points fade. Select a point to pause and inspect its reading, timestamp, coordinates and source.
 3. Blue dots show the latest temperature per airport within the window. Purple bolts, orange diamonds and green rings mark individual flashes, thermal detections and earthquakes. Solar X-ray flux has no terrestrial location. Its seven-day trace uses a square-root vertical scale, with a cursor and the latest eligible reading. An empty window means the sample has no reports in that interval.
-4. Drag to rotate Earth and scroll to zoom. Use **Settings → Clouds** to show or hide the static cloud overlay. The browser remembers your choice for this origin when storage is available. Switch to **2D Map** to see the same data on Web Mercator tiles. Open **Bodies** and use **Satellites** to hide groups or inspect platforms, instruments and related notebooks. **Ground** adds fixed airport and seismograph locations. The information button lists sources and sampled rows by UTC day.
+4. Drag to rotate Earth and scroll to zoom. Use **Settings → Clouds** to show or hide the static cloud overlay. The browser remembers your choice for this origin when storage is available. Switch to **2D Map** to see the same data on Web Mercator tiles. Open **Bodies** and use **Satellites** to hide groups or inspect mission descriptions, reference links, ground tracks, instruments, position and orbit facts. **Ground** adds fixed airport and seismograph locations. **State of Health** opens a separate dashboard for the selected body, retaining the publication or date range. Science links appear under **Related Phenomenologies**. The information button lists sources and sampled rows by UTC day.
 5. Open **Phenomenologies** at the right of the toolbar. Narrow windows group the actions under **Menu**. Filter the directory by subject or search for a notebook, event or instrument. Select **Findings** to explore paired airport temperatures, concentration of flash energy, repeated thermal detections, earthquake frequency by magnitude or earthquake density near volcanic summits. The standalone marimo notebooks also let you recompute an xarray subset.
 6. Scroll below any of the six science dashboards or choose **Scroll to science plots**. Compare temperature by latitude, flash energy by solar hour, thermal detections by time of day, magnitude by focal depth, flare classes or reports around each volcano. These plots keep the weekly sample in view as you change map controls. Storm replay compares the saved regional windows.
 
 ### Share the current selection
 
-From **Observations**, set a minimum, inspect an individual reading or open a specialized view. For example, choose [Storm replay](http://127.0.0.1:8765/lightning/?view=storm), select a region or a derived cluster and open **Bulletin**. The report uses that storm's flashes and minute counts. Select a summit and radius in Volcanology for regional findings, or filter the flare catalog in Space Weather for a solar-event report. **Presentation** uses the same data. Advance with the arrow buttons or the left and right arrow keys.
+From **Observations**, set a minimum, inspect an individual reading or open a specialized view. For example, choose [Lightning → Observations → Events](http://127.0.0.1:8765/lightning/?view=observations&tab=events) in the right-side **Lightning explorer**, select a region or a derived cluster and open **Bulletin**. The report uses that storm's flashes and minute counts. Select a summit and radius in Volcanology for regional findings, or filter the flare catalog in Space Weather for a solar-event report. **Briefing** uses the same data. Advance with the arrow buttons or the left and right arrow keys.
 
 On weekly dashboards, the UTC median, quartiles and outlier screen respond to the minimum filter. A flagged point is a reason to inspect the observation. Coverage, sensor characteristics and the sampling method all affect the distribution.
 
@@ -118,7 +120,7 @@ On the local server, **Analyze** opens the selected series or cluster in marimo 
 
 ### Read the weekly story
 
-Switch from **Observations** to **Story** in any of the five weekly studies. Lightning also has its own **Storm replay**. The [Earthquake story](http://127.0.0.1:8765/earthquake/?view=story) opens with the daily counts. Scroll the narrative or follow the link below a chart to move to the next chapter. [The depth chapter](http://127.0.0.1:8765/earthquake/?view=story&chapter=3) starts with events at least 300 km deep.
+Switch from **Observations** to **Story** in Weather, Fire, Earthquakes or Space weather. Lightning keeps measurements and storm replay together under **Observations**, using the **Measurements** and **Events** tabs in **Lightning explorer**. Its collapse and expand controls stay on the right. The [Earthquake story](http://127.0.0.1:8765/earthquake/?view=story) opens with the daily counts. Scroll the narrative or follow the link below a chart to move to the next chapter. [The depth chapter](http://127.0.0.1:8765/earthquake/?view=story&chapter=3) starts with events at least 300 km deep.
 
 - Select a bar to update the map and comparison plot. **Show all** restores the notebook sample. The dots in color represent the current selection. Faint points keep other observations visible for comparison. Click a point or use the arrow keys on the plot and press Enter to inspect it. The outlined point starts at the highest reading and follows your selection. Earth’s illumination uses that reading’s timestamp.
 - The earthquake plot compares depth and magnitude. Depth increases downward, including the [negative values in the USGS catalog](scripts/observations/README.md#earthquake-depths). Older snapshots without depth use latitude. Weather compares temperatures by latitude. Thermal power and flash energy use log scales by latitude when all values are positive. Solar X-ray flux uses time. Full values appear on hover.
@@ -173,7 +175,7 @@ The compact view spreads out low orbits and brings geostationary spacecraft clos
 
 ### Replay a thunderstorm
 
-Open [Lightning](notebooks/lightning.py), choose **Storm replay**, then pick a **Storm region**. Four saved regions contain **4,246 GOES-19 flashes** recorded on December 15, 2026, from 07:00 to 08:00 UTC. With live data, up to four recent storms seen by GOES-19 or GOES-18 come first, named by their coordinates. Their windows last 20 minutes or less, because lightning is collected from :45 to :05 of each hour. All regions are fixed geographic windows around active clusters. Each can contain several cells. NOAA's [Geostationary Lightning Mapper](https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/) records optical flashes, including in-cloud lightning. The centers do not establish ground impact locations.
+Open [Lightning](notebooks/lightning.py), stay on **Observations**, choose **Events** in **Lightning explorer**, then pick a **Storm region**. Four saved regions contain **4,246 GOES-19 flashes** recorded on December 15, 2026, from 07:00 to 08:00 UTC. With live data, up to four recent storms seen by GOES-19 or GOES-18 come first, named by their coordinates. Their windows last 20 minutes or less, because lightning is collected from :45 to :05 of each hour. All regions are fixed geographic windows around active clusters. Each can contain several cells. NOAA's [Geostationary Lightning Mapper](https://www.nssl.noaa.gov/education/svrwx101/lightning/detection/) records optical flashes, including in-cloud lightning. The centers do not establish ground impact locations.
 
 - Press **Play** or drag along the minute chart. Storm playback defaults to 60×, one simulated minute per second, and goes up to 240×. The initial pulse lasts 1.2 display seconds or until the tail expires, whichever comes first. Use the arrow keys on the chart to move one second or Shift with an arrow to move one minute.
 - Each dot appears at its flash's first event, then fades and disappears after **1, 5, 15 or 60 minutes**. Click it to see the original timestamp, coordinates and radiant energy. Use **Show at first event** to rewind to that instant. Counts cover the selected region, including flashes outside a zoomed viewport.
@@ -205,14 +207,14 @@ The parent also includes 75 IU seismograph sites via EarthScope. An epicenter is
 
 The [constellation registry](constellations/README.md) lists ten U.S. spacecraft in six groups. Other groups are switched off with `enabled = false`. Each track uses a single set of public CelesTrak elements propagated with SGP4 at three-minute intervals. The display interpolates directions on a sphere. The readout shows the modeled height above the WGS84 ellipsoid in kilometers regardless of view. **Related notebooks** comes from the constellation registry. A replay link from a reading uses its actual platform field and requires a timestamp inside the track window. See [orbit provenance and limitations](scripts/orbits/README.md).
 
-Earth's Sun direction follows the displayed time. The twilight shading, cloud cover and sky orientation are illustrative. The star field comes from NASA Goddard’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). Earth uses static Blue Marble and Black Marble imagery, and the Sun uses a 2012 NASA JPL STEREO/SDO 304 Å composite. The sampled X-ray measurements are plotted separately. See [image credits, licenses and conversions](src/dataviz/assets/textures/CREDITS.md).
+Earth's Sun direction follows the displayed time. The overview's 3D globe also shows the Sun and Moon at their astronomical positions, sizes and distances using Cesium's ephemerides. Their positions and the Moon's phase follow the same UTC replay clock; they are passive scenery and appear when the camera faces their part of the sky. The twilight shading, cloud cover and sky orientation are illustrative. The star field comes from NASA Goddard’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). Earth uses static Blue Marble and Black Marble imagery, and the separate solar dashboard uses a 2012 NASA JPL STEREO/SDO 304 Å composite. The sampled X-ray measurements are plotted separately. See [image credits, licenses and conversions](src/dataviz/assets/textures/CREDITS.md).
 
 ## How the notebooks fit together
 
 - [The catalog](src/dataviz/catalog.py) reads [phenomenology declarations](phenomenologies/README.md). Set `overview` to `"on"`, `"off"` or `"skip"` for a visible, optional or omitted layer. A skipped layer retains its notebook and analysis sources.
 - [The data layer](src/dataviz/store.py) turns the JSON samples into xarray datasets in Zarr v3 groups. One Icechunk commit publishes the batch. The reader pins a snapshot. Each study retains its own units, time coverage and source attributes.
 - [The overview](notebooks/overview.py) combines the replay with ground sites, daily coverage and navigation. Its [Studio view](notebooks/studio/overview/atlas/index.html) projects the named Python figure. Five child notebooks define their own filters and call the same dashboard builder. Volcanology combines two regional feeds with a publication archive. The registry keeps the list of navigable pages separate from the underlying observation feeds. The separate [layer workshop](notebooks/layers.py) demonstrates reactive composition with the same replay component.
-- [The figure library](src/dataviz/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/dataviz/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The presentation and bulletin share `reports.js` and `reports.css`.
+- [The figure library](src/dataviz/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/dataviz/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The briefing and bulletin share `reports.js` and `reports.css`.
 - [The local server](src/dataviz/cli.py) executes the registered dashboard graphs at startup and on a new publication with a shared reader using `app.run(defs=...)`. Browser JavaScript handles camera movement, replay, filtering and charts. The server mounts [marimo in run mode](https://docs.marimo.io/guides/deploying/programmatically/) at `/analysis/` with an independent Python session per visitor. Edit mode runs separately. In a single embedded notebook, sibling dashboards switch inside the frame. The offline HTML export includes all registered dashboard results. Embedded and exported figures omit the link to the live analysis server.
 
 ### Compose a replay

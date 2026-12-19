@@ -44,7 +44,7 @@ title = "Thermal detections"
 frame = "earth"
 key = ["platform", "time", "lat", "lon"]
 primary = "frp"
-keep = "90d"
+keep = "forever"
 cadence = "12h"
 sampling = { design = "detections_only", note = "Cloud and swath gaps are not recorded. A hot spot can be a volcano or a gas flare." }
 where = [

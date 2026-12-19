@@ -56,14 +56,16 @@ function stormSelection(sources, productKey, stormId) {
   return { source, choice };
 }
 
-function stormLayout(sources) {
+function stormLayout(sources, { explorer = "" } = {}) {
   return `<div class="dashboard-core">
     <div id="scene"><div id="tiles"></div>
+      ${explorer ? btn("open", "Show lightning explorer", "panel-right-open", "panel") : ""}
       <div class="tools"><div class="panel">${btn("plus", "Zoom in", "plus")}${btn("minus", "Zoom out", "minus")}</div>
       <div class="panel">${btn("reset", "Fit storm to map", "focus")}</div></div>
       <div class="storm-location">${icon("map-pin", 15)}<span id="location"></span></div>
     </div>
-    <aside class="panel storm-controls">
+    <aside ${explorer ? 'id="panel" aria-label="Lightning explorer"' : ""} class="panel storm-controls">
+      ${explorer}${explorer ? '<div class="storm-body"><h3>Storm replay</h3>' : ""}
       <div class="storm-picker">
         ${sources.length > 1
           ? `<label for="storm-source">Replay source</label>
@@ -83,6 +85,7 @@ function stormLayout(sources) {
       </div>
       <section class="ranked"><h3>Latest flashes <small>Energy · fJ</small></h3><div id="latest"></div></section>
       <p class="note">Dots mark optical flash centers. GLM detects both in-cloud and cloud-to-ground lightning.</p>
+      ${explorer ? "</div>" : ""}
     </aside>
   </div>
   <section class="panel" id="storm-player">
@@ -105,7 +108,7 @@ function stormLayout(sources) {
   </section>`;
 }
 
-function mountStorm(sources, { showDialog, coordinates, query }) {
+function mountStorm(sources, { showDialog, coordinates, query, observations = false }) {
   const { source, choice: initial } = stormSelection(sources, query.get("product"), query.get("storm"));
   const clock = createStormClock(source.spec.speed);
   let storm,
@@ -298,13 +301,13 @@ function mountStorm(sources, { showDialog, coordinates, query }) {
     choose(choice);
   }
   function updateAddress() {
-    if (pages || !sourcePicker) return;
-    const params = new URLSearchParams(location.search);
-    params.set("view", "storm");
-    if (sourcePicker.value) params.set("product", sourcePicker.value);
+    const params = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
+    params.set("view", observations ? "observations" : "storm");
+    if (observations) params.set("tab", "events");
+    if (sourcePicker?.value) params.set("product", sourcePicker.value);
     else params.delete("product");
     params.set("storm", picker.value);
-    history.replaceState(history.state, "", "?" + params);
+    history.replaceState(history.state, "", (pages ? location.hash.split("?")[0] : "") + "?" + params);
   }
   if (sourcePicker)
     sourcePicker.onchange = () => {

@@ -65,6 +65,7 @@ def _study(slug: str, doc: dict) -> Study:
     if not re.fullmatch(r"[a-z][a-z0-9_]*", slug) or slug in {
         "overview",
         "analysis",
+        "soh",
         "assets",
         "api",
         "phenomenology",
@@ -179,4 +180,20 @@ def routes() -> dict[str, Path]:
     for slug in PAGES:
         file = notebooks / f"{slug}.py"
         paths[slug] = file if file.is_file() else notebooks / "phenomenology.py"
+    return paths
+
+
+def soh_routes() -> dict[str, Path]:
+    """Configured engineering notebooks, addressed by stable satellite IDs."""
+    from .registry import load_registry
+
+    paths = {}
+    for body_id, satellite in load_registry().items():
+        configured = satellite.get("soh_notebook")
+        path = ROOT / (configured or "notebooks/soh.py")
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"SOH notebook for {body_id} does not exist: {path}"
+            )
+        paths[body_id] = path
     return paths

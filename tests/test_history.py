@@ -30,6 +30,16 @@ def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():
         ds.to_zarr(
             session.store, group="observations/earthquake", mode="w", consolidated=False
         )
+        # A track includes its final boundary for interpolation, unlike a reading.
+        track = xr.Dataset(
+            {"alt": (("satellite", "time"), np.full((1, 169), day))},
+            coords={
+                "satellite": ["42"],
+                "time": np.append(times, times[-1] + np.timedelta64(1, "h")),
+            },
+            attrs={"step_seconds": 3600, "catalog": [{"id": "42"}]},
+        )
+        track.to_zarr(session.store, group="orbits", mode="w", consolidated=False)
         cuts[cutoff.isoformat()] = session.commit(str(day))
     selected = RangeAtlas(repo, cuts, start, end)
     rows = selected.study("earthquake")
@@ -38,8 +48,34 @@ def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():
     assert (np.diff(rows.time.values) == np.timedelta64(1, "h")).all()
     assert rows.time.values[0] == np.datetime64("2026-12-15")
     assert rows.time.values[-1] == np.datetime64("2027-01-13T23:00")
+    tracks = selected.read("orbits")
+    assert tracks.sizes["time"] == 721
+    np.testing.assert_array_equal(tracks.time.values[:-1], rows.time.values)
+    np.testing.assert_array_equal(tracks.alt.values[0, :-1], rows.value.values)
+    assert tracks.time.values[-1] == np.datetime64("2027-01-14")
     with pytest.raises(ValueError, match="30 days"):
         slices(cuts, start - timedelta(minutes=1), end)
+
+
+def test_regional_replay_combines_imported_and_live_instrument_metadata():
+    from types import SimpleNamespace
+
+    def source(day, **labels):
+        ds = xr.Dataset(
+            {"value": ("obs", [1.5])},
+            coords={"time": ("obs", [np.datetime64(day)])},
+        ).assign_coords({k: ("obs", [v]) for k, v in labels.items()})
+        return SimpleNamespace(volcano_observations=lambda slug: ds)
+
+    start, join, end = map(utc, ("2026-12-10", "2026-12-11", "2026-12-12"))
+    view = SimpleNamespace(
+        parts=[
+            (start, join, source("2026-12-10", instrument="VIIRS")),
+            (join, end, source("2026-12-11")),
+        ]
+    )
+    rows = RangeAtlas.volcano_observations(view, "fire")
+    assert rows.instrument.values.tolist() == ["VIIRS", ""]
 
 
 def test_history_clips_plots_products_and_event_catalogs_to_the_same_range():

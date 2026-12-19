@@ -11,6 +11,7 @@ from 180° W to 180° E, with north at the top. The Sun uses Carrington coordina
 | `clouds.webp` | [Earth Clouds](https://www.solarsystemscope.com/textures/) by Solar System Scope, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resized and converted to WebP | Illustrative cloud cover based on NASA imagery. White indicates dense cloud. |
 | `specular.webp` | [Daily Cloud Maps](https://github.com/matteason/daily-cloud-maps) by Matt Eason, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), resized and converted to WebP | White indicates water. |
 | `sun.webp` | [Full Map of the Sun’s Surface](https://svs.gsfc.nasa.gov/30362/), NASA JPL | False-color 304 Å extreme ultraviolet composite from STEREO and SDO, 2012. The full map was resampled to 2:1 for spherical display. |
+| `moon.jpg` | James Hastings-Trew / [JHT’s Planetary Pixel Emporium](http://planetpixelemporium.com/), distributed with CesiumJS 1.148.1; see the [creator’s copyright information](http://planetpixelemporium.com/planets.html) and [retained third-party notice](../vendor/cesium.LICENSE) | Original static lunar surface JPEG, copied without conversion. |
 
 See [NASA’s media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
 This project is independent of NASA. Retain the credits and license links when
@@ -36,6 +37,22 @@ cwebp -q 77 -m 6 -resize 4096 2048 clouds8k.jpg -o clouds.webp
 cwebp -q 90 -m 6 -resize 4096 2048 specular-base.png -o specular.webp
 cwebp -q 92 -m 6 -resize 2048 1024 sun.tif -o sun.webp
 ```
+
+## Moon texture
+
+`moon.jpg` is the unchanged `package/Build/Cesium/Assets/Textures/moonSmall.jpg`
+from the [official CesiumJS 1.148.1 npm archive](https://registry.npmjs.org/cesium/-/cesium-1.148.1.tgz).
+Its SHA-256 is `380fa69424e1cd2268816e346dc56393bd1c809b8e0cb078e705ec469a5847db`.
+The archive’s SHA-256 is `296007749d5e2bc6797636d01aa37069dead33e1426bb945ddfbb411eab9c5c0`.
+
+The package’s `LICENSE.md` credits “Data from JHT’s Planetary Pixel Emporium,”
+copyright James Hastings-Trew, and links to the creator’s copyright information
+above. Retain that third-party attribution when redistributing the texture;
+Cesium’s Apache-2.0 software license is separate from this image’s credit.
+
+Run `python scripts/cesium/vendor.py` after fetching the pinned archive as
+described in that script. It verifies the archive checksum and copies the JPEG
+to `src/dataviz/assets/textures/moon.jpg` without re-encoding it.
 
 ## Celestial background
 

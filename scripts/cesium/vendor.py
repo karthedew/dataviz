@@ -8,6 +8,7 @@ From the project root, run
 
 Check worker selection and the XYS adapter against Cesium's unminified source
 when updating the pinned release. The npm browser build includes its workers.
+The Moon texture is copied unchanged; retain its third-party credit in CREDITS.md.
 """
 
 import base64
@@ -21,6 +22,7 @@ VERSION = "1.148.1"
 SHA256 = "296007749d5e2bc6797636d01aa37069dead33e1426bb945ddfbb411eab9c5c0"
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = ROOT / "src/dataviz/assets/vendor"
+TEXTURES = ROOT / "src/dataviz/assets/textures"
 
 
 def browser_build(source: str) -> str:
@@ -52,6 +54,9 @@ def main() -> None:
             return tar.extractfile("package/" + path).read().decode()
 
         bundle = browser_build(read("Build/Cesium/Cesium.js"))
+        moon = tar.extractfile(
+            "package/Build/Cesium/Assets/Textures/moonSmall.jpg"
+        ).read()
         notice = (
             f"CesiumJS {VERSION} · https://registry.npmjs.org/cesium/-/{package}\n"
             f"SHA-256 {SHA256}\n"
@@ -77,6 +82,8 @@ def main() -> None:
     (VENDOR / "cesium.js").write_text(bundle)
     (VENDOR / "cesium-assets.js").write_text(adapter)
     (VENDOR / "cesium.LICENSE").write_text(notice)
+    TEXTURES.mkdir(exist_ok=True)
+    (TEXTURES / "moon.jpg").write_bytes(moon)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ primary_radius = 0.62
 
 # https://www.jma.go.jp/jma/jma-eng/satellite/himawari89.html
 [instruments.AHI]
+slug = "ahi"
 name = "Advanced Himawari Imager"
 description = "Clouds in 16 spectral bands"
 

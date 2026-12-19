@@ -19,7 +19,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .catalog import PAGES, ROOT, routes
+from .catalog import PAGES, ROOT, routes, soh_routes
 from .history import RangeAtlas, publications, utc
 from .plots import ASSETS, Figure
 from .products import ALGORITHMS, load_algorithms
@@ -39,6 +39,19 @@ def run_notebooks(atlas: Atlas | None = None) -> dict[str, Figure]:
         _, definitions = app.run(defs=inputs)
         figures[name] = definitions["overview" if name == "overview" else "dashboard"]
     return figures
+
+
+def run_soh_notebook(atlas: Atlas, body_id: str, *, data=None) -> Figure:
+    """Run the body's editable notebook on the selected publication."""
+    from .health import collection, select
+
+    _, selected = select(data if data is not None else collection(atlas), body_id)
+    path = soh_routes().get(body_id, ROOT / "notebooks" / "soh.py")
+    app = runpy.run_path(str(path))["app"]
+    _, definitions = app.run(
+        defs={"atlas": atlas, "body_id": body_id, "soh_data": selected}
+    )
+    return definitions["dashboard"]
 
 
 class DashboardCache:
@@ -71,7 +84,8 @@ class DashboardCache:
 
     def render(self):
         figures = run_notebooks()
-        self.latest = figures["overview"].atlas
+        latest = figures["overview"].atlas
+        soh = figures["overview"].model["soh"]
         snapshot = figures["overview"].model["snapshot"]
         pages = {
             slug: figure.document(
@@ -81,7 +95,7 @@ class DashboardCache:
             )
             for slug, figure in figures.items()
         }
-        self.snapshot, self.pages = snapshot, pages
+        self.latest, self.soh, self.snapshot, self.pages = latest, soh, snapshot, pages
 
     def current(self):
         # Sync Starlette endpoints run in the thread pool, outside the ASGI loop.
@@ -131,7 +145,7 @@ def build_app() -> Starlette:
     def serve_page(slug):
         def serve(request):
             params = request.query_params
-            if slug in PAGES and ("from" in params or "to" in params):
+            if "from" in params or "to" in params:
                 from . import plots
 
                 cache.current()
@@ -145,14 +159,15 @@ def build_app() -> Starlette:
                 except ValueError, OverflowError:
                     return HTMLResponse(
                         "<p>Choose an available UTC range of up to 30 days. "
-                        f'<a href="/{slug}/">Return to latest</a></p>',
+                        f'<a href="{request.url.path}">Return to latest</a></p>',
                         status_code=400,
                     )
-                figure = (
-                    plots.volcanology(atlas)
-                    if slug == "volcanology"
-                    else plots.dashboard(atlas, slug, atlas.study(slug))
-                )
+                if slug == "overview":
+                    figure = plots.overview(atlas)
+                elif slug == "volcanology":
+                    figure = plots.volcanology(atlas)
+                else:
+                    figure = plots.dashboard(atlas, slug, atlas.study(slug))
                 return HTMLResponse(
                     figure.document(assets_url="/assets", analysis_url="/analysis/"),
                     headers={"Cache-Control": "no-store"},
@@ -171,6 +186,52 @@ def build_app() -> Starlette:
 
         return serve
 
+    def serve_soh(request):
+        cache.current()
+        params = request.query_params
+        try:
+            if "from" in params or "to" in params:
+                atlas = RangeAtlas(
+                    cache.repo,
+                    publications(cache.latest, pinned=cache.pinned),
+                    utc(params.get("from", "")),
+                    utc(params.get("to", "")),
+                )
+                data, following = None, False
+            elif snapshot := params.get("snapshot"):
+                if (
+                    snapshot
+                    not in publications(cache.latest, pinned=cache.pinned).values()
+                ):
+                    raise LookupError("This publication is no longer available")
+                atlas = Atlas(cache.repo, snapshot=snapshot)
+                data, following = None, False
+            else:
+                # Read both references under the same lock to keep one snapshot.
+                with cache.lock:
+                    atlas, data = cache.latest, cache.soh
+                following = not cache.pinned
+            figure = run_soh_notebook(atlas, request.path_params["body"], data=data)
+        except ValueError, OverflowError:
+            return HTMLResponse(
+                "<p>Choose an available UTC range of up to 30 days. "
+                '<a href="/">Return to overview</a></p>',
+                status_code=400,
+            )
+        except LookupError:
+            return HTMLResponse(
+                '<p>Body or publication unavailable. <a href="/">Return to overview</a></p>',
+                status_code=404,
+            )
+        return HTMLResponse(
+            figure.document(
+                assets_url="/assets",
+                analysis_url="/analysis/",
+                snapshot_url="/api/snapshot" if following else None,
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
+
     # Keep arbitrary Python edits in the authenticated local editor. The
     # analysis route runs only the notebook's own cells, per browser session.
     analysis = (
@@ -183,6 +244,7 @@ def build_app() -> Starlette:
             Mount("/assets", StaticFiles(directory=ASSETS)),
             Route("/api/snapshot", status),
             Route("/api/history", history),
+            Route("/soh/{body}/", serve_soh, name="soh"),
             *(
                 Route(
                     "/" if key == "overview" else f"/{key}/",

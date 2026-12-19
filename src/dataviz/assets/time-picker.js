@@ -18,14 +18,15 @@ function timePicker(host, model, {weeks, latest, pinned}, open) {
     <div class="live-controls"><button id="go-live"><i></i>Live</button>
       <label>Check for updates every <select id="live-poll">${[...pollOptions].map(([s, label]) =>
         `<option value="${s}" ${s === interval ? "selected" : ""}>${label}</option>`).join("")}</select></label>
-      <small>Latest data through ${stamp(latest).replace("T", " ")} UTC</small></div>`}
+      </div>`}
+    <small>Replay archive: ${stamp(oldest).replace("T", " ")} – ${stamp(newest).replace("T", " ")} UTC</small>
     <div class="range-picker">
       <div class="calendar-body">
         <div class="month-nav">${btn("prev-month", "Previous month", "chevron-left")}<b aria-live="polite"></b>${btn("next-month", "Next month", "chevron-right")}</div>
         <div class="month-days"></div>
       </div>
       <form class="range-form">
-        <strong>Historic · UTC</strong>
+         <strong>Historic · up to 30 days (UTC)</strong>
         <label>From<input required type="datetime-local" id="range-from"></label>
         <label>To (exclusive)<input required type="datetime-local" id="range-to" max="${stamp(newest)}"></label>
         <div class="range-presets">${presets.map(([h, label]) => `<button type="button" data-hours="${h}">Last ${label}</button>`).join("")}</div>
@@ -59,7 +60,8 @@ function timePicker(host, model, {weeks, latest, pinned}, open) {
     for (let t = month; t < next; t += day) {
       const selected = t < b && t + day > a;
       const edge = selected && (t <= a || t + day >= b);
-      html += `<button data-day="${t}" aria-label="${stamp(t).slice(0,10)}" aria-pressed="${selected}" class="${edge ? "edge" : ""}" ${covered(t, t + day) ? "" : "disabled"}>${new Date(t).getUTCDate()}</button>`;
+      const unavailable = covered(t, t + day) ? "" : 'disabled title="No published data on this day"';
+      html += `<button data-day="${t}" aria-label="${stamp(t).slice(0,10)}" aria-pressed="${selected}" class="${edge ? "edge" : ""}" ${unavailable}>${new Date(t).getUTCDate()}</button>`;
     }
     grid.innerHTML = html;
   }

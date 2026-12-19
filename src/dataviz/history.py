@@ -21,6 +21,16 @@ def _ms(stamp):
     return round(stamp.timestamp() * 1000)
 
 
+def _align_observations(pieces):
+    # Older imports and regional feeds can lack the optional sensor tags from
+    # the live feed. Preserve known tags without attributing the others to it.
+    for field in ("platform", "body", "instrument"):
+        if any(field in ds.coords for ds in pieces):
+            for ds in pieces:
+                if field not in ds.coords:
+                    ds.coords[field] = ("obs", np.full(ds.sizes["obs"], "", dtype="T"))
+
+
 def publications(atlas: Atlas, *, pinned=False):
     # Old sample snapshots predate the week_end commit metadata.
     saved = {} if pinned else weeks(atlas.repo)
@@ -63,6 +73,8 @@ class RangeAtlas(Atlas):
         super().__init__(repo, snapshot=parts[-1][2])
         self.start, self.end = start, end
         self.parts = [(a, b, Atlas(repo, snapshot=s)) for a, b, s in parts]
+        # The final publication also supplies metadata and the prefetched groups.
+        self.parts[-1][2]._cache = self._cache
         self.period = {
             "start": _ms(start),
             "end": _ms(end),
@@ -79,6 +91,8 @@ class RangeAtlas(Atlas):
         return self._selected[group].copy(deep=True)
 
     def _select(self, group):
+        if group == "orbits":
+            return self._orbits()
         if group.startswith("derived/"):
             product = next(p for p in self.products() if p["group"] == group)
             if product["entrypoint"] == "dataviz.aggregations:compute":
@@ -88,6 +102,7 @@ class RangeAtlas(Atlas):
             "solar/flares",
             "solar/regions",
             "solar/kp",
+            "operations",
         }:
             return super().read(group)
 
@@ -114,6 +129,12 @@ class RangeAtlas(Atlas):
         if not pieces:
             return super().read(group)  # retain the normal optional-group error
         dim = pieces[-1][axis].dims[0]
+        if dim == "obs":
+            _align_observations(pieces)
+        if group == "operations":
+            for piece in pieces:
+                if "text" not in piece:
+                    piece["text"] = ("obs", np.full(piece.sizes["obs"], "", dtype="T"))
         data = xr.concat(pieces, dim=dim, combine_attrs="override").sortby(axis)
         data.attrs = dict(pieces[-1].attrs)
         if group in ("solar/flares", "solar/regions", "volcanology/reports"):
@@ -137,6 +158,29 @@ class RangeAtlas(Atlas):
                 for case in cases.values()
             ]
         return data
+
+    def _orbits(self):
+        """Bracket arbitrary UTC bounds so the globe can interpolate at both edges."""
+        pieces = []
+        for i, (left, right, atlas) in enumerate(self.parts):
+            ds = atlas.read("orbits")
+            times = ds.time.values
+            lo = np.datetime64(left.replace(tzinfo=None))
+            hi = np.datetime64(right.replace(tzinfo=None))
+            first = times.searchsorted(lo, side="right") - 1
+            # At a join the next publication owns the shared position. At a
+            # gap keep the last point, but never interpolate across the gap.
+            joined = i + 1 < len(self.parts) and self.parts[i + 1][0] == right
+            stop = times.searchsorted(hi) + (not joined)
+            pieces.append(ds.isel(time=slice(max(0, first), stop)))
+        tracks = xr.concat(pieces, dim="time", join="inner", combine_attrs="override")
+        tracks.attrs = dict(pieces[-1].attrs)
+        tracks.attrs["start"] = np.datetime_as_string(
+            tracks.time.values[0], unit="s", timezone="UTC"
+        )
+        ids = set(tracks.satellite.values)
+        tracks.attrs["catalog"] = [s for s in tracks.attrs["catalog"] if s["id"] in ids]
+        return tracks
 
     def _series(self, product):
         # Re-bin the selected records rather than including a weekly aggregate
@@ -166,6 +210,13 @@ class RangeAtlas(Atlas):
         data = super().storms()
         return data if data is not None and data.sizes["obs"] else None
 
+    def operations(self):
+        # A later publication may have no operational feed while an earlier
+        # portion of this selected range still has recorded engineering data.
+        if not any("operations" in atlas._root for _, _, atlas in self.parts):
+            return None
+        return self.read("operations")
+
     def volcano_observations(self, slug):
         # Each publication decides whether its detailed regional layer covers
         # its own clock; a regional layer may not exist on legacy publications.
@@ -174,6 +225,7 @@ class RangeAtlas(Atlas):
             ds = atlas.volcano_observations(slug)
             t = ds.time.values.astype("datetime64[ms]").astype("int64")
             pieces.append(ds.isel(obs=(t >= _ms(left)) & (t < _ms(right))))
+        _align_observations(pieces)
         return xr.concat(pieces, dim="obs").sortby("time")
 
     def solar(self):

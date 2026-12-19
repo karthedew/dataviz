@@ -155,7 +155,7 @@ function solarDiskDetails(event, region) {
       <h3>${event.region ? "NOAA region " + esc(event.region) : "No region assigned"}</h3>
       ${region ? `<small>Sunspot report · ${solarDate(region.time, true)} UTC</small>
         ${solarSpotFields(region)}`
-        : `<p>${event.region ? "No matching sunspot report for this flare." : "This event has no reported link to a sunspot group."}</p>`}
+        : `<p>${!event.location ? "X-rays were detected, but there is no reliable position to plot on the Sun." : event.region ? "No matching sunspot report for this flare." : "This event has no reported link to a sunspot group."}</p>`}
     </div>`;
 }
 
@@ -228,7 +228,8 @@ function mountSolarDisk(data, { query, showDialog, playback }) {
     groups = solarDiskGroups(rows);
     $("#sd-total").textContent = rows.length;
     const mapped = groups.reduce((n, g) => n + g.events.length, 0);
-    $("#sd-coverage").textContent = `${mapped} of ${rows.length} on disk · Positions at observation time · Schematic`;
+    const unlocated = rows.filter(e => !e.location).length;
+    $("#sd-coverage").textContent = `${mapped} of ${rows.length} on disk · ${unlocated ? `${unlocated} unlocated · ` : ""}Positions at observation time · Schematic`;
     list.innerHTML = rows.map((e, i) => `<button data-event="${i}">
       <b>${esc(e.class)}</b><span>${solarDate(e.peak)}</span><small>${esc(e.region || "—")}</small>
     </button>`).join("") || "<p>No matching flares</p>";

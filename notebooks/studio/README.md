@@ -11,7 +11,7 @@ uv run --locked marimo run notebooks/lightning.py --headless --host 127.0.0.1 --
 | Studio view | What to use it for |
 | --- | --- |
 | [Observations](http://127.0.0.1:8777/observations/) | Inspect individual readings, adjust the sample, compare charts and explore events. This is the default view. |
-| [Presentation](http://127.0.0.1:8777/presentation/) | Show highlights from the selection. |
+| [Briefing](http://127.0.0.1:8777/briefing/) | Show highlights from the selection. |
 | [Bulletin](http://127.0.0.1:8777/bulletin/) | Read a written account of the selected data and its limitations. |
 
 Expand **Notebook inputs** to change the Python selection where available.
@@ -48,7 +48,7 @@ observations and expose three named outputs in one final cell.
 ```python
 from dataviz.studio import studio_views
 
-observations_view, presentation, bulletin = studio_views(dashboard)
+observations_view, briefing, bulletin = studio_views(dashboard)
 ```
 
 [The helper](../../src/dataviz/studio.py) changes the initial view while
@@ -56,6 +56,10 @@ retaining the same data and snapshot. The small Studio projects here bind
 the outputs and notebook controls using `<marimo-output>`. Keep map, chart
 and report behavior in the [shared assets](../../src/dataviz/assets).
 Earthquakes also keeps its existing [Story](earthquake/story) projection.
+The former Studio `/presentation/` path is now `/briefing/`. Saved figure links
+with `view=presentation` still open Briefing, and the Python `presentation`
+output remains an alias of `briefing`.
+
 The [Constellation view](overview/atlas) has its own Studio project.
 [Analysis](../analysis.py) opens as a regular editable notebook.
 
@@ -63,6 +67,6 @@ The [Constellation view](overview/atlas) has its own Studio project.
 
 ```sh
 uv run --locked marimo-studio validate --target notebooks/lightning.py --level runtime
-uv run --locked marimo-studio view build presentation --profile production --target notebooks/lightning.py
+uv run --locked marimo-studio view build briefing --profile production --target notebooks/lightning.py
 uv run --locked pytest tests/test_studio.py
 ```

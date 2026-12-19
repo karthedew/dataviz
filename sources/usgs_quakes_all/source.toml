@@ -26,7 +26,7 @@ frame = "earth"
 key = ["id"]
 version = "updated"
 primary = "magnitude"
-keep = "90d"
+keep = "forever"
 sampling = { design = "complete", note = "Small events are only found near dense networks, mostly in the United States, so never compare counts between regions. Networks use different magnitude scales. An event the USGS withdraws after more than a week stays here." }
 unlisted = "remove"
 where = [["properties.type", "==", "earthquake"]]

@@ -6,7 +6,9 @@ phenomena = ["weather"]
 [ground]
 source = "observations/weather"
 description = "Airport locations in the sample. The Weather layer shows timestamped air temperatures."
+url = "https://mesonet.agron.iastate.edu/request/download.phtml"
 
 [instruments.TEMP]
+slug = "temp"
 name = "Air temperature sensor"
 description = "Ambient air temperature reported in airport METAR observations"

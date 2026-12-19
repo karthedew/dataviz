@@ -147,7 +147,7 @@ function studyPlots(model, { storm = false } = {}) {
         "Earthquake counts by reported magnitude", "Latitude", countBy(bin([3, 3.5, 4, 4.5, 5])),
         "Magnitude bins include the lower edge. Magnitude scales and reporting coverage vary across regions.");
   }
-  return charts ? `<section class="study-plots">${!storm && model.finding ? findingPlot(model.finding) : ""}<h2>Sample comparisons</h2>
+  return charts ? `<section class="study-plots">${!storm && kind !== "lightning" && model.finding ? findingPlot(model.finding) : ""}<h2>Sample comparisons</h2>
     <p>${esc(scope)}</p><div class="cmp-grid">${charts}</div></section>` : "";
 }
 

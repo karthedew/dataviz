@@ -6,7 +6,9 @@ phenomena = ["earthquake", "volcanology"]
 [ground]
 source = "stations"
 description = "Global Seismograph Network sites in the station inventory. Earthquake epicenters come from the separate USGS event catalog."
+url = "https://service.earthscope.org/fdsnws/station/1/"
 
 [instruments.SEIS]
+slug = "seis"
 name = "Seismometer"
 description = "Ground motion at a fixed station"

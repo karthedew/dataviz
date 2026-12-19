@@ -113,9 +113,7 @@ def test_new_study_uses_the_shared_notebook_and_tagged_events(
     _, cells = app.run(defs={"atlas": atlas, "study_key": "local"})
     assert set(cells["sources"]) == set(spec.sources)
     assert cells["observations"].sizes["obs"] == 8
-    assert all(
-        key in cells for key in ("observations_view", "presentation", "bulletin")
-    )
+    assert all(key in cells for key in ("observations_view", "briefing", "bulletin"))
 
 
 def test_engineering_readbacks_are_pinned_and_validated(tmp_path, repo):
