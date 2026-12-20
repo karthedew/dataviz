@@ -3,7 +3,7 @@
     constellations/<group>/constellation.toml   who observes
     sources/<id>/source.toml                    what is collected
     algorithms/<id>/algorithm.toml              what is computed
-    phenomena/<id>/phenomenon.toml              what a page shows
+    phenomenologies/<id>/phenomenology.toml     what a page shows
     notebooks/<id>.py                           the [tool.orbital] header
 
 Each file is checked on its own, plus the platform names it uses. Whether a read
@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 
 from .contract import DATUMS, EPOCH_FORMATS, FIXED, FRAMES, GRID_AXES
 from .instruments import https_url, instrument_slug, legacy_slug
+from .time_range import duration
 
 DESIGNS = (
     "complete",
@@ -269,9 +270,12 @@ def load(root: Path) -> tuple[Declarations, list[DeclarationError]]:
         if not doc.errors:
             products[product.id] = product
         errors += doc.errors
-    phenomena = {}
+    phenomena, page_errors = load_pages(root)
+    errors.extend(page_errors)
     for doc in _documents(root, "phenomena/*/phenomenon.toml", errors):
         phenomenon = _phenomenon(doc)
+        if phenomenon.id in phenomena:
+            doc.fail("", f"Page {phenomenon.id!r} already has a phenomenology.toml")
         if not doc.errors:
             phenomena[phenomenon.id] = phenomenon
         errors += doc.errors
@@ -286,15 +290,6 @@ def load(root: Path) -> tuple[Declarations, list[DeclarationError]]:
         errors += doc.errors
     decls = Declarations(platforms, sources, products, phenomena, notebooks, disabled)
     return decls, errors
-
-
-def duration(text: str) -> timedelta:
-    """Read "5m", "3h" or "7d"."""
-    match = re.fullmatch(r"([1-9][0-9]*)([smhd])", text) if type(text) is str else None
-    if not match:
-        raise ValueError(f'{text!r} is not a duration such as "5m", "3h" or "7d"')
-    unit = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}[match[2]]
-    return timedelta(**{unit: int(match[1])})
 
 
 def suggest(name: str, known: Iterable[str]) -> str:
@@ -1202,7 +1197,33 @@ def _ratio(value):
 # Pages
 
 
-def _phenomenon(doc):
+def load_pages(root: Path):
+    """Discover operational pages without importing any notebook or builder."""
+    pages, errors = {}, []
+    for doc in _documents(root, "phenomenologies/*/phenomenology.toml", errors):
+        page = _phenomenon(doc, operational=True)
+        if not doc.errors:
+            pages[page.id] = page
+        errors.extend(doc.errors)
+    return dict(
+        sorted(pages.items(), key=lambda item: (item[1].order, item[0]))
+    ), errors
+
+
+def _page_reads(value):
+    reads = {}
+    for alias, address in _table(value).items():
+        if not re.fullmatch(
+            r"phenomenologies/[a-z][a-z0-9_]*/merged/[a-z][a-z0-9_]*", _text(address)
+        ):
+            raise ValueError(
+                f"{alias} requires phenomenologies/<page>/merged/<dataset>"
+            )
+        reads[_identifier(alias)] = (address,)
+    return reads
+
+
+def _phenomenon(doc, *, operational=False):
     table, get = doc.table, doc.get
     doc.keys(
         table,
@@ -1213,7 +1234,9 @@ def _phenomenon(doc):
             *("list", "map", "record", "panel"),
         ),
     )
-    reads = get(table, "", "reads", _filled(_reads)) or {}
+    reads = (
+        get(table, "", "reads", _filled(_page_reads if operational else _reads)) or {}
+    )
     context = get(table, "", "context", _reads, {}) or {}
     aliases = {**reads, **context}
     for alias in reads.keys() & context.keys():
@@ -1225,10 +1248,15 @@ def _phenomenon(doc):
             get(entry, f"fields.{name}.", "fn", _one_of(*DERIVED_FIELDS))
             get(entry, f"fields.{name}.", "unit", str, None)
     metrics = get(table, "", "metric", _tables) or ()
-    if metrics and len(metrics) != 4:
+    if operational:
+        _unique(doc, "metric", metrics)
+    elif metrics and len(metrics) != 4:
         doc.fail("metric", f"a page has four metrics, not {len(metrics)}")
     for i, metric in enumerate(metrics):
         at = f"metric[{i}]."
+        if operational:
+            get(metric, at, "id", _identifier)
+            doc.keys(metric, at, ("id", "label", "stat", "field", "unit"))
         get(metric, at, "label", _text)
         get(metric, at, "stat", _one_of(*STATS))
         _rows(doc, metric, at, aliases)

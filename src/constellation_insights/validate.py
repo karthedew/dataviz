@@ -94,7 +94,19 @@ def run(root: Path) -> list[DeclarationError]:
         problems += _product(product, catalog)
     problems += _cycles(decls.products, root)
     for page in decls.phenomena.values():
-        problems += _page(page, catalog)
+        if page.file.name == "phenomenology.toml":
+            from .science.page import check_page
+
+            try:
+                check_page(page, root)
+            except (ValueError, OSError, KeyError) as exc:
+                problems.append(
+                    DeclarationError(
+                        page.file.relative_to(root).as_posix(), "", str(exc)
+                    )
+                )
+        else:
+            problems += _page(page, catalog)
     problems += _notebooks(catalog)
     problems += _outside(root)
     return problems
@@ -515,6 +527,7 @@ def _outside(root):
         "src/constellation_insights/assets/*.js",
         "src/constellation_insights/assets/*.css",
         "phenomena/*/*.py",
+        "phenomenologies/*/*.py",
         "notebooks/*.py",
     )
     for path in sorted(p for pattern in patterns for p in root.glob(pattern)):

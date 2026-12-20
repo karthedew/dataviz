@@ -225,6 +225,7 @@ function mountAtlas(model) {
     enabledGround = new Set();
   const visibleSatellite = (s) => frame !== null && !hidden.has(s.group) && (!orbitFocus || orbitFocus === s);
   const link = (slug, text, cls = "", search = "") => {
+    if (model.application) return model.application.link(slug, text, cls);
     const target = pages ? "#" + (slug || "overview") : "/" + (slug ? slug + "/" : "");
     const params = new URLSearchParams(search.replaceAll("&amp;", "&"));
     if (!pages) {
@@ -539,7 +540,7 @@ function mountAtlas(model) {
       instruments: mission?.instruments || (sat.instruments || []).map(code => ({ code })),
     }, {
       track: groundTrackPeriod(sat, step) ? groundTrackChart() : "",
-      healthUrl: bodyHealthUrl(sat.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
+      healthUrl: !model.application && bodyHealthUrl(sat.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
       studies, link,
     });
   }
@@ -701,7 +702,7 @@ function mountAtlas(model) {
         instruments: rec.instruments ?? ground[g].instruments,
       }, {
         position: lat != null && lon != null ? coordinates(lat, lon) : "Not available",
-        healthUrl: bodyHealthUrl(rec.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
+        healthUrl: !model.application && bodyHealthUrl(rec.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
         studies, link,
       });
     }
@@ -1547,6 +1548,7 @@ function mountAtlas(model) {
     }
   }
   setup();
+  model.application?.mount();
   return () => {
     unbindHeader?.();
     unbindClear?.();

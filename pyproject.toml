@@ -20,7 +20,8 @@ dependencies = [
 ]
 
 [project.scripts]
-constellation-insights = "constellation_insights.cli:main"
+ci = "constellation_insights.__main__:commands"
+constellation-insights = "constellation_insights.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.12.18,<0.13.0"]
@@ -36,6 +37,11 @@ dev = [
 # Opened notebooks show their panels without a click.
 auto_instantiate = true
 
+[tool.marimo.display]
+# Native widgets in the editor and the hosted notebooks share the atlas palette.
+theme = "dark"
+
 [tool.ruff.lint.per-file-ignores]
 # The last expression in each marimo cell is its displayed output.
 "notebooks/*.py" = ["B018"]
+"phenomenologies/*/notebook.py" = ["B018"]

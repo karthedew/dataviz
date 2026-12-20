@@ -1,7 +1,8 @@
 // Shared notebook directory and camera controls. Native links also work in
 // exported HTML, where the top-level router follows hash changes.
 function insightsHeader(model, { link, plots, camera, view, bodies }) {
-  const { studies, kind, analysisUrl } = model;
+  const { application, kind, analysisUrl } = model;
+  const studies = application?.pages ?? model.studies;
   const analysis = analysisUrl && kind === "overview" ? analysisLink(model) : null;
   const categories = [...new Set(Object.values(studies).map((s) => s.category || "Other"))];
   const canonicalView = view === "presentation" ? "briefing" : view;
@@ -22,16 +23,17 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
     <path d="M4 25 15 15 23 21 34 10M6 30Q22 31 34 10" stroke="#dfc08d" stroke-width="1.3"/>
     <g fill="#f1d4a6" stroke="#0a0e18" stroke-width="1.2">
       <circle cx="4" cy="25" r="2.8"/><circle cx="15" cy="15" r="2.5"/><circle cx="23" cy="21" r="2.5"/><circle cx="34" cy="10" r="3.3"/>
-    </g></svg><span>Constellation <b>Insights</b></span>`;
+    </g></svg><span>${application && application.title !== "Constellation Insights" ? esc(application.title) : "Constellation <b>Insights</b>"}</span>`;
   return `<header>
     ${bodies ? btn("bodies-toggle", "Show bodies", "panel-left-open") : ""}
     ${link("", brand, "brand")}
-    ${model.publication ? '<button id="week-status" type="button" title="Time range, live refresh and data history" aria-haspopup="dialog"></button>' : ""}
+    ${model.publication ? `<button id="week-status" type="button" title="${application ? "Notebook controls and time range" : "Time range, live refresh and data history"}" aria-haspopup="dialog"></button>` : ""}
     <button id="menu" hidden popovertarget="toolbar-items" aria-controls="toolbar-items">
       Menu ${icon("chevron-down",15)}
     </button>
     <div id="toolbar-items">
     <nav id="notebook-nav" aria-label="Notebooks">
+      ${application ? application.shortcuts() : ""}
       ${analysis ? `<a class="open-lab" href="${esc(analysis)}" target="_blank" rel="noopener noreferrer">${icon("chart-line",16)}<span>Analysis</span></a>` : ""}
       <div class="notebook-switch">
         <button aria-expanded="false" aria-controls="notebook-picker" aria-label="Browse phenomenology notebooks">
@@ -39,7 +41,7 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
         </button>
         <div id="notebook-picker" hidden>
           <div class="directory-head"><strong>Phenomenologies</strong><span>${Object.keys(studies).length} notebooks</span></div>
-          <label>${icon("search", 16)}<input type="search" placeholder="Search notebooks, instruments and events"
+          <label>${icon("search", 16)}<input type="search" placeholder="${application ? "Search notebooks" : "Search notebooks, instruments and events"}"
               aria-label="Find a notebook" aria-controls="notebook-results" autocomplete="off"></label>
           <div id="categories" role="group" aria-label="Filter by subject">
             ${["", ...categories].map(c => `<button data-category="${esc(c)}" aria-pressed="${!c}">${esc(c || "All")}</button>`).join("")}
@@ -95,11 +97,19 @@ function bindWeeks(model, showDialog) {
     const interval = model.snapshotUrl ? pollOptions.get(pollSeconds(location.search)) : null;
     const rate = interval ? `<span class="refresh-rate" aria-label="Refresh every ${interval}"> · ${interval.replace("seconds", "sec").replace(/minutes?/, "min")} Refresh</span>` : "";
     button.classList.toggle("fresh", following && current);
-    button.innerHTML = `${calendarIcon}${label}<span class="time-detail"> · ${detail}</span>${rate}`;
+    const selection = model.application?.timeWindow || (model.application && model.period ? "Custom" : "");
+    button.innerHTML = `${calendarIcon}${label}<span class="time-detail"> · ${detail}</span>${selection ? " · " + esc(selection) : rate}`;
   }
   refresh();
   button.refresh = refresh;
   button.onclick = async () => {
+    if (model.application) {
+      showDialog(model.period ? "Time range" : "Notebook controls",
+        `<div class="week-info">${model.application.controls}</div>`);
+      const picker = $("dialog .ci-time-picker");
+      if (picker) bindTimeControl(picker);
+      return;
+    }
     showDialog("Time range & history", `<div class="week-info">
       <p>Published ${stamp(published)} UTC · ${live ? "Airflow publishes hourly. Individual feeds may end earlier." : "Saved sample data."}</p>
       <div id="week-choices">${model.analysisUrl ? "Loading available dates…" : "Use the notebook’s time controls to change the selected data. Static exports contain only the embedded selection."}</div></div>`);
@@ -481,7 +491,7 @@ function bodyDetails(body, { track = "", position = "", healthUrl, studies = {},
     ${instrumentList(body.instruments)}
     <div class="orbit-facts">${facts.map(([label, value, id]) => `<div><small>${label}</small><strong${id ? ` id="${id}"` : ""}>${esc(value)}</strong></div>`).join("")}</div>
     ${satellite ? '<p class="position-time" id="position-time"></p>' : ""}
-    <a class="study-link soh-link" href="${esc(healthUrl)}"><span><b>State of Health</b><small>Open SOH dashboard</small></span>${icon("arrow-right", 16)}</a>
+    ${healthUrl ? `<a class="study-link soh-link" href="${esc(healthUrl)}"><span><b>State of Health</b><small>Open SOH dashboard</small></span>${icon("arrow-right", 16)}</a>` : ""}
     ${related ? `<h3>Related Phenomenologies</h3>${related}` : ""}
     ${satellite ? `<p class="note">NORAD ${esc(body.id)}${elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""}<br>SGP4 estimate${body.epoch ? " · Epoch " + dateLabel(body.epoch) + " UTC" : ""}</p>` : ""}`;
 }

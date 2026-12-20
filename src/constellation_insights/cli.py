@@ -370,6 +370,11 @@ def main():
         "serve", help="Run the dashboard and follow published snapshots"
     )
     server.add_argument("--port", type=int, default=8765)
+    preview = sub.add_parser("preview", help="Preview declarative pages without a lake")
+    preview.add_argument(
+        "--fixtures", action="store_true", help="Use the bundled offline samples"
+    )
+    preview.add_argument("--port", type=int, default=8766)
     export = sub.add_parser("export", help="Write a fixed offline snapshot")
     export.add_argument("--output", type=Path, default=Path(".local/orbital.html"))
     validate = sub.add_parser(
@@ -421,7 +426,13 @@ def main():
     )
     add_pipeline(sub)
     args = parser.parse_args()
-    if args.command == "pipeline":
+    if args.command == "preview":
+        from .server.preview import build_preview
+
+        uvicorn.run(
+            build_preview(fixtures=args.fixtures), host="127.0.0.1", port=args.port
+        )
+    elif args.command == "pipeline":
         run_pipeline(args, parser)
     elif args.command == "validate":
         from .validate import run

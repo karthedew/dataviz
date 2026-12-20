@@ -188,6 +188,29 @@ def test_monthly_layers_reach_both_geographic_views_and_stay_out_of_exports(mont
     assert "const blueMarble=" not in plots.sun().document(assets_url="/assets")
 
 
+def test_composed_atlas_keeps_geography_and_serves_tiles_before_marimo(
+    months, regional, monkeypatch
+):
+    from test_page_composition import ROOT, request
+
+    import constellation_insights as ci
+    from constellation_insights.server import atlas
+
+    # Do not reuse or cache a document built with another test's imagery settings.
+    monkeypatch.setattr(atlas, "_document", atlas._document.__wrapped__)
+    app = ci.app(ROOT / "constellation-insights.toml")
+    status, page = request(app, "/p/lightning/")
+    assert status == 200
+    assert "/assets/places.json?v=" in page
+    assert "/assets/geography.js?v=" in page
+    assert "/assets/notebooks.js?v=" in page
+    assert "/assets/time-picker.js?v=" in page
+    assert "/imagery/{z}/{x}/{y}" in page
+    assert "/blue-marble/08/{z}/{x}/{y}" in page
+    assert request(app, "/blue-marble/08/1/0/0") == (200, "08")
+    assert request(app, "/imagery/8/53/97", binary=True) == (200, b"\x89PNG")
+
+
 def test_month_routes_match_only_configured_files_and_keep_regional_tiles(
     months, regional, monkeypatch
 ):

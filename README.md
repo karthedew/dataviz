@@ -1,9 +1,41 @@
 # Constellation Insights
 
-Explore the [interactive architecture guide](docs/architecture.html) for the proposed system,
+Constellation Insights combines independent Marimo notebooks in one application.
+The [app declaration](constellation-insights.toml) selects the shell, the notebook
+menu and shared controls. See the [directory layout](IMPLEMENTATION_PLAN.md#target-shape)
+for where to put a notebook or a reusable part of the UI.
+
+The [interactive architecture guide](docs/architecture.html) and its
+[PlantUML source](docs/architecture.puml) cover the proposed science platform,
 from satellite measurements through competing storm models to a shared notebook replay.
-Open the HTML file in a browser to use it offline. The [PlantUML source](docs/architecture.puml)
-and [implementation plan](IMPLEMENTATION_PLAN.md) describe the target design.
+Open the HTML file in a browser to use it offline.
+
+## Create a notebook
+
+From a feature branch, run `uv run ci dev aurora`. This creates a starter at
+`phenomenologies/aurora/notebook.py` if needed and opens it in the local Marimo editor
+with the CI components and shared controls. Use `uv run ci dev lightning` to edit an existing example.
+
+When you're ready, run `uv run ci register aurora` and `uv run ci check`. Submit the notebook
+and [menu change](constellation-insights.toml) together for maintainer review. Checks
+run locally for now. Automated checks will follow the move to GitLab.
+The [author guide](docs/composition.md#develop-a-notebook) also covers previewing a draft in the full app.
+
+## Run the composed Marimo application
+
+Run `uv run ci app` and open [the globe](http://127.0.0.1:8766/). Use **Bodies** to
+explore satellites and ground stations. Click a satellite to see its mission and instruments.
+The toolbar calendar sets the UTC interval for the globe and notebooks. Choose a preset
+or enter exact start and end times, then click **Apply time range**. Open **Phenomenologies** to
+run Lightning or Fire beside the globe. Expand a notebook for more space or close it to
+return to the full map.
+
+The [app declaration](constellation-insights.toml) selects the globe shell and defines
+the notebook menu and shared choices. See [Compose a notebook application](docs/composition.md)
+to add a page or preview a draft. The examples use bundled data. The
+[UI components](docs/composition.md#build-a-page-in-python) also work with your own tables.
+
+## Weekly application
 
 Replay a week of weather, lightning, fire, earthquakes and solar X-ray observations alongside estimated satellite tracks. The CesiumJS globe and the 2D Leaflet map share the same clock, layer selection and trailing window. Open a science notebook for individual readings and their distributions.
 

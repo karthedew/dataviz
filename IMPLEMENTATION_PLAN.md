@@ -1,17 +1,445 @@
 # Constellation Insights implementation plan
 
-Revised 2026-12-19 on `phenomenology-framework`. This is the target design. The running kind
-lakehouse is our active development environment. Existing data for this application is disposable.
-There is no data migration, compatibility period or requirement to reproduce old publications.
-The switch and any deletion of old data are separate from creating the new bucket.
+Revised 2026-12-20. Start with the [application layout](#target-shape) and
+[author workflow](#author-workflow). The [science platform proposal](#optional-science-platform)
+covers collection, storage and modeling separately.
 
-**Application name.** Constellation Insights is the application and the name of its first
-Huron organization. The [distribution and CLI](pyproject.toml) use `constellation-insights`.
-Python notebooks use `import constellation_insights as ci`. The examples below show the
-planned workflow commands, notebook facade and `constellation-insights.toml` deployment file.
+The [distribution](pyproject.toml) is `constellation-insights`. The notebook interface
+starts with `import constellation_insights as ci`. Run `uv run ci app` to serve the
+reviewed application and `uv run ci dev <id>` to edit a local notebook.
 Application environment variables use the `CONSTELLATION_INSIGHTS_*` prefix.
 
-## What we are building
+## Current priority — one application from independent Marimo notebooks
+
+The first deliverable is the [notebook application](docs/composition.md). A scientist can
+register any trusted Marimo notebook in [the app declaration](constellation-insights.toml),
+read the tab's shared choices with `ci.state()` and display ordinary Python values and Marimo
+outputs with `ci.ui.dashboard()`. The shell owns navigation, URLs and shared controls.
+Each notebook chooses its own data source, calculations and local controls.
+
+This repository selects `shell = "atlas"` to open on the existing 3D globe with its
+Bodies sidebar, toolbar, 2D map and replay controls. Registered notebooks open alongside
+that same globe and can expand to fill the workspace. Changing notebooks preserves the
+map and its replay cursor. The toolbar calendar sets the interval for the replay and notebooks.
+The sample overview uses the weekly renderer. Standalone projects can omit the globe.
+
+The application resolves each shared choice from the active URL, then the browser's
+saved preference if enabled, then the TOML default. The shell passes the validated
+values to the active Marimo session. A notebook reads an immutable snapshot with
+`ci.state()`. Local widgets stay in that notebook. No sign-in is required. People
+sharing a browser profile also share its saved defaults.
+
+## Target shape
+
+### Repository
+
+A standalone project with the package installed can consist of two files.
+
+```text
+constellation-insights.toml     # [app], [[app.pages]] and optional [app.state.*]
+power.py                        # a Marimo notebook
+```
+
+For this repository, put all active notebook entry points under `notebooks/`.
+The tree below is the proposed layout. The [current author commands](#author-workflow)
+still use the prototype paths.
+
+```text
+constellation-insights.toml       # reviewed routes, notebook kinds and shared state
+constellations/<id>/
+  constellation.toml             # family defaults, instruments, members and SOH links
+notebooks/
+  overview/notebook.py            # home workspace
+  phenomenologies/
+    lightning/
+      notebook.py                 # one Marimo graph
+      models.py, charts.py        # optional ordinary Python modules
+      views/                      # native Marimo Studio projects
+        observations/             # default view
+        models/                   # optional comparison of named results
+        briefing/
+        bulletin/
+    space_weather/
+      notebook.py
+      views/
+  soh/
+    goes_18/notebook.py           # one workspace for the selected spacecraft
+    goes_19/notebook.py
+  shared/                         # project helpers used by multiple notebooks
+src/constellation_insights/       # installed Python package and browser assets
+tests/
+docs/
+```
+
+Register just the entry point. Keep calculations in cells or extract them into
+ordinary functions beside the notebook. Pass measurements and state as arguments.
+Make project-qualified imports work in the editor, preview, tests and hosted app,
+including two studies that both have a `filters.py`. Keep per-user state out of
+module globals. Move reusable UI into the installed package.
+
+The existing weekly catalog and the science preview use separate declarations in
+`phenomenologies/`. Those files describe scientific data and displays. The app
+menu comes from the reviewed configuration. When migrating, update the starter,
+registry, spacecraft paths, Studio projects, CSS references and tests together.
+Preserve the original [Lightning](notebooks/lightning.py) and
+[Space Weather](notebooks/space_weather.py) experiences as the visual references.
+
+### Constellations and satellite health
+
+The proposed `[app]` setting selects the constellation packages to include. Each
+package declares its own members. This extends the current
+[GOES-R declaration](constellations/goes-r/constellation.toml). The abbreviated
+example shows the relevant fields and the proposed notebook paths.
+
+```toml
+# constellation-insights.toml
+[app]
+title = "Constellation Insights"
+constellations = ["goes-r", "jpss"]
+```
+
+```toml
+# constellations/goes-r/constellation.toml
+name = "GOES-R"
+agency = "NOAA"
+
+[satellites.51850]
+name = "GOES-18"
+soh_notebook = "notebooks/soh/goes_18/notebook.py"
+
+[satellites.60133]
+name = "GOES-19"
+soh_notebook = "notebooks/soh/goes_19/notebook.py"
+```
+
+Compile the selected packages into one read-only catalog at app startup. Inherit
+agency, instruments and display defaults from the constellation unless overridden.
+Use the NORAD ID as a stable string key. Validate unknown families, duplicate
+identities, invalid instrument references and missing or out-of-project notebook
+paths. A plain project can omit constellations. Keep data collection settings
+independent of the website's selection.
+
+Use the same catalog for Bodies, globe labels, satellite details and SOH headers.
+Join tracks and measurements to the configured members by ID. A satellite without
+a track remains in Bodies and a missing measurement is shown as unavailable.
+Expose a health link only for an enabled satellite with a reviewed notebook
+binding. Derive its route from that binding, carry the UTC window, and resolve the
+satellite from the route on direct entry. The browser never supplies a Python path.
+
+The host supplies a common header with name, constellation, agency, NORAD ID and
+instrument list. Each SOH notebook contributes **only a grid** below that header.
+The header consumes no grid cell. A notebook can read the resolved metadata through
+the proposed `ci.satellite()` helper. No spacecraft name or ID needs to be hard-coded
+in its cells. Shared metadata comes from Git. Each visitor chooses a satellite
+independently. Validate the new paths in both the registry and declaration loader
+when migrating the existing flat SOH notebooks.
+
+### Active notebook workspace
+
+The application shell owns one toolbar, navigation and shared state. Everything
+under the toolbar belongs to the active notebook view. The current side-by-side
+globe and sample notebook are a prototype. A view may occupy the whole workspace.
+
+The proposed Python interface takes existing CI visualizations and Marimo outputs.
+See the [worked Lightning example](docs/lightning-workspace.md) and its
+[runnable Models experiment](notebooks/examples/lightning_models.py).
+
+```python
+observations_view = ci.ui.workspace(
+    left=layers,
+    main=globe,
+    right=lightning_explorer,
+    grid=ci.ui.grid(
+        ci.ui.row(timeline, height=160),
+        ci.ui.row(flash_rate, energy_distribution),
+        ci.ui.row(storm_table, height=360),
+    ),
+)
+
+health_view = ci.ui.grid(
+    ci.ui.row(voltage, current, temperature),
+    ci.ui.row(calibration_history, height=360),
+)
+```
+
+- `left`, `main` and `right` are independently optional. Render only the supplied
+  regions. The main visualization takes the remaining width. A single region fills
+  the row. Two side panels without a main visualization share the width. With no
+  top regions the grid starts directly below the toolbar.
+- A grid contains one or more explicit rows. Each row accepts one, two or three
+  outputs. Their count determines the equal-width columns for that row alone.
+  Reject an empty row or a fourth output with a row-specific error. A workspace
+  needs at least one visible output.
+- Accept any object Marimo can display in a layout. Pass a finished figure,
+  `mo.ui.table`, form, stack, tabs, text or CI component directly. Preserve the
+  original widget and its reactive value. No plot registry or chart specification
+  is required. A plotting library can supply its own Marimo-compatible wrapper.
+- Start with a default height of 240 CSS pixels. A positive integer `height`
+  overrides that row's default. Give charts the available space and let rows grow
+  for content that needs more room. On narrow screens stack cells in reading order,
+  applying the row height to each plot. Resizing never reruns a data query.
+- Authors choose the outputs and layout in Python. The host configuration selects
+  notebooks and shared defaults. The UI package supplies HTML, CSS and JavaScript
+  once per rendering context. The notebook can display its workspace in the editor
+  without embedding the full application inside the host.
+- The overview can use Bodies and an Earth scene with no grid. Lightning uses
+  Measurements and Events tabs in the right panel. Space Weather stacks the
+  selected flare and sunspot group above the flare catalog in that same slot.
+  A panel can contain several components. SOH always uses a grid alone.
+
+### How visualizations communicate
+
+One workspace owns its current selection. A component can publish a user action,
+read a selection, or do both. No component needs another component's DOM element,
+Python variable name or callback. Use the existing [solar disk](src/constellation_insights/assets/solar-disk.js)
+and [storm replay](src/constellation_insights/assets/storms.js) as reference behaviors.
+
+Displaying an output requires no interaction code. Link compatible outputs once
+by a shared selection and a stable key. Automatically highlight matching records
+where supported. A native table can publish selected IDs from its `.value`. An
+adapter must explicitly support receiving a selection to highlight rows in return.
+Static figures can stay unchanged or be redrawn by a dependent Python cell.
+Brushing previews a range. **Filter** narrows only the declared outputs.
+**Use as application time range** independently commits a new UTC window.
+
+| Scope | Examples | Lifetime |
+| --- | --- | --- |
+| Application | UTC range, selected spacecraft | Validated URL in this tab. Save only explicitly persistent preferences. |
+| Notebook | Selected flare or storm, active model, filters | One study. Carry declared selections between Studio views with the shareable URL. |
+| Local interaction | Hover, crosshair, camera motion, replay tick | Browser memory. A linked group can share a cursor without changing the active time range. |
+
+The catalog describes available entities. The current selection references them by
+ID. Each notebook specifies which outputs share a value and how each reacts.
+In this proposed example the list and disk can both select a flare. The chart
+keeps its full time series and highlights the peak. The detail panel filters to
+one event.
+
+```python
+flare = ci.ui.selection("flare", source=flares, key="id")
+
+observations_view = ci.ui.workspace(
+    main=ci.ui.solar_disk(flares, selection=flare),
+    right=ci.ui.table(flares, selection=flare),
+    grid=ci.ui.grid(
+        ci.ui.row(ci.ui.time_series(flux, marker=flare.field("peak"))),
+        ci.ui.row(ci.ui.details(flares, selection=flare), height=160),
+    ),
+)
+```
+
+1. A user selects a pin or table row. The component emits the stable flare ID,
+   scoped to the active study and data version. The workspace validates the ID
+   against the selected data, applies one change and publishes the new state.
+2. Update subscribed outputs from that state. Rendered changes do not emit another
+   selection. Ignore repeated values. Highlighting preserves context. Filtering
+   happens only where requested. A local selection leaves the application clock alone.
+3. For a calculation requiring Python, expose the committed selection through a
+   Marimo UI value. Only dependent cells rerun. Tag requests with the selection
+   revision and discard stale results. Keep pointer motion and playback in JavaScript.
+4. When a range, model or dataset changes, revalidate the selection. Clear an
+   unavailable event and dependent highlights together. A deep link to a missing
+   event should report that it is unavailable. Never silently select another event.
+
+Selecting a flare sets the linked time cursor to its peak. A click on an event
+marker can select the event by ID. Clicking an arbitrary time moves the cursor
+only. Two flares can peak at the same time. Never infer identity from a timestamp
+or the nearest row. For SOH, a shared UTC cursor can link different sampling
+rates. Make any nearest-sample tolerance explicit and show gaps when exceeded.
+
+Start with a browser store per mounted workspace and a single Marimo binding for
+committed changes. Keep `ci.state()` as an immutable snapshot of application choices.
+The host owns shared URL updates. Exchange only declared values with a mounted
+notebook and validate the sender and active frame. A new tab or Studio session
+rebuilds its own state. Avoid a process-wide mutable object or a network request
+for every component interaction.
+
+### Native Marimo Studio views
+
+Phenomenologies use native Marimo Studio projects. Each view can compose a different
+workspace from the same notebook outputs. **Observations** is the default. Offer
+**Models**, **Briefing**, **Bulletin** and other named views when present. Measurements and Events
+remain within Lightning's Observations view. Show the view selector only when there
+are multiple choices. SOH notebooks use ordinary Marimo with a single workspace and
+no Studio project or view selector.
+
+Use the notebook's Studio metadata for view discovery and the default. Add these
+lines inside the notebook's inline script metadata.
+
+```python
+# [tool.marimo-studio]
+# default = "observations"
+# view_root = "views"
+```
+
+Each named folder holds a `view.toml` and, for the existing vanilla projects,
+an `index.html` with [Studio output bindings](notebooks/studio/README.md) such as
+`<marimo-output value="observations_view"></marimo-output>`. Generate the default
+Observations project with the starter. Scientists can compose the workspace in
+Python and keep the standard template.
+
+Register the notebook once in the app. Mount its `marimo_studio.create_asgi_app`
+at a stable prefix such as `/notebooks/lightning/` and let Studio serve its named
+paths underneath. Run the child app's startup and shutdown with the host. Discover
+views from Studio and preserve the selected view in the outer shareable URL.
+The current `ci app` prototype uses regular Marimo mounts for every notebook.
+
+Carry the shared time interval and any explicitly shared science selections across
+views. A new Studio URL can open another session. Reconstruct the selection from
+validated values, including a data version when reproducibility requires one.
+Local widget values stay local unless deliberately shared. Test direct opening,
+switching views, refresh and Back with a non-default time range. Check all eight
+upper-row combinations, mixed one-, two- and three-cell rows, height overrides,
+narrow screens and two different SOH grids with the same header. Verify bidirectional
+selection, clear, stale responses and isolated browser tabs. The hosted view has
+one toolbar.
+
+### Models in a phenomenology notebook
+
+**Switch models in Observations.** A named model determines the active measurements,
+events or both. Place one selector above the Measurements and Events tabs so it
+stays visible in either tab. Keep the map, camera, UTC range and notebook in place.
+The optional **Models** Studio view can compare alternatives and apply a choice
+to Observations through the same selector state.
+
+Each named choice resolves to a complete pair of outputs. Start with a declared
+baseline for the study. Inherit unspecified outputs from that baseline so each
+choice behaves the same way regardless of the previous choice. A scientist can
+offer independent controls for compatible measurement and event variants.
+Record the resolved choices when sharing a custom combination.
+
+| Change from baseline | Lightning example | Effect |
+| --- | --- | --- |
+| Measurements | Display flashes at or above median energy | Refresh markers, table, metrics and plots. Retain the original clusters and report visible and total members. |
+| Events | Reduce the cluster radius from 25 to 15 km | Replace outlines, catalog, memberships and replay while retaining all measurements. |
+| Both | Detect clusters on the bright flashes | Feed the screened rows to the detector and display the new measurements and events together. |
+
+Declare whether each detector consumes the source, the active measurements or
+another named input. Bind a published result to its actual input revision and
+parameters. A model can also calculate either layer in notebook cells or a nearby
+Python module. A visual filter never reruns detection on its own.
+
+Resolve both outputs for the same model change before displaying them together.
+Reuse compatible results, discard stale responses and report missing coverage
+separately from zero detections. Retain a selected measurement by stable ID if
+still present. Stop incompatible replay and clear the old event selection when
+its run changes. Keep the active model ID, parameters and input revision scoped
+to this study and browser tab. Leave the source data and shared clock untouched.
+See the [working Lightning example](docs/lightning-workspace.md).
+
+### Package
+
+Keep the application in one distribution. This map shows the modules involved in
+composing notebooks. Existing collection and weekly publishing modules are omitted.
+
+```text
+src/constellation_insights/
+  __init__.py                   # ci.state(), ci.ui, ci.app(), ci.places, ci.page(), ci.project()
+  application.py                # read [app], validate pages, resolve immutable state
+  time_range.py                 # UTC intervals and preset durations
+  __main__.py, development.py   # ci app, dev, register and check
+  starter.py.tmpl               # editable notebook created by ci dev
+  ui/
+    inputs.py                   # Marimo controls for the editor
+    components.py               # metrics and charts for ordinary tables
+    shell.py, shell.css         # ci.ui.dashboard() and shared styles
+  server/
+    application.py              # Starlette routes, preferences and Marimo mounts
+    shell.py, controls.py       # navigation and shared controls
+    atlas.py                    # optional weekly globe and replay adapter
+    preview.py                  # separate science preview without a kernel
+  assets/                       # browser navigation, calendar, maps and charts
+  places.py, imagery.py         # offline place search and optional map tiles
+  science/
+    page.py, fixtures.py        # optional declared pages and sample data
+```
+
+- The declaration and time modules use the standard library. They can validate
+  configuration without executing a notebook or opening a store.
+- The UI works with notebook values and Marimo outputs. The optional science
+  module calls the same UI with its own selections. A scientist can use any reader.
+- The host owns HTTP, cookies and the shared toolbar. The prototype keeps a globe
+  mounted independently of the active notebook. The target lets the workspace
+  choose when to render a globe. The Atlas adapter currently uses the weekly sample
+  and Icechunk. The plain shell can run from a wheel without the weekly catalog.
+- The [wheel check](scripts/check_notebook_wheel.py) exercises a minimal project,
+  verifies the plain app loads independently of the science and storage modules,
+  then renders an example that opts into the science reader. The distribution still
+  installs the weekly dependencies.
+
+## Author workflow
+
+| Change | Where to work | How to verify |
+| --- | --- | --- |
+| Add a phenomenology | `uv run ci dev aurora` creates `phenomenologies/aurora/notebook.py` | `uv run ci dev aurora --preview` opens the draft in the shell |
+| Open an existing study | `uv run ci dev notebooks/soh/goes_18.py` | Inspect it locally before choosing to register it |
+| Change shared controls | Edit `[app.state.*]` in the root TOML | Check the editor, a second notebook, and a separate browser profile |
+| Share a chart or control | Add it to `ui/` and use it in the notebook | Test it on a plain table or native widget and in the installed wheel |
+
+Run `uv run ci register aurora` to add the menu entry, then `uv run ci check`.
+Submit the notebook and configuration together for maintainer review. After merge,
+deploy the reviewed revision in run mode. The editor stays local. Automated merge
+request checks wait for GitLab. See the [author guide](docs/composition.md#develop-a-notebook).
+
+### What to reuse before changing servers
+
+Keep one toolbar per tab. Each view chooses its own panels, visualization and grid.
+The overview and geographic studies can share camera state. A scientist can register one without editing the globe, the
+HTTP routes or the data service. See the [working examples](docs/composition.md#build-a-page-in-python).
+
+| Responsibility | Reuse today | Remaining work |
+| --- | --- | --- |
+| Application declaration | [Application and State](src/constellation_insights/application.py) validate routes, choices and UTC intervals. | Resolve [configured satellites](#constellations-and-satellite-health) for the globe and SOH routes. |
+| Application UI | [Shell renderer](src/constellation_insights/server/shell.py) builds navigation from the declaration. Both shells use the [calendar](src/constellation_insights/assets/time-picker.js). | Keep shell controls usable in the plain application so a package consumer can use them without the weekly catalog. |
+| Notebook UI | [Python components](src/constellation_insights/ui/) expose dashboards, metrics, histograms, shared controls and a local range picker. A column mapping, data frame or CI selection can supply measurements. | Extract the next chart from a real notebook and test equivalent output for a plain table and a declared panel. |
+| Globe and sidebar | [Atlas adapter](src/constellation_insights/server/atlas.py) selects the replay. The browser retains the camera, layers and cursor while switching notebooks. | The globe, Bodies panel and replay still share a page model and DOM. Extract a selected-body ID and a layer description before exposing globe contributions from notebooks. |
+| HTTP and runtime | [Starlette](src/constellation_insights/server/application.py) handles URL and cookie transport and mounts Marimo's run-mode apps. | A future FastAPI host can reuse the resolver, shell and Marimo mounts. Preserve the URLs and preference behavior. |
+
+The next integration test should use a state-of-health notebook. Select a satellite on
+the globe, open that notebook, and obtain the body ID and the same UTC interval through
+`ci.state()`. The notebook should also run in the editor with local controls. Today the
+interval is shared and the selected satellite stays in the globe. Keep camera motion,
+hover and playback ticks in the browser so they do not rerun Python cells.
+
+The current application resolves each request independently. A change to the shared
+selection reloads the page. If a future feature needs live changes from a notebook to
+the shell, define the update, validation and tab ownership first. A server-wide mutable
+selection would leak one visitor's choices into another visitor's view.
+
+### Shared geography
+
+Geography belongs to the application shell. Every Earth map uses one place
+index, search control, selected pin and label layout. The projection supplies
+screen coordinates, visibility and camera controls. New phenomenologies can
+use these without implementing a geocoder or a tile provider. A camera move
+never changes the scientific selection. A notebook can explicitly select a
+radius, retain the original observation IDs and use the resulting distances
+in its analysis.
+
+The current [Python interface](scripts/geography/README.md) is `ci.places`.
+Preserve it in the page facade and let `ci.ui.map` accept the same city,
+coordinates or `Place` as the current figure library. Save the resolved WGS84
+coordinates, radius and optional GeoNames ID with a geographic analysis.
+The [offline index](scripts/geography/build.py), [monthly Blue Marble
+basemaps](scripts/imagery/NASA.md) and [regional photos](src/constellation_insights/assets/tiles.md#offline-regional-imagery)
+are display resources with their own provenance. Keep them separate from
+the Huron observation catalogs. The UTC replay month selects the matching
+2004 basemap for seasonal context. If imagery supplies measurements to
+a model, register that input as a versioned scientific dataset.
+
+## Optional science platform
+
+The remaining sections record a longer-term proposal for teams that operate a
+data service. The proposed manifests, workflow commands, deployment phases and
+storage choices apply to that service. A notebook can also use other systems.
+The [application layout](#target-shape) and [author guide](docs/composition.md)
+describe the current notebook workflow.
+
+Constellation Insights is also the name of the first Huron organization. The running
+kind lakehouse is the development environment for this proposal. The proposed reset
+assumes disposable development data and no migration of old publications. The switch
+and any deletion of old data are separate from creating the new bucket.
+
+### Science platform goals
 
 1. **A scientific data store.** Browse Constellation Insights by provider and satellite. Read a single
    named array with its coordinates or open related arrays as a dataset.
@@ -22,11 +450,11 @@ Application environment variables use the `CONSTELLATION_INSIGHTS_*` prefix.
 4. **One loader and one workflow controller.** Declarations describe the data and its dependencies.
    Airflow starts the controller, which schedules independent work concurrently.
 5. **Selective deployment.** Teams edit `constellation-insights.toml` in a checkout.
-   Pull requests get checks and previews. One release image runs the site and the controller.
+   GitLab merge requests get checks and previews. One release image runs the site and the controller.
 6. **Fast pages with defensible numbers.** Every reported result can be traced to the data,
    coverage and method behind it. See the [performance budgets](#budgets).
 
-## Decisions taken
+### Proposed data service decisions
 
 | Area | Decision |
 | --- | --- |
@@ -37,17 +465,17 @@ Application environment variables use the `CONSTELLATION_INSIGHTS_*` prefix.
 | Scientific data | ArrayFrames with named dimensions, coordinate references and scientific attributes. Preserve the provider's own product level |
 | Processing | Keep single-platform work with the satellite. Give combined observations and independent models their own repositories by phenomenology |
 | Lightning | Collect all 60 minutes from both GOES spacecraft from the first run. Expose gaps and overlaps |
-| Pages | TOML manifests, a common renderer, editable notebooks locally or in MarimoHub, presentation and bulletin views in Studio |
+| Pages | TOML manifests, a common renderer, editable notebooks locally or in MarimoHub, Briefing and Bulletin views in Studio |
 | Exploration | Keep sharing and event replays. Remove Findings and story groups |
 | Backup | Optional per deployment and off in development |
 
 Start with the [interactive architecture guide](docs/architecture.html) or the
 [nine editable UML diagrams](docs/architecture.puml). For implementation details see
-the [author workflow](#author-workflow) and [notebook facade](#notebook-facade).
+the [science workflow](#science-workflow) and [notebook facade](#notebook-facade).
 The [storage layout](#storage) proposes the exact slugs, the `phenomenologies` catalog for our own
 results and the boundaries between repositories. [CONTEXT.md](CONTEXT.md) defines the vocabulary.
 
-## Where this stands
+### Data service status
 
 **Development setup, 2026-12-19.** The RustFS bucket `constellation-insights` exists and
 was verified empty. Huron's managed development config declares the organization at
@@ -66,42 +494,11 @@ Studio, deployments, previews and documentation were tried separately. Those res
 this plan. They do not verify the new catalog layout, ArrayFrames, competing models or a full
 deployment. See [what remains unverified](#not-checked).
 
-## Target shape
+### Proposed science repository additions
 
-### Package
-
-Packages import only downwards. `tests/test_layers.py` enforces the table.
-
-```text
-src/constellation_insights/
-  __init__.py   # page, follow, events, event, tag and ui, loaded on first use
-  config.py     # constellation-insights.toml and CONSTELLATION_INSIGHTS_* (standard library)
-  cli.py, new.py, preview.py     # commands may import everything
-  declare/      # declarations (the one loader), frames, places, contract, instruments,
-                #   platforms, missions, validate, tree
-  storage/      # arrayframe, lake (the one writer), polaris, reads, identity
-  derive/       # merge, hourly, strongest, classes, series, scores and late data
-  detect/       # detectors, runs, tags, replay
-  collect/      # fetch, adapter_host, pipeline
-  control/      # controller
-  ui/           # page, selection, components, explorer, view, studio, share
-  server/       # routes, cache
-  assets/{core,globe,charts,view,studio,vendor,textures}/
-```
-
-| Package | May import |
-| --- | --- |
-| `declare` | nothing above it |
-| `storage` | `declare` |
-| `derive`, `detect`, `collect` | `declare`, `storage` |
-| `control` | `declare`, `storage`, `derive`, `detect`, `collect` |
-| `ui` | `declare`, `storage`, `derive`, `detect` |
-| `server` | `declare`, `storage`, `detect`, `ui` |
-
-Every package may import `config.py`. The package is called `detect/`, because a package `events/`
-would hide the function `ci.events`.
-
-### Repository
+The data service can add declarations beside the existing notebooks as needed.
+Collection, derived datasets and event detection belong to the data workflow.
+The app loader reads only `[app]`.
 
 ```text
 constellation-insights.toml
@@ -110,13 +507,10 @@ constellations/<id>/satellites/<slug>.toml  # one file per spacecraft
 sources/<id>/source.toml, adapter.py
 phenomenologies/fire/
   phenomenology.toml            # the page
-  notebook.py                   # editable analysis using the page facade
   datasets/detections.toml      # derived datasets, with a .py beside "python" ones
   models/<id>.toml              # measurement transforms and event detectors
   events/<kind>.toml            # event schema, context and replay
   page.py                       # optional reusable component builder
-  views/{observations,presentation,bulletin}/   # Studio
-  notebooks/                    # studies contributed by scientists
   panels.py, assets/            # optional custom panels
   tests/
 events/tag.toml, events/tags/   # reviewed selections and their event kind
@@ -129,7 +523,7 @@ Remove the weekly publishing path and its dependent entry points together. Reuse
 calculations, instruments, plots and test cases where they still serve the new design. Keep
 fixtures independent of any files in `.local/`. The repository must build from a clean checkout.
 
-## Author workflow
+## Science workflow
 
 Design for four common changes. Each has one starting point.
 
@@ -141,6 +535,11 @@ Design for four common changes. Each has one starting point.
 | Publish another filter or detector | A model declaration and optional implementation beside it | Input checks, scheduling, versioning, storage, sidebar discovery and comparison |
 
 ### A constellation can grow one file at a time
+
+This alternative file split is a future data-service migration. The application
+design above retains today's inline `[satellites.<id>]` tables. If the files
+are split later, the same catalog must still supply the website and data service.
+Declare each member in one place.
 
 The folder is the stable family ID. Its short manifest supplies shared defaults and instrument
 metadata. For a large payload, allow separate `instruments/<slug>.toml` files, with one
@@ -207,7 +606,7 @@ Generating or validating config never provisions resources. Reconcile infrastruc
 
 ### Notebook facade
 
-A new notebook starts with a page name. The manifest supplies the default reads, models,
+A notebook using the proposed science facade starts with a page name. The manifest supplies the default reads, models,
 navigation, time window, metrics, list, map, details, replay and right sidebar. Library callers
 need one import. All API examples below describe the proposed interface.
 
@@ -256,36 +655,16 @@ declared and it runs without a marimo kernel. Private exploratory cells stay in 
 or a study. Sharing the operational page never executes those cells. A scientist can promote
 a useful calculation by declaring a model or dataset alongside the page.
 
-### Shared geography
+### Operational models in the explorer
 
-Geography belongs to the application shell. Every Earth map uses one place
-index, search control, selected pin and label layout. The projection supplies
-screen coordinates, visibility and camera controls. New phenomenologies can
-use these without implementing a geocoder or a tile provider. A camera move
-never changes the scientific selection. A notebook can explicitly select a
-radius, retain the original observation IDs and use the resulting distances
-in its analysis.
-
-The current [Python interface](scripts/geography/README.md) is `ci.places`.
-Preserve it in the page facade and let `ci.ui.map` accept the same city,
-coordinates or `Place` as the current figure library. Save the resolved WGS84
-coordinates, radius and optional GeoNames ID with a geographic analysis.
-The [offline index](scripts/geography/build.py), [monthly Blue Marble
-basemaps](scripts/imagery/NASA.md) and [regional photos](src/constellation_insights/assets/tiles.md#offline-regional-imagery)
-are display resources with their own provenance. Keep them separate from
-the Huron observation catalogs. The UTC replay month selects the matching
-2004 basemap for seasonal context. If imagery supplies measurements to
-a model, register that input as a versioned scientific dataset.
-
-### Right sidebar and models
-
-The explorer is composed from the page declaration. Hide sections the page does not declare.
-Keep the selected period and map position while users switch sections.
+Use the [same selector](#models-in-a-phenomenology-notebook) for published results
+and notebook calculations. Hide undeclared sections. Keep the selected period
+and map position while users switch sections.
 
 | Section | Lightning example | Effect |
 | --- | --- | --- |
 | **Measurements** | Energy, quality, instrument, coverage, record list | Inspect or narrow the active measurements. Report selected and total counts |
-| **Models** | Measurement model = all or quality screened. Event model = cells or density | Choose each independently, inspect version, parameters, input, coverage and readiness |
+| **Model selector** | Bright flashes, compact clusters or bright flash clusters | Switch the active measurements, events or both. Optionally open Models to compare alternatives |
 | **Events** | Candidate storms, reviewed tags, replay and compare | Show the selected run's events, exact members, scores, duration and provenance |
 
 A single immutable selection drives the page, all controls, the notebook and Studio. The
@@ -302,10 +681,10 @@ produces a new selection. Model choices are explicit and typed.
   screen hides members, show “12 of 20 members visible” with an action to inspect all 20.
   When a detector requires a different input, label that run's basis. Offer an explicitly
   compatible run or show that a new run is needed. Never relabel an old run as newly computed.
-- **Execution** defaults to selecting materialized results. A notebook can try a new model
-  locally on pinned arrays without writing to shared storage. A shared result requires a
-  declared, versioned calculation and controller execution. Model selection in the site
-  cannot launch arbitrary Python. A missing or empty result keeps the sidebar usable.
+- **Execution** can use a materialized result or a reviewed notebook calculation on
+  pinned inputs. The browser selects a known name and validated parameters. Publishing
+  a shared product through this controller requires a declared, versioned calculation.
+  A missing or empty result keeps the sidebar usable.
 
 ```python
 base = ci.page("lightning", window="6h", measurement_model="quality")
@@ -547,9 +926,9 @@ together. The lightning example uses these repositories.
 | `phenomenologies/lightning/tags` | Reviewed selections | Human annotations with authorship, evidence and links to the inputs or model results |
 
 The catalog alias `phenomenologies` maps to a Huron catalog such as
-`constellation-insights-phenomenologies`. Present **Models** as a grouping in the explorer.
-Its entries point to sibling repositories such as `storm-cells` and `storm-density` inside
-the `lightning` namespace.
+`constellation-insights-phenomenologies`. The **Models** view can offer results from
+sibling repositories such as `storm-cells` and `storm-density` inside the
+`lightning` namespace alongside notebook calculations.
 
 A simple measurement mask can run on the pinned input. A separately published transform
 can have its own repository, for example `phenomenologies/lightning/flash-quality`.
@@ -1014,25 +1393,18 @@ view
 
 ### Studio views
 
-`/p/fire/` is the operational page and runs without a kernel. Studio views sit beside it at
-`/v/fire/presentation/` and `/v/fire/bulletin/`, with a kernel per reader.
-
-A view holds only its own sections. Page, styles, slide keys and print rules live once, in
-`assets/studio/<kind>.html`. It reads the notebook's `view`. Use stable component IDs, independent of display labels.
+Follow the [native Studio design](#native-marimo-studio-views) for hosted
+phenomenologies. The optional science preview can render a declared page without
+a kernel. It has its own server. Each Studio project binds the notebook's named
+outputs using stable names, independent of their display labels.
 
 ```html
-<section>
-  <h2>Radiative power</h2>
-  <p>The strongest released <b mo-value="view.metrics.highest_power.text"></b> MW.</p>
-  <marimo-output value="view.panels.power"></marimo-output>
-</section>
+<marimo-output value="observations_view"></marimo-output>
 ```
 
-- Text numbers come from the data, so a sentence cannot go out of date.
-- A new kind of view is one more template.
-- `marimo-studio` is experimental. Keep the exact version, and all use of it in `ui/studio.py`.
-
-The prototype covered fire only. Check each new view against its operational page.
+Keep the pinned Studio version and validate each study against its notebook.
+Check that the same selection gives the same counts in Observations, Briefing
+and Bulletin.
 
 ### Adding something
 
@@ -1055,10 +1427,14 @@ A reset invalidates prior links. Never silently show a different selection.
 **Open in an editable notebook** downloads a `.py` file that reconstructs the selection.
 Keep credentials out of generated code. Run with `uv run marimo edit` or upload to MarimoHub.
 Provide a runtime image with the project's Python, marimo and Constellation Insights versions.
-Later add `/notebooks/new?from=<path>` to MarimoHub. A study contributed by pull request is
+Later add `/notebooks/new?from=<path>` to MarimoHub. A study contributed by merge request is
 served at `/n/<id>/` once merged.
 
 ## One deployment file
+
+The following proposed sections would sit beside `[app]` in the same file.
+Today `ci.project()` can select preview pages with `[deploy].phenomenologies`.
+Only `[[app.pages]]` controls the hosted notebook menu.
 
 Keep daily configuration short. Connection settings and physical bucket assignments belong
 to the deployment. The science tree refers to logical products and bindings.
@@ -1105,8 +1481,8 @@ declarations. Use `constellation-insights run --follow` and `constellation-insig
 locally. Use the chart and single DAG on the active kind lakehouse. OpenShift uses another
 set of values.
 
-1. Run lint, Python, Node, declaration, page, documentation, chart and image checks without
-   secrets in pull requests. Require a single `ready` result.
+1. After the GitLab migration, run lint, Python, Node, declaration, page, documentation,
+   chart and image checks without secrets in merge requests. Require a single `ready` result.
 2. Show changes in spacecraft, requests, destinations, grants needed, array shapes,
    measurement populations and models. Report quota changes and new hosts.
 3. Preview reviewed changes against pinned read-only inputs. A preview can collect into its
@@ -1131,14 +1507,14 @@ therefore the version that is running, also in a preview.
 | Declaration files | Generate a page each for source, constellation, satellite, instrument, phenomenology, dataset, model, event kind, tag, Studio view, `constellation-insights.toml` and notebook header |
 | Look up | Components, commands, environment variables, sources, constellations, pages |
 | How it works | Architecture, Huron and Polaris, ArrayFrames, tiers, controller, models, events |
-| Operate | Where and how to deploy, pull requests and previews, lakehouse and Airflow, backup and restore, troubleshooting |
+| Operate | Where and how to deploy, merge requests and previews, lakehouse and Airflow, backup and restore, troubleshooting |
 
 - **The reference cannot drift.** It is printed from the tables the loader checks with. A key
   without a meaning or an example fails the build, and so does a file type without a page.
 - **Examples run** in the tests, in a temporary copy with the bundled data.
 - Document both the short examples and the complete expanded configuration. Include a guide
   from a blank notebook to a saved comparison of two storm models. Update those pages and
-  examples in the same pull request as the code.
+  examples in the same merge request as the code.
 
 ## Performance
 
@@ -1221,17 +1597,17 @@ Treat all timings as baseline measurements of earlier prototypes. Repeat on the 
 layout, including catalog lookups, both models, partial-hour reads, continuous GLM, end of
 month rewrites and concurrent readers. Check payload and duplicate-build limits in CI.
 
-## Phases
+## Science platform phases
 
-The first deliverable is a scientist opening a lightning notebook from a clean deployment,
+The first full-stack science milestone is a scientist opening a lightning notebook from a clean deployment,
 choosing a measurement model, comparing storm assignments and sharing a replay. Use the same
 loader, writer and renderer that the rest of the system will use. The full-stack rehearsal
 precedes the switch. Other phenomenologies follow the working example.
 
 ### Phase 0. Establish the development baseline
 
-- Bring the useful prototype fixtures and regression tests into version control. Start CI,
-  the documentation site and a clean-checkout test. Preserve scientific examples while
+- Bring the useful prototype fixtures and regression tests into version control. Start
+  the documentation site and a local clean-checkout test. Preserve scientific examples while
   removing Findings, story groups and tests for discontinued behavior.
 - Keep existing maintenance paused. Inventory the old jobs and resources by owner for
   retirement. Do no maintenance work on their data and build no migration tool.
@@ -1240,14 +1616,14 @@ precedes the switch. Other phenomenologies follow the working example.
   tests that require those paths as their entry points are replaced. Keep the running
   deployment separate from the new build until Phase 6.
 
-**Exit.** CI runs without a live store or private prototype files. Starting the new site
+**Exit.** Local checks run without a live store or private prototype files. Starting the new site
 on empty storage reports coverage pending. It writes no data.
 
 ### Phase 1. Declarations, packages and author tools
 
 - Implement `constellation-insights.toml` selection and `CONSTELLATION_INSIGHTS_*` overrides.
   Test configuration precedence in the CLI and Python package.
-- Establish the [package dependencies](#package) and enforce them with `tests/test_layers.py`.
+- Preserve the [application package](#package) isolation checks when adding data readers.
   Consolidate declaration loading and derive reference docs from the same field definitions.
 - Implement family defaults, member files, product request templates, model and page
   discovery, the deployment selector and `constellation-insights plan --explain`. Generate example
@@ -1395,7 +1771,7 @@ a standalone HTML export. Compare the model selection and displayed numbers acro
 - The complete controller, co-located arrays, competing models, Airflow and pages together.
 - Multi-month growth on real data, partial-hour read costs and remote network latency.
 - The scientific settings of the detectors, faulty pixels and satellite overlap policy.
-- GitHub releases, registry, OpenShift, MarimoHub integration, phones and screen readers.
+- GitLab releases, registry, OpenShift, MarimoHub integration, phones and screen readers.
 
 Earlier designs and measurements are under `.local/plan-prototypes/` on the development
 machine. They are reference material only. No implementation or test may depend on that path.

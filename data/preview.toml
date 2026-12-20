@@ -1,0 +1,10 @@
+# The fixed sample week ends at this exclusive UTC cutoff.
+end = 2026-12-16T04:00:00Z
+
+[samples."phenomenologies/lightning/merged/flashes"]
+file = "lightning.json"
+field = "energy"
+
+[samples."phenomenologies/fire/merged/detections"]
+file = "fire.json"
+field = "frp"

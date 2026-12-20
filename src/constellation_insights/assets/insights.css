@@ -28,25 +28,6 @@
 #go-live, #apply-range { border-radius:7px; font-weight:600; padding:8px 14px; }
 #go-live { background:#12392f; color:#80ebc7; border:1px solid #337863; }
 #go-live i { width:7px; height:7px; border-radius:50%; background:currentColor; }
-.range-picker { display:grid; grid-template-columns:1.25fr 1fr; gap:24px; margin:18px 0; }
-.month-nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-.month-days { display:grid; grid-template-columns:repeat(7,1fr); row-gap:4px; text-align:center; font-variant-numeric:tabular-nums; }
-.month-days span { color:var(--dim); font-size:12px; }
-.month-days button { height:36px; }
-.month-days button[title][aria-pressed=false] { color:var(--dim); }
-.month-days [aria-pressed=true] { background:var(--selected); color:var(--gold); }
-.month-days .edge, #apply-range { color:#111319; background:var(--gold); }
-.month-days .edge { border-radius:6px; }
-.week-info button:enabled:hover { outline:1px solid var(--gold); outline-offset:-1px; }
-.range-form { display:grid; min-width:0; gap:10px; }
-.range-form input { display:block; margin-top:3px; font:inherit; width:100%; min-width:0; padding:7px; background:#171820; color:var(--fg); border:1px solid var(--line); border-radius:6px; }
-.range-presets { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-.range-presets button { font-size:12px; padding:5px; background:#ffffff0b; border-radius:5px; }
-@media(max-width:640px) {
-  dialog:has(.week-info) { padding:14px; }
-  .range-picker { grid-template-columns:minmax(0,1fr); gap:14px; }
-  .month-days button { height:30px; }
-}
 @media(max-width:760px) { #week-status .time-detail { display:none; } #atlas > header:has(#week-status) { gap:8px; padding-inline:10px; } }
 @media(max-width:540px) { #atlas header:has(#week-status) .brand span { display:none; } }
 #bodies-toggle { flex:none; }

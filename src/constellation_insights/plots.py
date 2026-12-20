@@ -121,6 +121,7 @@ class Figure:
         pages: dict | None = None,
         analysis_url: str | None = None,
         snapshot_url: str | None = None,
+        notebook_shell: str = "",
     ) -> str:
         """Embed all dependencies for marimo or use the local server's asset cache."""
 
@@ -213,7 +214,15 @@ class Figure:
             )
         if pages or model.get("products"):
             files.extend(["products.css", "products.js"])
-        files.extend(["sky.css", "insights.css", "time-picker.js", "navigation.js"])
+        files.extend(
+            [
+                "sky.css",
+                "insights.css",
+                "time-picker.css",
+                "time-picker.js",
+                "navigation.js",
+            ]
+        )
         if pages or model.get("soh") or kind == "soh":
             files.extend(["soh.css", "soh.js"])
         if pages or kind in PAGES:
@@ -233,6 +242,8 @@ class Figure:
             else:
                 catalog = data.decode().replace("<", r"\u003c")
             geography += f"const placeCatalog={catalog};"
+        if notebook_shell:
+            files.extend(["notebooks.css", "notebooks.js"])
         files.append("app.js")
         if "snapshotUrl" in model:
             files.append("updates.js")
@@ -267,7 +278,7 @@ class Figure:
 <title>Constellation Insights · {self.model.get("title", "Constellation view")}</title>
 <style>@font-face{{font-family:Inter;src:url('{font}');font-weight:100 900}}
 body{{margin:0;background:#06070a;color:#fff}}</style>
-</head><body><main id="atlas"></main>
+</head><body>{notebook_shell}<main id="atlas"></main>
 <script>const pages={_json(pages)}, initial={_json(kind if pages else model)},
 textures={_json(textures)}, icons={icons};{geography}</script>
 {"".join(tags)}

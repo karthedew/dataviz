@@ -1,8 +1,22 @@
 # Add a phenomenology to Constellation Insights
 
+## Composed Marimo application
+
+Run `uv run ci dev aurora` to create or reopen `phenomenologies/aurora/notebook.py`.
+Use `uv run ci dev aurora --preview` to see the draft beside the globe. Register it
+with `uv run ci register aurora`, run `uv run ci check`, and submit the notebook and
+[app declaration](../constellation-insights.toml) together for review.
+
+Only the root `[[app.pages]]` entries populate the `ci app` menu. Add a nested
+`phenomenology.toml` only if you want the [science page preview](../docs/composition.md#optional-science-page-preview)
+used by the Fire and Lightning examples. For a notebook using its own measurements,
+start with [the Python UI](../docs/composition.md#build-a-page-in-python).
+
+## Weekly application
+
 A file named `<key>.toml` in this directory registers a notebook. Keys start with a lowercase letter and use lowercase letters, digits or underscores. The key is also the URL path. Choose a unique key such as `station_temperature`. The shared [marimo notebook](../notebooks/phenomenology.py) supplies Observations, Presentation and Bulletin. Create `notebooks/<key>.py` to replace it with a custom calculation, event player or plot.
 
-## Example
+### Example
 
 To try a second temperature notebook on a development copy of the bundled observations, copy `data/samples/weather.json` to `data/samples/station_temperature.json` and add `phenomenologies/station_temperature.toml`.
 
