@@ -256,6 +256,27 @@ declared and it runs without a marimo kernel. Private exploratory cells stay in 
 or a study. Sharing the operational page never executes those cells. A scientist can promote
 a useful calculation by declaring a model or dataset alongside the page.
 
+### Shared geography
+
+Geography belongs to the application shell. Every Earth map uses one place
+index, search control, selected pin and label layout. The projection supplies
+screen coordinates, visibility and camera controls. New phenomenologies can
+use these without implementing a geocoder or a tile provider. A camera move
+never changes the scientific selection. A notebook can explicitly select a
+radius, retain the original observation IDs and use the resulting distances
+in its analysis.
+
+The current [Python interface](scripts/geography/README.md) is `ci.places`.
+Preserve it in the page facade and let `ci.ui.map` accept the same city,
+coordinates or `Place` as the current figure library. Save the resolved WGS84
+coordinates, radius and optional GeoNames ID with a geographic analysis.
+The [offline index](scripts/geography/build.py), [monthly Blue Marble
+basemaps](scripts/imagery/NASA.md) and [regional photos](src/constellation_insights/assets/tiles.md#offline-regional-imagery)
+are display resources with their own provenance. Keep them separate from
+the Huron observation catalogs. The UTC replay month selects the matching
+2004 basemap for seasonal context. If imagery supplies measurements to
+a model, register that input as a versioned scientific dataset.
+
 ### Right sidebar and models
 
 The explorer is composed from the page declaration. Hide sections the page does not declare.

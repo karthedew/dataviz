@@ -1,6 +1,6 @@
 CesiumJS 1.148.1 · https://registry.npmjs.org/cesium/-/cesium-1.148.1.tgz
 SHA-256 296007749d5e2bc6797636d01aa37069dead33e1426bb945ddfbb411eab9c5c0
-Build/Cesium/Cesium.js with inline worker priority for marimo frames.
+Build/Cesium/Cesium.js with inline workers for frames and file URLs.
 Build/Cesium/Assets/IAU2006_XYS encoded as little-endian doubles.
 
 Copyright 2011-2026 CesiumJS Contributors

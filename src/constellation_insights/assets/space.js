@@ -220,6 +220,28 @@ function createSpaceView(el, options) {
   const view = {
     paths,
     project,
+    focusPlace(lat, lon, level) {
+      // Match the ground resolution of Web Mercator at this latitude.
+      const pixel = 2 * Math.PI * Math.cos(clamp(lat, -85, 85) * RAD) / (256 * 2 ** level);
+      setView(lat, lon, pixel * focalLength() * earthRadiusMeters / 1000, 0, 0);
+    },
+    placeView() {
+      if (!world.ready || !camera.view || follow || flight) return;
+      const distance = altitudeAtFit() / zoom;
+      const scale = distance / focalLength();
+      // Cull distant cities before projecting against the ellipsoid. Leave
+      // room for the horizon when the camera is pitched toward the surface.
+      const span = Math.min(180, scale * Math.hypot(world.w, world.h) / RAD * (tilt > 40 ? 12 : 2));
+      const longitude = Math.abs(lat) + span >= 90 ? 180 : Math.min(180, span / Math.cos((Math.abs(lat) + span) * RAD));
+      return {
+        project,
+        bounds: [lon - longitude, lat - span, lon + longitude, lat + span],
+        // At global scale reserve space for satellite paths and readings.
+        zoom: Math.log2(2 * Math.PI / (256 * scale)) - Math.min(1, distance),
+        key: [lat, lon, zoom, heading, tilt, world.w, world.h, camera.view.offsetX, camera.view.offsetY,
+          camera.position.length()].join(),
+      };
+    },
     paint,
     update,
     zoomBy,
@@ -296,9 +318,9 @@ function createSpaceView(el, options) {
     if (heightKm > 0) zoom = altitudeAtFit() / boundedAltitude(heightKm * 1000 / earthRadiusMeters);
     orient(angle, bearing);
   }
-  // At the near limit the camera covers a few kilometres, comparable to
-  // the finest available Sentinel imagery. Distances are in Earth radii.
-  const boundedAltitude = (value) => clamp(value, 4500 / earthRadiusMeters, 80);
+  // Local orthophotos can resolve sub-metre detail, much finer than Sentinel.
+  const minimumHeight = typeof archiveTiles !== "undefined" && archiveTiles?.url ? 300 : 4500;
+  const boundedAltitude = (value) => clamp(value, minimumHeight / earthRadiusMeters, 80);
   function pick(x, y) {
     const ray = new V(2 * x / world.w - 1, 1 - 2 * y / world.h, 0.5)
       .unproject(camera)

@@ -1,8 +1,11 @@
 # Globe imagery
 
-These static backgrounds give geographic and solar context. The imagery has its
-own acquisition dates and stays fixed during orbital playback. Earth maps run
-from 180° W to 180° E, with north at the top. The Sun uses Carrington coordinates.
+These bundled backgrounds give geographic and solar context. They have their
+own acquisition dates and stay fixed during orbital playback. The optional
+[monthly Blue Marble layer](../../../../scripts/imagery/NASA.md) uses the
+twelve 2004 composites by Reto Stöckli, NASA Earth Observatory, and changes
+with the UTC replay month. Earth maps run from 180° W to 180° E, with north
+at the top. The Sun uses Carrington coordinates.
 
 | Texture | Source and credit | Display notes |
 | --- | --- | --- |

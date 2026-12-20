@@ -19,6 +19,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from . import imagery
 from .catalog import PAGES, ROOT, routes, soh_routes
 from .history import RangeAtlas, publications, utc
 from .plots import ASSETS, Figure
@@ -242,6 +243,7 @@ def build_app() -> Starlette:
     return Starlette(
         routes=[
             Mount("/assets", StaticFiles(directory=ASSETS)),
+            *imagery.routes(),
             Route("/api/snapshot", status),
             Route("/api/history", history),
             Route("/soh/{body}/", serve_soh, name="soh"),

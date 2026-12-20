@@ -5,34 +5,56 @@ function createEarthImagery(globe, C) {
     url: textures.day, tileWidth: 4096, tileHeight: 2048,
   });
   globe.imageryLayers.addImageryProvider(base);
+  // The first layer is the one affected by network changes. Local detail
+  // stays visible above the global mosaic across connectivity transitions.
+  const layers = earthLayers.map(config => addEarthLayer(globe, C, config));
+  return layers[0] || null;
+}
+
+// Keep the permanent polar texture below the monthly Web Mercator mosaic.
+// The online and regional providers retain their caches across a month change.
+function seasonalSurface(globe, C) {
+  let current = null, layer;
+  return time => {
+    const source = blueMarbleFor(time);
+    if (source === current) return;
+    if (layer) globe.imageryLayers.remove(layer);
+    current = source;
+    layer = source && addEarthLayer(globe, C, source, 1);
+  };
+}
+
+function addEarthLayer(globe, C, config, index) {
+  const online = config === earthTiles;
   // Keep the global low levels local. A global minimumLevel of 5 would ask
   // Cesium for hundreds of root tiles, even when most of Earth is hidden.
   const empty = document.createElement("canvas");
   empty.width = empty.height = 1;
-  const credit = new C.Credit(earthTiles.credit, true);
-  const elevation = new C.Credit(terrainCredit, true);
-  class SentinelImagery extends C.UrlTemplateImageryProvider {
+  const credit = new C.Credit(config.credit, true);
+  const credits = online ? [credit, new C.Credit(terrainCredit, true)] : [credit];
+  class DetailImagery extends C.UrlTemplateImageryProvider {
     requestImage(x, y, level, request) {
-      if (level < earthTiles.minZoom) return Promise.resolve(empty);
+      if (level < config.minZoom) return Promise.resolve(empty);
       return super.requestImage(x, y, level, request);
     }
     getTileCredits(x, y, level) {
-      return level < earthTiles.minZoom ? undefined : [credit, elevation];
+      return level < config.minZoom ? undefined : credits;
     }
   }
-  const source = new SentinelImagery({
-    url: earthTiles.url,
-    maximumLevel: earthTiles.maxZoom,
+  const source = new DetailImagery({
+    url: config.url,
+    maximumLevel: config.maxZoom,
+    rectangle: config.bounds ? C.Rectangle.fromDegrees(...config.bounds) : undefined,
     enablePickFeatures: false,
     tilingScheme: new C.WebMercatorTilingScheme(),
   });
   // Failed tiles fall through to their best available parent or Blue Marble.
   source.errorEvent.addEventListener((error) => { error.retry = false; });
   const detail = new C.ImageryLayer(source, {
-    minimumTerrainLevel: earthTiles.minZoom - 1,
-    show: navigator.onLine,
+    minimumTerrainLevel: Math.max(0, config.minZoom - 1),
+    show: !online || navigator.onLine,
   });
-  globe.imageryLayers.add(detail);
+  globe.imageryLayers.add(detail, index);
   return detail;
 }
 
@@ -114,7 +136,7 @@ function createCesiumWorld(el, change, withFleet, celestial = false) {
   surface.highDynamicRange = false;
   surface.fog.enabled = false;
   const globe = surface.globe = new C.Globe(C.Ellipsoid.WGS84);
-  let terrain = navigator.onLine && createEarthTerrain(C);
+  let terrain = !offlineImagery && navigator.onLine && createEarthTerrain(C);
   if (terrain) globe.terrainProvider = terrain.provider;
   globe.showWaterEffect = false;
   globe.showGroundAtmosphere = false;
@@ -145,6 +167,7 @@ function createCesiumWorld(el, change, withFleet, celestial = false) {
     surface.camera.frustum.far = 2e11;
   }
   const detail = createEarthImagery(globe, C);
+  const updateSeason = seasonalSurface(globe, C);
   const material = globe.material = createEarthLighting(C);
 
   // The model overlay only exists in notebooks with spacecraft. A depth-only
@@ -184,6 +207,7 @@ function createCesiumWorld(el, change, withFleet, celestial = false) {
     if (!disposed && w && h) change();
   }
   function connectivity() {
+    if (offlineImagery) return;
     detail.show = navigator.onLine;
     if (terrain) terrain.destroy();
     terrain = navigator.onLine && createEarthTerrain(C);
@@ -253,6 +277,7 @@ function createCesiumWorld(el, change, withFleet, celestial = false) {
     const time = Number.isFinite(ms) ? ms : Date.now();
     if (time !== instant) {
       instant = time;
+      updateSeason(time);
       C.JulianDate.fromDate(new Date(time), frameTime);
       const sun = sunAt(time);
       material.uniforms.daylight = new C.Cartesian3(sun.z, sun.x, sun.y);

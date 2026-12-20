@@ -9,7 +9,7 @@ import icechunk as ic
 import numpy as np
 import pytest
 
-from constellation_insights import plots
+from constellation_insights import places, plots
 from constellation_insights.catalog import PAGES, STUDIES
 from constellation_insights.cli import run_notebooks
 from constellation_insights.store import Atlas
@@ -82,6 +82,12 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
     ]:
         html = figure.document(assets_url="/assets")
         assert "day.webp" in html
+        assert re.search(
+            r'const placeCatalog="/assets/places\.json\?v=[a-f0-9]{12}"', html
+        )
+        assert (
+            html.index("places.js") < html.index("geography.js") < html.index("app.js")
+        )
         assert "sun.webp" not in html
         assert "moon.jpg" not in html
         assert (
@@ -93,6 +99,7 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
             < html.index("app.js")
         )
     solar = plots.sun().document(assets_url="/assets")
+    assert "placeCatalog" not in solar
     assert "cesium.js" not in solar
     assert "sun.webp" in solar and "leaflet.js" not in solar
     weather = plots.dashboard(atlas, "space_weather", atlas.study("space_weather"))
@@ -110,9 +117,38 @@ def test_standalone_figures_use_only_the_required_assets(atlas):
     assert plots.storm_replay(atlas, speed=240).model["storms"]["speed"] == 240
     for kind in ["timeseries", "histogram"]:
         html = plots.chart(points, kind).document(assets_url="/assets")
+        assert "placeCatalog" not in html
         assert ".webp" not in html
         assert "cesium.js" not in html
         assert "charts.js" in html
+
+
+def test_shared_place_centers_preserve_observations_and_replay(atlas):
+    point = places.search("Denver, CO")
+    assert point is not None
+    ds = atlas.study("weather").isel(obs=slice(0, 2))
+    globe = plots.earth(points=ds, center="Denver, Colorado")
+    tiles = plots.tiles(ds, center=point)
+    replay = plots.replay(atlas, ["weather"], center=point)
+    for figure in (globe, tiles, replay):
+        assert figure.model["center"] == [point.lat, point.lon]
+        assert figure.model["place"]["id"] == point.id
+        assert figure.model["place"]["label"] == point.label
+    assert tiles.model["rows"] == globe.model["rows"] == plots.tiles(ds).model["rows"]
+    assert "place" not in plots.earth(center=(39, -104)).model
+    with pytest.raises(ValueError, match="No matching city"):
+        plots.earth(center="91, 0")
+
+
+def test_export_embeds_one_offline_index_without_a_server(monkeypatch):
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_MBTILES", "/private/test.mbtiles")
+    html = plots.earth(center="Paris, TX").document()
+    assert html.count("const placeCatalog=") == 1
+    catalog, _ = json.JSONDecoder().raw_decode(html.split("const placeCatalog=")[1])
+    assert catalog == json.loads((plots.ASSETS / "places.json").read_bytes())
+    assert 'const regionalImagery={"url":null}' in html
+    assert "/private/test.mbtiles" not in html
+    assert "/assets/places.json" not in html
 
 
 @pytest.mark.parametrize("assets_url", ["/assets", None])

@@ -312,6 +312,13 @@ function createGlobe(el, { center, solar, layout, change }) {
   return {
     paths,
     paint,
+    focusPlace(lat, lon) {
+      zoom = 4.4;
+      setView(lat, lon);
+    },
+    placeView() {
+      if (r) return { project: this.project, zoom: Math.log2(2 * Math.PI * r / 256), key: [lat, lon, x, y, r].join() };
+    },
     setView,
     zoomBy,
     update,

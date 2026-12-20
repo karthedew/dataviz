@@ -3,6 +3,7 @@
 import numpy as np
 import xarray as xr
 
+from .places import Place, within
 from .store import Atlas, _utc
 
 
@@ -15,17 +16,8 @@ def nearby(data: xr.Dataset, site: dict, radius_km: float = 25) -> xr.Dataset:
     """Select by great-circle surface distance, including across the antimeridian."""
     if not 0 < radius_km <= 50:
         raise ValueError("Choose a radius in (0, 50] km")
-    lat, lon = np.deg2rad([site["lat"], site["lon"]])
-    phi = np.deg2rad(data.lat.values)
-    delta = np.deg2rad(data.lon.values) - lon
-    h = (
-        np.sin((phi - lat) / 2) ** 2
-        + np.cos(phi) * np.cos(lat) * np.sin(delta / 2) ** 2
-    )
-    km = 2 * 6371.0088 * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
-    return data.assign_coords(distance_km=("obs", km, {"units": "km"})).isel(
-        obs=km <= radius_km
-    )
+    summit = Place(site.get("name", ""), site["lat"], site["lon"])
+    return within(data, summit, radius_km=radius_km)
 
 
 def report_rows(notices: xr.Dataset, start: int, end: int) -> list[dict]:

@@ -34,10 +34,16 @@ def browser_build(source: str) -> str:
     check = source.rindex("if(ET(e))s=e;", 0, start)
     assert 0 < start - check < 250 and 0 < end - start < 200
     assert "</script" not in source.lower()
+    # A file:// document has an opaque origin. Chromium can start its blob
+    # worker but rejects importScripts() of a second blob from that worker.
+    # Include the bundled code and entry point together in the first blob.
+    inline = source[start:end]
+    nested = 'importScripts("${j8(CESIUM_WORKERS)}");'
+    assert inline.count(nested) == 1
     return (
-        "/* Orbital modification: prefer Cesium's inline workers in srcdoc frames. */\n"
+        "/* Constellation Insights: single-blob workers for srcdoc and file URLs. */\n"
         + source[:check]
-        + source[start:end]
+        + inline.replace(nested, "${CESIUM_WORKERS}")
         + source[check:start]
         + source[end:]
     )
@@ -60,7 +66,7 @@ def main() -> None:
         notice = (
             f"CesiumJS {VERSION} · https://registry.npmjs.org/cesium/-/{package}\n"
             f"SHA-256 {SHA256}\n"
-            "Build/Cesium/Cesium.js with inline worker priority for marimo frames.\n"
+            "Build/Cesium/Cesium.js with inline workers for frames and file URLs.\n"
             "Build/Cesium/Assets/IAU2006_XYS encoded as little-endian doubles.\n\n"
             + read("LICENSE.md")
         )

@@ -121,11 +121,15 @@ function mountStorm(sources, { showDialog, coordinates, query, observations = fa
   const map = createTiles($("#tiles"), {
     lat: initial.center[0],
     lon: initial.center[1],
+    time: initial.start,
     zoom: 8,
     texture: textures.day,
     onSelect: inspect,
   });
+  const geography = typeof createGeography === "function" && createGeography({ scene: $("#scene") });
+  if (geography) geography.bind(map);
   function fit() {
+    if (geography) geography.clear();
     const lats = storm.rows.map((r) => r.lat),
       lons = storm.rows.map((r) => r.lon);
     map.fitBounds(
@@ -155,6 +159,7 @@ function mountStorm(sources, { showDialog, coordinates, query, observations = fa
   }
   function render() {
     const time = clock.time;
+    map.setTime?.(time);
     const { active, lastMinute } = flashWindow(storm, time, tail);
     const points = active.map((row) => {
       Object.assign(row.point, clock.style(row, tail));
@@ -232,7 +237,7 @@ function mountStorm(sources, { showDialog, coordinates, query, observations = fa
     clock.choose(storm, performance.now());
     $("#study-period").textContent =
       `${dateLabel(storm.start, "date")} · ${dateLabel(storm.start, "time")} – ${dateLabel(storm.end, "time")} UTC`;
-    $("#location").textContent = region.title;
+    $("#location").textContent = "Storm region · " + region.title;
     $("#total").textContent = number(storm.rows.length);
     fit();
     drawTimeline();
@@ -322,6 +327,7 @@ function mountStorm(sources, { showDialog, coordinates, query, observations = fa
   return () => {
     clock.setPlaying(false);
     cancelAnimationFrame(animation);
+    if (geography) geography.destroy();
     map.destroy();
   };
 }

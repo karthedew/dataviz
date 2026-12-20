@@ -1,0 +1,94 @@
+/* Place labels occupy the same projection as observation marks. */
+.geographic-labels {
+  position: absolute;
+  pointer-events: none;
+}
+#atlas #scene :is(#toggle-time, #timeline) {
+  bottom: max(24px, calc(var(--map-credit-height, 0px) + 14px));
+}
+#atlas.composite #scene #space:not(.following) .earth-credits:has(.cesium-credit-textContainer:not(:empty)) {
+  left: 12px;
+  transform: none;
+  max-width: calc(100% - 24px);
+}
+#places-toggle.pinned, #scene:has(#place-picker:popover-open) #places-toggle { color: var(--gold); }
+#place-picker {
+  position: fixed;
+  inset: auto;
+  top: var(--place-top, 56px);
+  margin: 0;
+  width: min(345px, calc(100vw - 24px));
+  max-height: calc(100dvh - 12px - var(--place-top, 56px));
+  padding: 13px;
+  background: var(--popover);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 35px #0008;
+  border-radius: 14px;
+  color: var(--fg);
+  font-size: 13px;
+}
+#place-picker :is(.place-query,.place-selection,.place-labels,button) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: flex-start;
+}
+#place-picker svg { flex: none; }
+.place-query {
+  padding: 9px 11px;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--inset-fill);
+}
+.place-query:focus-within { border-color: var(--gold); }
+.place-query input {
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  width: 100%;
+  border: none;
+  outline: none;
+}
+#place-picker [role=status]:not(:empty) { color: var(--dim); padding: 12px 6px 4px; }
+#place-picker button {
+  color: inherit;
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 7px;
+  line-height: 1.45;
+}
+#place-picker button:hover { background: #ffffff10; }
+#place-results {
+  margin-top: 8px;
+  overflow-y: auto;
+  max-height: min(264px, 38dvh);
+}
+#place-results [aria-selected=true] {
+  color: #ffe4b8;
+  background: var(--selected);
+}
+#place-picker .place-selection {
+  margin-top: 9px;
+  color: var(--gold);
+}
+#place-picker .place-selection button:last-child { width: auto; color: var(--dim); }
+#place-picker .place-archive { margin-top: 8px; }
+.place-labels {
+  padding: 11px 5px;
+  cursor: pointer;
+}
+.place-labels input { margin: 0; accent-color: var(--gold); }
+#place-picker small {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding: 10px 5px 0;
+  color: var(--dim);
+  font-size: 11px;
+}
+#place-picker a { text-decoration: underline; text-underline-offset: 2px; }
+@container map (max-width: 520px) {
+  #places-toggle span { display: none; }
+}

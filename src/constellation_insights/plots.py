@@ -12,6 +12,7 @@ import marimo as mo
 import numpy as np
 import xarray as xr
 
+from . import imagery, places
 from .catalog import PAGES, STUDIES, Study
 from .missions import mission_profile
 from .registry import load_registry
@@ -19,6 +20,7 @@ from .store import Atlas
 from .stories import STORY_TITLES, weekly_story
 
 ASSETS = Path(__file__).parent / "assets"
+type Center = tuple[float, float] | str | places.Place
 
 
 def _json(value) -> str:
@@ -216,6 +218,21 @@ class Figure:
             files.extend(["soh.css", "soh.js"])
         if pages or kind in PAGES:
             files.extend(["reports.js", "reports.css"])
+        geography = ""
+        if earth or system:
+            layer = imagery.configuration(served=bool(assets_url))
+            months = imagery.blue_marble(served=bool(assets_url))
+            geography += f"const regionalImagery={_json(layer)};"
+            geography += f"const blueMarble={_json(months)};"
+        if earth:
+            files.extend(["places.js", "geography.js", "geography.css"])
+            data = (ASSETS / "places.json").read_bytes()
+            if assets_url:
+                revision = hashlib.sha256(data).hexdigest()[:12]
+                catalog = _json(f"{assets_url}/places.json?v={revision}")
+            else:
+                catalog = data.decode().replace("<", r"\u003c")
+            geography += f"const placeCatalog={catalog};"
         files.append("app.js")
         if "snapshotUrl" in model:
             files.append("updates.js")
@@ -252,7 +269,7 @@ class Figure:
 body{{margin:0;background:#06070a;color:#fff}}</style>
 </head><body><main id="atlas"></main>
 <script>const pages={_json(pages)}, initial={_json(kind if pages else model)},
-textures={_json(textures)}, icons={icons};</script>
+textures={_json(textures)}, icons={icons};{geography}</script>
 {"".join(tags)}
 <!-- Third-party notices
 {notices}
@@ -339,7 +356,7 @@ def replay(
     window_hours: int = 6,
     satellites: bool = False,
     constellations: Iterable[str] | None = None,
-    center: tuple[float, float] = (22, -92),
+    center: Center = (22, -92),
 ) -> Figure:
     """Compose registered feeds or custom xarray slices on one UTC clock."""
     if view not in ("globe", "tiles") or window_hours not in (1, 3, 6, 12, 24):
@@ -375,7 +392,7 @@ def replay(
         {
             "kind": "replay",
             "snapshot": atlas.snapshot,
-            "center": center,
+            **_location(center),
             "view": view,
             "replay": {
                 "start": start,
@@ -611,16 +628,30 @@ def story_selection(
     return None
 
 
+def _location(center: Center) -> dict:
+    if isinstance(center, str):
+        place = places.search(center)
+        if place is None:
+            raise ValueError(f"No matching city or coordinates for {center!r}")
+        center = place
+    if isinstance(center, places.Place):
+        return {
+            "center": [center.lat, center.lon],
+            "place": {**asdict(center), "label": center.label},
+        }
+    return {"center": center}
+
+
 def earth(
     tracks: xr.Dataset | None = None,
     *,
     constellations: Iterable[str] | None = None,
     points: xr.Dataset | None = None,
-    center=(22, -92),
+    center: Center = (22, -92),
     color="#62dfff",
 ) -> Figure:
-    """Show an optional fixed point layer and optional time-varying orbit layer."""
-    model = {"kind": "earth", "center": center, "color": color}
+    """Show points and orbits centered on (lat, lon), a city name or a Place."""
+    model = {"kind": "earth", **_location(center), "color": color}
     if tracks is not None:
         model["orbits"] = _tracks(tracks, constellations)
     elif constellations is not None:
@@ -645,11 +676,12 @@ def _point_layer(ds: xr.Dataset) -> dict:
     return {"source": ds.attrs, "rows": _rows(ds)}
 
 
-def tiles(ds: xr.Dataset, *, center=(10, 0), color="#62dfff") -> Figure:
+def tiles(ds: xr.Dataset, *, center: Center = (10, 0), color="#62dfff") -> Figure:
+    """Map observations centered on (lat, lon), a city name or a Place."""
     return Figure(
         {
             "kind": "tiles",
-            "center": center,
+            **_location(center),
             "color": color,
             **_point_layer(ds),
         },

@@ -113,7 +113,7 @@ function bindNotebookPicker(nav) {
 }
 function mountAtlas(model) {
   if (model.kind === "soh") return mountSoh(model);
-  let unbindHeader, unbindClear, sidebar;
+  let unbindHeader, unbindClear, sidebar, geography;
   let wide, refreshChart, highlight, disposePlayer, daylight, daylightTimer, terrain;
   let query = new URLSearchParams(pages ? location.hash.split("?")[1] : location.search);
   if (query.get("view") === "presentation") {
@@ -393,10 +393,14 @@ function mountAtlas(model) {
            : ""
        }
        <h3>Imagery & credits</h3>
+       ${typeof blueMarble !== "undefined" && blueMarble
+         ? '<p>The map and globe show <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noopener">NASA Blue Marble</a> by Reto Stöckli, NASA Earth Observatory. The nearest available 2004 composite follows the UTC replay month. It provides seasonal context. Observation times refer to the scientific layers.</p>'
+         : ""}
        ${overview
          ? '<p>Moon texture: James Hastings-Trew / <a href="http://planetpixelemporium.com/planets.html" target="_blank" rel="noopener noreferrer">JHT’s Planetary Pixel Emporium</a>, distributed with CesiumJS.</p>'
          : ""}
-       ${typeof terrainCredit !== "undefined" ? `<p>The 3D globe uses ${terrainCredit} via
+       ${typeof placeCredit !== "undefined" && !solar ? `<p>${placeCredit}</p>` : ""}
+       ${typeof terrainCredit !== "undefined" && !offlineImagery ? `<p>The 3D globe uses ${terrainCredit} via
          <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>.
          Elevation is approximate and changes with tile resolution. The surface is a static reference and can predate eruptions.
          Heights are resampled at natural scale, with negative elevations shown at sea level.
@@ -410,7 +414,9 @@ function mountAtlas(model) {
          © Commonwealth of Australia (Geoscience Australia, 2017),
          © Environment Agency copyright or database right (UK, 2015, all rights reserved)
          and Crown copyright © 2011 Land Information New Zealand and the New Zealand Government (all rights reserved).</p></details>` : ""}
-       <p>Static NASA Earth Observatory Blue Marble (2004) and Black Marble (2016), water mask by Matt Eason, borders by Natural Earth. Resized <a target="_blank" href="https://www.solarsystemscope.com/textures/">Solar System Scope clouds</a> under <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cloud cover is static. Star panorama by <a href="https://svs.gsfc.nasa.gov/4851/" target="_blank" rel="noopener">NASA Goddard Scientific Visualization Studio and ESA/Gaia/DPAC</a>. Zooming into the Cesium globe or 2D map requests Sentinel-2 imagery from EOX. This static 2016 mosaic is for geographic context. Night lights and clouds fade at close range to reveal the surface. The solar globe uses a NASA JPL STEREO/SDO 304 Å composite from 2012.</p>
+       <p>Static NASA Earth Observatory Blue Marble (2004) and Black Marble (2016), water mask by Matt Eason, borders by Natural Earth. Resized <a target="_blank" href="https://www.solarsystemscope.com/textures/">Solar System Scope clouds</a> under <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cloud cover is static. Star panorama by <a href="https://svs.gsfc.nasa.gov/4851/" target="_blank" rel="noopener">NASA Goddard Scientific Visualization Studio and ESA/Gaia/DPAC</a>. ${typeof archiveTiles !== "undefined" && archiveTiles?.url ? `Regional imagery from ${archiveTiles.credit}. ` : ""}${typeof offlineImagery !== "undefined" && offlineImagery
+         ? "This view uses local imagery."
+         : "Zooming into the Cesium globe or 2D map requests Sentinel-2 imagery from EOX. This static 2016 mosaic is for geographic context."} Night lights and clouds fade at close range to reveal the surface. The solar globe uses a NASA JPL STEREO/SDO 304 Å composite from 2012.</p>
         ${model.snapshotUrl ? "<p>Choose the dashboard polling interval in History. Provider coverage and collection times vary.</p>" : ""}
        ${model.snapshot ? `<small>Icechunk snapshot · ${esc(model.snapshot)}</small>` : ""}`,
     );
@@ -631,6 +637,7 @@ function mountAtlas(model) {
       showDialog(sat.name, "<p>No satellite track at this time. Move the replay to a covered interval.</p>");
       return;
     }
+    if (sat) geography?.clear();
     if (!studies) {
       if (sat) {
         if (hidden.delete(sat.group)) {
@@ -902,9 +909,13 @@ function mountAtlas(model) {
     globe.setMode(mode);
     terrain?.bind(globe.earthView, mode === "earth");
   }
+  function mapTime() {
+    return now ? Date.now() : timed ? start + cursor * step : reading.time;
+  }
   function render() {
     if ((flat && !map) || (!flat && !globe)) return;
-    const time = now ? Date.now() : timed ? start + cursor * step : reading.time;
+    const time = mapTime();
+    if (flat) map.setTime?.(time);
     if (timed && !now) {
       frame = trackAt ? trackAt(time) : cursor;
       if (frame === null && sats.some(s => s.id === selected)) return returnToEarth();
@@ -924,6 +935,7 @@ function mountAtlas(model) {
     let ctx;
     if (!flat) {
       globe.paint?.(time, timed && now);
+      geography?.draw();
       daylight?.update(time, now, timed || !!reading);
       if (solar) {
         if (system && globe.setMode) {
@@ -1062,6 +1074,7 @@ function mountAtlas(model) {
         lat: center[0],
         lon: center[1],
         zoom: kind === "lightning" ? 3 : 2,
+        time: mapTime(),
         texture: textures.day,
         onSelect: (id) => select(id),
       });
@@ -1153,6 +1166,7 @@ function mountAtlas(model) {
       });
     }
     if (!solar) terrain?.bind(globe, !flat);
+    geography?.bind(flat ? map : globe);
     if (activeCraft) {
       if (!flat && globe.track) follow(activeCraft, !!orbitFocus);
       else {
@@ -1411,6 +1425,7 @@ function mountAtlas(model) {
     $("#plus").onclick = () => (flat ? map : globe).zoomBy(1);
     $("#minus").onclick = () => (flat ? map : globe).zoomBy(-1);
     $("#reset").onclick = () => {
+      geography?.clear();
       const sat = sats.find((s) => s.id === selected);
       if (orbitFocus) aimAtOrbit(orbitFocus);
       else if (sat && (flat || !globe?.track)) {
@@ -1437,6 +1452,14 @@ function mountAtlas(model) {
         }
       };
     if (!solar) {
+      if (typeof createGeography === "function") geography = createGeography({
+        scene: $("#scene"),
+        initial: model.place,
+        beforeFocus() {
+          if (globe?.following || orbitFocus || sats.some(s => s.id === selected)) returnToEarth();
+          if (trueScale) $("#height-mode").click();
+        },
+      });
       $("#toGlobe").onclick = () => switchMode(false);
       $("#toTiles").onclick = () => switchMode(true);
     }
@@ -1534,6 +1557,7 @@ function mountAtlas(model) {
     daylight?.destroy();
     disposePlayer?.();
     if (wide) wide.onchange = null;
+    geography?.destroy();
     map?.destroy();
     globe?.destroy();
   };

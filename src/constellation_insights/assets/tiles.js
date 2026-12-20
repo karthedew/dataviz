@@ -2,19 +2,42 @@
 // and its CC BY 4.0 attribution together. See tiles.md for provider terms.
 const tileCreditLink = (url, text) =>
   `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:inherit">${text}</a>`;
+// A local archive stays offline unless the operator enables public layers.
+// Embedded offline figures retain a null URL and only draw the bundled base.
+const archiveTiles = typeof regionalImagery !== "undefined" ? regionalImagery : null;
+const offlineImagery = !!archiveTiles && !archiveTiles.online;
+const marbleMonths = typeof blueMarble === "undefined" ? [] : Object.values(blueMarble ?? {});
+// A partial installation still covers the calendar. Search cyclically so
+// January can use December, preferring the earlier month on equal distances.
+function blueMarbleFor(ms = Date.now()) {
+  if (marbleMonths.length < 2) return marbleMonths[0] ?? null;
+  const month = new Date(ms).getUTCMonth();
+  for (let d = 0; d <= 6; d++) {
+    const source = blueMarble[(month - d + 12) % 12 + 1] ?? blueMarble[(month + d) % 12 + 1];
+    if (source) return source;
+  }
+  return null;
+}
+
+// The 500 m mosaic resolves roughly zoom 8. A common cutoff keeps detail
+// layers stable through month changes, even for mixed-resolution archives.
+const marbleZoom = marbleMonths.length && marbleMonths.every(source => source.minZoom <= 5)
+  ? Math.min(8, ...marbleMonths.map(source => source.maxZoom)) : 0;
 const earthTiles = {
   url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-  minZoom: 5,
+  minZoom: Math.max(5, marbleZoom + 1),
   maxZoom: 14,
   credit: `${tileCreditLink("https://maps.eox.at/", "EOxCloudless")}
     ${tileCreditLink("https://cloudless.eox.at/", "https://cloudless.eox.at")} by ${tileCreditLink("https://eox.at/", "EOX IT Services GmbH")}
     (Contains modified Copernicus Sentinel data 2016 &amp; 2017) ·
     ${tileCreditLink("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`,
 };
+const earthLayers = [...(offlineImagery ? [] : [earthTiles]), ...(archiveTiles?.url ? [archiveTiles] : [])];
+const imageryMaxZoom = Math.max(14, archiveTiles?.maxZoom ?? 0);
 
 // Leaflet owns the tile cache and navigation. Only the observation canvas
 // changes on each tick of the satellite replay.
-function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
+function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
   const minZoom = () => Math.max(2, Math.ceil(Math.log2(container.clientHeight / 256)));
   const map = L.map(container, {
     zoomControl: false,
@@ -22,7 +45,7 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
     zoomAnimation: false,
     fadeAnimation: false,
     minZoom: minZoom(),
-    maxZoom: earthTiles.maxZoom,
+    maxZoom: imageryMaxZoom,
     maxBounds: [
       [-85.05113, -Infinity],
       [85.05113, Infinity],
@@ -74,7 +97,7 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
 
   // Draw country outlines only at regional scales. Keeping these separate
   // avoids magnifying the coarse boundaries when a high-zoom tile is missing.
-  const outlines = L.gridLayer({ maxZoom: 6, zIndex: 3 });
+  const outlines = L.gridLayer({ maxZoom: 6, zIndex: 5 });
   outlines.createTile = ({ x, y, z }) => {
     const tile = document.createElement("canvas");
     const size = (tile.width = tile.height = 256);
@@ -89,15 +112,6 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
   };
   outlines.addTo(map);
 
-  const detail = L.tileLayer(earthTiles.url, {
-    minZoom: earthTiles.minZoom,
-    maxZoom: earthTiles.maxZoom,
-    zIndex: 2,
-    keepBuffer: 1,
-    updateWhenIdle: true,
-    updateWhenZooming: false,
-    referrerPolicy: "no-referrer",
-  });
   const credit = L.DomUtil.create("div", "tile-credit", container);
   credit.style.cssText = `position:absolute;z-index:660;left:var(--tile-credit-left,12px);
     right:var(--tile-credit-right,12px);bottom:var(--tile-credit-bottom,8px);
@@ -107,23 +121,67 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
   L.DomEvent.disableClickPropagation(credit);
   const localCredit = "NASA Blue Marble · Natural Earth";
   credit.textContent = localCredit;
-  const loaded = new Set();
-  detail.on("tileload", ({ tile }) => {
-    loaded.add(tile);
-    if (loaded.size === 1) credit.innerHTML = earthTiles.credit;
-  });
-  detail.on("tileerror", ({ tile }) => {
-    tile.style.display = "none";
-  });
-  detail.on("tileunload", ({ tile }) => {
-    if (loaded.delete(tile) && !loaded.size) credit.textContent = localCredit;
-  });
+  function tileLayer(source, zIndex) {
+    const [west, south, east, north] = source.bounds || [];
+    const detail = L.tileLayer(source.url, {
+      minZoom: source.minZoom,
+      maxZoom: imageryMaxZoom,
+      maxNativeZoom: source.maxZoom,
+      bounds: source.bounds ? [[south, west], [north, east]] : undefined,
+      zIndex,
+      keepBuffer: 1,
+      updateWhenIdle: true,
+      updateWhenZooming: false,
+      referrerPolicy: "no-referrer",
+    });
+    const loaded = new Set(), retried = new WeakSet();
+    detail.on("tileload", ({ tile }) => {
+      if (retried.has(tile)) tile.style.display = "";
+      loaded.add(tile);
+      if (loaded.size === 1) showCredits();
+    });
+    detail.on("tileerror", ({ tile }) => {
+      tile.style.display = "none";
+      // Retry a transient public network failure once while still in view.
+      // Missing archive tiles are expected at gaps in local coverage.
+      if (source !== earthTiles || retried.has(tile)) return;
+      retried.add(tile);
+      setTimeout(() => {
+        if (tile.isConnected && navigator.onLine) tile.src = tile.src;
+      }, 750);
+    });
+    detail.on("tileunload", ({ tile }) => {
+      if (loaded.delete(tile) && !loaded.size) showCredits();
+    });
+    return { source, detail, loaded, active: false };
+  }
+  const details = earthLayers.map((source, index) => tileLayer(source, 3 + index));
+  let monthly;
+  function setTime(ms) {
+    const source = blueMarbleFor(ms);
+    if (!source || monthly?.source === source) return;
+    monthly?.detail.remove();
+    monthly = tileLayer(source, 2);
+    monthly.detail.addTo(map);
+  }
+  function showCredits() {
+    const active = details.filter(({ loaded }) => loaded.size);
+    if (monthly?.loaded.size) active.unshift(monthly);
+    if (active.length) credit.innerHTML = active.map(({ source }) => source.credit).join(" · ");
+    else credit.textContent = localCredit;
+  }
   function connectivity() {
-    if (navigator.onLine) detail.addTo(map);
-    else detail.remove();
+    for (const item of details) {
+      const active = item.source === archiveTiles || navigator.onLine;
+      if (active === item.active) continue;
+      item.active = active;
+      if (active) item.detail.addTo(map);
+      else item.detail.remove();
+    }
   }
   window.addEventListener("online", connectivity);
   window.addEventListener("offline", connectivity);
+  setTime(time);
   connectivity();
 
   const canvas = L.DomUtil.create("canvas", "observations", map.getPane("overlayPane"));
@@ -272,13 +330,32 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect }) {
     map.fitBounds(boundary.getBounds(), {
       paddingTopLeft: [15, 28],
       paddingBottomRight: [50, 43],
-      maxZoom: earthTiles.maxZoom,
+      maxZoom: imageryMaxZoom,
       animate: false,
     });
   }
 
   return {
+    setTime,
     setRegion,
+    paths: canvas,
+    focusPlace(lat, lon, zoom) {
+      map.setView([lat, lon], zoom, { animate: false });
+    },
+    onViewChange(listener) {
+      map.on("move resize", listener);
+      return () => map.off("move resize", listener);
+    },
+    placeView(labels) {
+      L.DomUtil.setPosition(labels, map.containerPointToLayerPoint([0, 0]));
+      const b = map.getBounds();
+      return {
+        zoom: map.getZoom(),
+        bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+        worldWidth: map.getPixelWorldBounds().getSize().x,
+        project: (lon, lat) => map.latLngToContainerPoint([lat, lon]),
+      };
+    },
     zoomBy(delta) {
       map.setZoom(map.getZoom() + delta);
     },

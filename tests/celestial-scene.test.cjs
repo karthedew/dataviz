@@ -73,7 +73,7 @@ function sceneHarness({moonTexture = "/assets/textures/moon.jpg?v=local"} = {}) 
     return promise;
   };
   const frame = vm.createContext({
-    Cesium:C, THREE:libraries.THREE, navigator:{onLine:false}, devicePixelRatio:1,
+    Cesium:C, THREE:libraries.THREE, navigator:{onLine:false}, offlineImagery:false, devicePixelRatio:1,
     textures:{moon:moonTexture}, performance,
     document:{createElement:element},
     window:{
@@ -87,6 +87,7 @@ function sceneHarness({moonTexture = "/assets/textures/moon.jpg?v=local"} = {}) 
   for (const file of ["globe.js", "ephemeris.js", "cesium-globe.js", "space.js"])
     vm.runInContext(fs.readFileSync(path.join(assets, file), "utf8"), frame);
   frame.createEarthImagery = () => ({show:false});
+  frame.blueMarbleFor = () => null;
   frame.createEarthLighting = () => ({uniforms:{}});
   return {frame, el, markers, scenes, frames, listeners, imageRequests};
 }

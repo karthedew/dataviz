@@ -162,11 +162,15 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
   const map = createTiles($("#tiles"), {
     lat: site.lat,
     lon: site.lon,
+    time: start,
     zoom: 9,
     texture: textures.day,
     onSelect: inspect,
   });
+  const geography = typeof createGeography === "function" && createGeography({ scene: $("#scene") });
+  if (geography) geography.bind(map);
   function fit() {
+    if (geography) geography.clear();
     map.setRegion(site.lat, site.lon, radius, site.name);
   }
   function jump(ms) {
@@ -273,6 +277,7 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
     if ($("#v-read")) $("#v-read").onclick = () => browse(layers[2], [report]);
   }
   function render() {
+    map.setTime?.(time);
     const pct = fraction(time) * 100;
     const width = Math.min(pct, (100 * hours * 3600000) / span);
     slider.value = time - start;
@@ -446,6 +451,7 @@ function mountVolcano(spec, { showDialog, coordinates, query, link }) {
   }
   return () => {
     cancelAnimationFrame(animation);
+    if (geography) geography.destroy();
     map.destroy();
   };
 }

@@ -39,10 +39,87 @@ uv run --locked constellation-insights serve
 | Edit a satellite’s SOH notebook | `uv run marimo edit notebooks/soh/goes_19.py --watch` |
 | Change the aggregation or model in Python | `uv run --locked marimo edit notebooks/analysis.py -- --study=space_weather` |
 | Produce a self-contained HTML file | `uv run constellation-insights export --output .local/orbital.html` |
+| Download and build all twelve NASA Blue Marble months | `uv run scripts/imagery/blue_marble.py --all --download` |
 | Run the Python and JavaScript tests | `uv run pytest -q`, `node --test tests/*.test.cjs` |
 | Check the notebooks and source | `uv run marimo check --strict notebooks`, `uv run ruff check`, `uv run ruff format --check` |
 
 Run these in the project environment. The notebooks import the editable Python package in this checkout. The included imagery, plots and observations work offline. Both Earth views load finer [Sentinel-2 imagery](src/constellation_insights/assets/tiles.md) from EOX at levels 5–14. With WebGL 2, **3D Globe** also loads [Mapzen elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS. Neither service requires an API key. The globe uses bundled NASA imagery and a smooth WGS84 surface offline.
+
+## Places and offline imagery
+
+Open **Places** beside **3D Globe** and **2D Map**, or use the pin in the
+storm and volcano map controls. Search for `Denver, CO`, `São Paulo` or
+`39.73915, -104.9847`. Use the arrow keys and Enter to pick a match.
+The pin follows you between projections. **Show city names** hides or shows
+other cities. Searching moves the camera and leaves the observation selection,
+storm region and replay time intact.
+
+The [bundled GeoNames index](scripts/geography/README.md) covers 34,297 cities
+and capitals in 244 countries and territories. It works without an API key
+or internet access, including in exported HTML. It does not index addresses or
+businesses. Search text stays in the browser. With the default online imagery,
+tile requests can reveal the area in view.
+
+Use the same places in Python. A city name or a `Place` works as the `center`
+of `plots.earth`, `plots.tiles` and `plots.replay`. Filter measurements explicitly
+when an analysis needs a distance cutoff.
+
+```python
+import constellation_insights as ci
+from constellation_insights import plots
+
+denver = ci.places.search("Denver, Colorado")
+plots.earth(center=denver)
+
+# With an xarray observation dataset in the notebook
+nearby = ci.places.within(observations, denver, radius_km=100)
+```
+
+For **global offline imagery**, run the [Blue Marble builder](scripts/imagery/NASA.md)
+from the checkout while connected. It downloads 5.14 GB from NASA, checks
+the source images and builds 3.66 GB of local tiles. Rerun the same command
+to resume after an interruption. The archives stay outside Git.
+
+```sh
+uv run scripts/imagery/blue_marble.py --all --download
+```
+
+Start the app with the archive directory. This enables the monthly imagery
+and keeps online detail available when connected.
+
+```sh
+CONSTELLATION_INSIGHTS_BLUE_MARBLE="$PWD/.local/blue-marble" \
+  uv run --locked constellation-insights serve
+```
+
+The map and globe select a 2004 composite by the replay's UTC month.
+Use it for seasonal context. The scientific layers carry the actual
+observations. Partial installations use the nearest month. The monthly
+archives cover zoom levels 0–8, with the bundled texture at the poles.
+
+For **local aerial detail**, [prepare a regional raster
+archive](src/constellation_insights/assets/tiles.md#offline-regional-imagery).
+For example, after [preparing the Denver sample](scripts/imagery/README.md),
+start the app with the dependencies already installed.
+
+```sh
+CONSTELLATION_INSIGHTS_STORAGE=local \
+CONSTELLATION_INSIGHTS_MBTILES="$PWD/.local/denver.mbtiles" \
+  uv run --offline --locked constellation-insights serve
+```
+
+Open [the app](http://127.0.0.1:8765/) and choose **Places → View offline
+imagery**. Set both archive variables to layer the regional photos over
+monthly Blue Marble. Embedded notebooks and standalone HTML retain place
+search and the bundled global base. The archives stay on the server.
+
+For **global imagery with local detail**, add
+`CONSTELLATION_INSIGHTS_IMAGERY=hybrid` to the server environment alongside
+either or both archives. Connected browsers request Sentinel-2 tiles from EOX
+at zoom 9–14 with the monthly archives, or 5–14 without them. The globe also
+requests terrain from AWS. Set `CONSTELLATION_INSIGHTS_IMAGERY=offline` to
+disable both providers. Restart the server and reload open tabs after
+changing modes.
 
 ## Run with live data
 

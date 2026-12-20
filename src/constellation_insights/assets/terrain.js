@@ -188,7 +188,8 @@ function createTerrainControls() {
     },
     update({ tilt: angle, heading: bearing, close, elevation }) {
       const level = close && elevation > 1 ? Math.round(elevation) : 0;
-      const state = [Math.round(angle), Math.round(bearing) % 360, level, navigator.onLine];
+      const available = !offlineImagery && navigator.onLine;
+      const state = [Math.round(angle), Math.round(bearing) % 360, level, available];
       const key = state.join("/");
       if (key === previous) return;
       previous = key;
@@ -204,8 +205,8 @@ function createTerrainControls() {
       $("#oblique").classList.toggle("active", !!angle);
       button.classList.toggle("lit", !!angle || !!bearing);
       const status = $("#terrain-elevation");
-      status.hidden = navigator.onLine && !level;
-      status.textContent = navigator.onLine
+      status.hidden = available && !level;
+      status.textContent = available
         ? "Center elevation ≈ " + level.toLocaleString() + " m"
         : "Offline · elevation tiles unavailable";
     },
