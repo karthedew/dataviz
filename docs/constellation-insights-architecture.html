@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An architecture review of Constellation Insights, the application’s Overview globe, configurable phenomenology products and reusable Atlas views in Marimo notebooks.">
+  <title>Constellation Insights · Organization and architecture review</title>
+  <style>
+    :root {
+      --ink: #11243e;
+      --text: #34465d;
+      --dim: #53677f;
+      --accent: #165ac1;
+      --bluewash: #eef5ff;
+      --teal: #007367;
+      --hair: #dbe3ec;
+      --mist: #f5f8fb;
+      --navy: #0e233c;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --page: min(1176px, 90vw);
+      --top: 76px;
+    }
+    * { box-sizing: border-box }
+    html { scroll-padding-top: calc(var(--top) + 24px) }
+    body {
+      margin: 0;
+      font: 16px/1.65 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: white;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px }
+    a:hover { text-decoration-thickness: 2px }
+    :focus-visible { outline: 3px solid #de7716; outline-offset: 3px }
+    ::selection { background: #c2e4ff; color: #08213d }
+    figure, p, h1, h2, h3, dl, dd, ol, pre { margin: 0 }
+    h1, h2, h3, strong, dt, th { color: var(--ink); font-weight: 650 }
+    h1, h2, h3 {
+      font-family: "Inter Display", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      line-height: 1.12;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2.4rem, 4.08vw, 3.5rem); letter-spacing: -.043em }
+    h2 { font-size: clamp(2rem, 3.3vw, 2.8rem); letter-spacing: -.035em }
+    h3 { font-size: 1.35rem; margin: 1.55em 0 .55em; letter-spacing: -.02em }
+    p + p { margin-top: .8em }
+    code, pre { font: .91em/1.55 var(--mono); font-variant-ligatures: none }
+    code { color: #154d89 }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere }
+    pre code { font: inherit; color: inherit }
+    .fine { color: var(--dim); font-size: .9em }
+    .eyebrow, .contents-title, .label {
+      font: 600 .76rem/1.4 var(--mono);
+      letter-spacing: .095em;
+      text-transform: uppercase;
+    }
+    .eyebrow { color: var(--accent); margin-bottom: 14px; display: flex; align-items: center; gap: 12px }
+    .eyebrow b { display: inline-flex; gap: 12px; align-items: center; flex: none; white-space: nowrap }
+    .eyebrow b::after { content: ""; background: #89b5ed; width: 28px; height: 1px }
+    .intro { margin: 15px 0 26px; font-size: 1.17rem; line-height: 1.58; max-width: 72ch; text-wrap: pretty }
+    .skip { position: absolute; left: -1000px }
+    .skip:focus { top: 10px; left: 10px; padding: 8px; background: white; z-index: 5 }
+    .mast { position: sticky; top: 0; background: white; border-bottom: 1px solid var(--hair); z-index: 3 }
+    .mast-inner, .brand, .tools, button { display: flex; align-items: center }
+    .mast-inner { margin: auto; width: var(--page); height: var(--top); justify-content: space-between; gap: 15px }
+    .brand { gap: 12px; text-decoration: none; font-size: 1.12rem; font-weight: 680; color: var(--ink); letter-spacing: -.035em }
+    .brand svg { width: 42px; height: 42px }
+    .brand span { padding-left: 18px; border-left: 1px solid #cad5e1; margin-left: 6px; color: var(--dim); font-size: .93rem; letter-spacing: -.01em; font-weight: 450 }
+    .tools { gap: 24px; color: var(--dim); font-size: .87rem }
+    button { font: inherit; color: var(--ink); font-weight: 550; gap: 9px; border: 1px solid #cad5e1; background: white; border-radius: 7px; padding: 6px 13px; cursor: pointer }
+    button:hover { background: var(--mist) }
+    [hidden] { display: none !important }
+    .spread {
+      width: var(--page);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 18.5% minmax(0, 1fr);
+      gap: 5.5%;
+      align-items: start;
+      padding: 52px 0 0;
+    }
+    nav { position: sticky; top: calc(var(--top) + 52px); max-height: calc(100vh - var(--top) - 60px); overflow: auto }
+    .contents-title { color: var(--dim); margin: 2px 0 19px 15px }
+    nav a {
+      display: flex;
+      gap: 13px;
+      align-items: baseline;
+      text-decoration: none;
+      border-left: 2px solid var(--hair);
+      padding: 11px 8px 11px 14px;
+      color: var(--dim);
+      font-size: .92rem;
+      font-weight: 500;
+      letter-spacing: -.01em;
+    }
+    nav a span { font: .81rem var(--mono) }
+    nav a:hover { color: var(--accent); background: var(--mist) }
+    nav a[aria-current] { border-color: var(--accent); color: var(--accent); background: var(--bluewash); font-weight: 650 }
+    nav a:focus-visible { outline-offset: -3px }
+    main { min-width: 0 }
+    section { padding-bottom: 64px }
+    section + section { padding-top: 56px; border-top: 1px solid var(--hair) }
+    .compare {
+      border-radius: 14px;
+      background-color: var(--navy);
+      background-image: radial-gradient(#a6d0ff18 1px, transparent 1.15px);
+      background-size: 14px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px 8%;
+      padding: 28px 4%;
+      margin: 0 0 25px;
+      color: #e7f2ff;
+      position: relative;
+    }
+    .compare h3 { color: white; font-size: 1.21rem; font-weight: 570; margin: 0 0 8px }
+    .compare .label { color: #91bdff; display: block; margin-bottom: 8px }
+    .compare .next .label { color: #64e7d2 }
+    .compare p { color: #d3e1f2; font-size: .92rem; line-height: 1.55 }
+    .window { width: 100%; display: block; margin: 15px 0 14px }
+    .compare::after { content:""; position: absolute; top: 8%; bottom: 20%; left: 50%; border-left: 1px solid #38506a }
+    .compare figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 26px;
+      font-size: .8rem;
+      line-height: 1.3;
+      align-items: center;
+      grid-column: 1/-1;
+      border-top: 1px solid #38506a;
+      padding-top: 16px;
+    }
+    .key { display: flex; align-items: center; gap: 8px }
+    .key::before { content: ""; width: 14px; height: 9px; border-radius: 2px; background: #254a84; border: 1.5px solid #90bdff }
+    .key + .key::before { background: #0a464c; border-color: #64e7d2 }
+    .rows { border-top: 1px solid var(--hair); margin: 18px 0 }
+    .rows > div { display: grid; grid-template-columns: 23% 1fr; gap: 3%; padding: 14px 0; border-bottom: 1px solid var(--hair) }
+    .rows dd, .rows dt { font-size: .96em }
+    .note { border-left: 3px solid var(--accent); background: var(--bluewash); padding: 16px 22px; margin-top: 24px }
+    .note p { color: #284462 }
+    .note strong { color: #114a96 }
+    .note a { font-weight: 580 }
+    .note h3 { margin: 0 0 8px; font-size: 1.22em }
+    .tree { margin: 14px 0 22px; padding: 12px 22px; border: 1px solid var(--hair); border-radius: 10px; background: var(--mist) }
+    .tree div, .commands div { display: grid; align-items: baseline; grid-template-columns: 52% 1fr; gap: 3%; padding: 7px 0; font-size: .94rem }
+    .tree div + div { border-top: 1px solid #e4eaf0 }
+    .tree dt, .commands dt { min-width: 0; font-weight: 500 }
+    .tree .indent { display: flex; align-items: baseline }
+    .indent::before { content: "↳"; color: #6281ab; margin: 0 9px 0 10px }
+    .commands { margin: 0 0 16px }
+    .commands div { grid-template-columns: 38% 1fr; padding: 5px 0 }
+    .commands code { color: var(--teal) }
+    .route { padding: 0; list-style: none; margin: 24px 0 20px; counter-reset: station }
+    .route li { position: relative; padding: 0 0 21px 50px; counter-increment: station }
+    .route li:last-child { padding-bottom: 0 }
+    .route li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; border-left: 1px solid #9bbce7 }
+    .route li::before {
+      content: counter(station);
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      background: var(--bluewash);
+      border: 1px solid #bad6fa;
+      border-radius: 50%;
+      color: var(--accent);
+      font: 600 .91em var(--mono);
+    }
+    .route strong { display: block; font-size: 1.035em; line-height: 1.9; margin-bottom: 2px }
+    .route p { font-size: .95em }
+    .route strong code { font-weight: 550 }
+    .wire { margin: 20px 0; color: var(--ink); text-align: center; font-size: .89rem }
+    .wire .host { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 10px 15px; background: #18395f; color: white; border-radius: 9px 9px 0 0 }
+    .wire .host strong { color: white; font-weight: 600 }
+    .wire .host span { font-family: var(--mono); font-size: .92em; color: #c7e5ff }
+    .scope { display: grid; gap: 6px; border: 1px solid #acd3d3; border-top: 0; padding: 8px; border-radius: 0 0 9px 9px; background: #f2fbfa }
+    .scope > div { display: grid; gap: 6px; grid-auto-flow: column; grid-auto-columns: 1fr }
+    .scope .upper { grid-template-columns: 18fr 40fr 33fr }
+    .scope span { display: grid; align-content: center; border: 1px solid #b5dbd6; background: white; border-radius: 4px; padding: 9px 6px; color: #164b4b; line-height: 1.45 }
+    .scope span b { color: #00695d }
+    .scope .upper span { background: #e0f4f0; padding-block: 16px }
+    .wire figcaption { color: var(--dim); margin-top: 10px; text-align: left; line-height: 1.5 }
+    table { width: 100%; border-collapse: collapse; font-size: .92em; margin: 18px 0; font-variant-numeric: tabular-nums }
+    th, td { text-align: left; border-bottom: 1px solid var(--hair); padding: 10px 12px }
+    thead th { font-size: .92em; background: var(--mist) }
+    tbody th { font-weight: 560 }
+    .models :is(td,th):nth-child(2), .models :is(td,th):last-child { text-align: right }
+    .models .count { color: var(--teal); font-weight: 600; white-space: nowrap }
+    .count i { float: left; width: 58px; height: 8px; margin: .55em 12px 0 0; background: linear-gradient(to right, #108979 var(--share), #e0ecea var(--share)) }
+    .models .highlight { background: #edf9f6 }
+    .config { padding: 18px 22px; margin: 16px 0; background: var(--navy); color: #f4f9ff; border-radius: 8px }
+    .config b { color: #9dc7ff; font-weight: 500 }
+    .config em { color: #78e5d6; font-style: normal }
+    .tests { padding-left: 1.3em; margin-top: 12px }
+    .tests li { padding-left: .35em; margin: 8px 0 }
+    .tests li::marker { color: var(--accent); font-weight: 650 }
+    .org { margin: 22px 0; border-radius: 10px; border: 1px solid var(--hair); overflow: hidden }
+    .org > div { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch }
+    .org figcaption { padding: 12px 20px; background: var(--navy); color: white; font-weight: 550 }
+    .org figcaption code { color: #a6dcff }
+    .org dl { padding: 18px 20px }
+    .org dt { color: var(--accent); font-size: .9em; margin-bottom: 7px }
+    .org dd { font-size: .93em }
+    .org dd + dd { margin-top: 10px }
+    .org dl + span { align-self: center; font-size: 1.8rem; color: #668bac }
+    .org dl:last-child dt, .org dl:last-child code { color: var(--teal) }
+    .questions { margin: 20px 0 26px; border-top: 1px solid var(--hair) }
+    .questions div { padding: 20px 0 20px 52px; border-bottom: 1px solid var(--hair); position: relative }
+    .questions dt { font-size: 1.14em; line-height: 1.4; margin-bottom: 7px; letter-spacing: -.015em }
+    .questions dt span { position: absolute; left: 0; top: 22px; font: 600 1rem var(--mono); color: var(--accent) }
+    .questions dd { font-size: .97em }
+    footer { border-top: 1px solid var(--hair); padding: 20px 0 40px; color: var(--dim); font-size: .85rem }
+    footer a { display: inline-block; margin-top: 12px }
+
+    @media screen and (max-width: 1100px) {
+      :root { --page: 93vw }
+      .spread { grid-template-columns: 20% minmax(0, 1fr); gap: 4% }
+      nav a { gap: 10px; padding-left: 10px; font-size: .86rem }
+      .tree div { grid-template-columns: 50% 1fr }
+      .compare { gap: 22px 6%; padding-inline: 3% }
+      .count i { width: 38px }
+    }
+    @media screen and (max-width: 900px) {
+      :root { --page: min(92vw, 760px); --top: 64px }
+      .spread { display: block; padding-top: 12px }
+      nav { position: static; max-height: none; display: flex; gap: 0 20px; flex-wrap: wrap; padding-bottom: 10px; margin: 0 0 32px; border-bottom: 1px solid var(--hair) }
+      nav a, nav a[aria-current] { padding: 6px 0; gap: 5px; border: 0; background: transparent; color: var(--accent) }
+      nav span, .contents-title { display: none }
+      .brand span { display: none }
+      section { padding-bottom: 42px }
+      section + section { padding-top: 42px }
+    }
+    @media screen and (max-width: 680px) {
+      :root { --page: min(90vw, 530px) }
+      .brand { gap: 7px; font-size: 1rem }
+      .brand svg { height: 32px; width: 32px }
+      .tools time { display: none }
+      .tools button { padding: 8px }
+      .tools button span { display: none }
+      body { font-size: .965rem }
+      .eyebrow { font-size: .69rem; letter-spacing: .07em; gap: 8px }
+      .eyebrow b { gap: 8px }
+      .eyebrow b::after { width: 18px }
+      h1 { font-size: clamp(1.85rem, 8vw, 2.4rem) }
+      .intro { font-size: 1.07rem; margin: 13px 0 20px }
+      nav { column-gap: 15px; margin-bottom: 26px }
+      nav a { font-size: .83rem; padding-block: 4px }
+      .compare { grid-template-columns: 1fr; padding: 22px 6%; gap: 22px }
+      .compare::after { display: none }
+      .compare .next { padding-top: 21px; border-top: 1px solid #38506a }
+      .compare .window { max-width: 390px; margin: 12px auto }
+      .compare figcaption { gap: 8px 16px }
+      .rows > div, .tree div, .commands div { grid-template-columns: 1fr; gap: 3px; padding: 10px 0 }
+      .commands div { padding: 7px 0 }
+      .tree, .config, .note { padding: 13px 15px }
+      .tree .indent + dd { padding-left: 1.6em }
+      .config { font-size: .81em }
+      .config .visibility { display: inline-block; margin-left: 2ch }
+      .route li { padding-left: 42px }
+      .route strong { line-height: 1.45; padding-top: 4px; margin-bottom: 6px }
+      .scope > div, .scope .upper { grid-template-columns: 1fr; grid-auto-flow: row }
+      .scope .upper span { padding-block: 8px }
+      .wire .host { text-align: left; gap: 3px 18px }
+      .count i { display: none }
+      .models { font-size: .84em }
+      .models :is(td,th) { padding: 9px 4px }
+      .models { overflow-wrap: normal }
+      .models thead th:last-child { white-space: nowrap }
+      .org > div { grid-template-columns: 1fr }
+      .org dl + span { transform: rotate(90deg); justify-self: center; line-height: 1 }
+      .org dl { padding: 14px }
+      .questions div { padding-left: 35px }
+      .questions dt { font-size: 1.08em }
+    }
+    @page { margin: 13mm 14mm }
+    @media print {
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+      body { font-size: 10.2pt; line-height: 1.41 }
+      :root { --page: 100%; --top: 42px }
+      .mast { position: static; margin-bottom: 19pt }
+      .mast-inner { padding-bottom: 10pt }
+      .brand { font-size: 12pt }
+      .brand svg { width: 30px; height: 30px }
+      nav, button, .skip, footer a { display: none }
+      .spread { display: block; padding: 0 }
+      section { padding-bottom: 0 }
+      section + section { break-before: page; border: 0; padding-top: 0 }
+      h1 { font-size: 28pt }
+      h2 { font-size: 24pt }
+      h3 { font-size: 14pt; margin: 1.1em 0 .45em }
+      h1, h2, h3 { break-after: avoid }
+      .eyebrow { font-size: 9pt; margin-bottom: 8pt }
+      .intro { font-size: 11.8pt; margin: 9pt 0 13pt; line-height: 1.44 }
+      .compare { padding: 16pt 4%; margin-bottom: 12pt; row-gap: 12pt }
+      .compare h3 { font-size: 13pt }
+      .compare p, .wire, .tools, footer { font-size: 9.65pt }
+      .window { margin: 10px 0 }
+      .note { margin-top: 14pt; padding: 9pt 13pt }
+      .rows, table, .tree, .wire, .org, .route, .questions { margin: 12pt 0 }
+      .tree div, .commands div { font-size: 9.5pt; padding: 3pt 0 }
+      .tree { padding: 6pt 12pt }
+      .tree div { grid-template-columns: 48% 1fr }
+      .rows > div, .questions div { padding-block: 8pt }
+      .questions dt span { top: 10pt }
+      .scope span, .scope .upper span, th, td { padding: 5pt 6pt }
+      .config { padding: 9pt 14pt; line-height: 1.32; margin: 9pt 0 }
+      .route li { padding-bottom: 9pt }
+      .route strong { line-height: 1.65; padding-top: 2pt }
+      .tests li { margin: 5pt 0 }
+      figure, .note, pre, table, dl > div, li, footer { break-inside: avoid }
+      a { color: inherit; text-decoration: none }
+      footer { margin-top: 20pt; padding: 12pt 0 0 }
+    }
+  </style>
+</head>
+<body id="top">
+  <a href="#application" class="skip">Skip to review</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="#top">
+        <svg aria-hidden="true" viewBox="0 0 44 44" fill="none">
+          <circle cx="22" cy="22" r="16" fill="#112e54"/>
+          <ellipse cx="22" cy="22" rx="23" ry="8" stroke="#2b86ed" stroke-width="2" transform="rotate(-34 22 22)"/>
+          <path d="M11 10a16 16 0 0 1 20-1L16 20z" fill="#112e54"/>
+          <path d="m13 22 6-9 9 4" stroke="#91ccf7" stroke-width="1.25"/>
+          <g fill="#fff"><circle cx="13" cy="22" r="2"/><circle cx="19" cy="13" r="2"/><circle cx="28" cy="17" r="2"/></g>
+          <circle cx="35" cy="20.7" r="3.5" fill="#42e6cf" stroke="#112e54"/>
+        </svg>
+        Constellation Insights <span>Architecture review</span>
+      </a>
+      <div class="tools">
+        <time datetime="2026-12-20">20 December 2026</time>
+        <button type="button" id="print" hidden aria-label="Print this review">
+          <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/>
+          </svg>
+          <span>Print</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="spread">
+    <nav aria-label="Review sections">
+      <p class="contents-title">In this review</p>
+      <a href="#application"><span>01</span> Application</a>
+      <a href="#atlas"><span>02</span> Atlas layers</a>
+      <a href="#repository"><span>03</span> Repository</a>
+      <a href="#state"><span>04</span> Shared state</a>
+      <a href="#lightning"><span>05</span> Lightning study</a>
+      <a href="#health"><span>06</span> Satellite health</a>
+      <a href="#science"><span>07</span> Science platform</a>
+      <a href="#decisions"><span>08</span> Review questions</a>
+    </nav>
+
+    <main>
+      <section id="application" aria-labelledby="title">
+        <div class="eyebrow"><b>01</b> Architecture · Discussion draft</div>
+        <h1 id="title">One app, independent notebooks</h1>
+        <p class="intro">The application owns the main globe and chooses which satellite tracks, measurements and model results appear on it. Each Marimo notebook can use Atlas’s 3D globe or 2D Earth map with its own layers.</p>
+
+        <figure class="compare" aria-label="Two uses of the same Atlas renderers under the proposed design">
+          <div>
+            <span class="label">Application · Overview</span>
+            <h3>One globe across studies</h3>
+            <svg class="window" viewBox="0 0 360 202" aria-hidden="true">
+              <defs>
+                <linearGradient id="ocean" x2=".8" y2="1">
+                  <stop stop-color="#285a92"/><stop offset="1" stop-color="#0e284e"/>
+                </linearGradient>
+                <clipPath id="earth-disc"><circle r="57"/></clipPath>
+                <g id="earth">
+                  <circle r="57" fill="url(#ocean)"/>
+                  <g clip-path="url(#earth-disc)">
+                    <g stroke="#89beff" stroke-width=".75" opacity=".49" fill="none">
+                      <ellipse rx="20" ry="57"/><ellipse rx="42" ry="57"/>
+                      <path d="M0-58V58M-59 0H59M-60-32Q0-17 60-32M-60 32Q0 17 60 32M-44-48Q0-38 44-48M-44 48Q0 38 44 48"/>
+                    </g>
+                    <g fill="#6190bf" stroke="#9ac4eb" stroke-width=".75" opacity=".88">
+                      <path d="m-48-34 6-7 14-9 11-2 6 6 5-4 7 2-6 6 9 4 2-8 9 4 5 6-7 1-10 6-4 6 2 7-4-4-5-1-2 5 3 4 5-2-2 4 7 6 4-1-2 3-7-2-6-5-9-4-7-9-5-8-7-4-1-6z"/>
+                      <path d="m5-3 8-4 6 3 6 1 4 7 11 5 4 5-3 6-5 3-3 9-6 4-4 8-6 5 1 6-5-1-2-9 2-13 1-7-7-6-5-10 1-4z"/>
+                      <path d="m1-15 12 2 5 3-10-1zM18-52l14 1-6 7-5 3-4-5z"/>
+                    </g>
+                    <path d="m-24-17 9-8 10 1 13-6m-23 5 6 10 4-9" fill="none" stroke="#ffdc89"/>
+                    <g fill="#ffdc89"><circle cx="-24" cy="-17" r="2.3"/><circle cx="-15" cy="-25" r="2.3"/><circle cx="-9" cy="-15" r="2"/><circle cx="-5" cy="-24" r="2"/><circle cx="8" cy="-30" r="2.3"/></g>
+                  </g>
+                  <circle r="57" stroke="#83bcff" stroke-width="1.5" fill="none"/>
+                  <path d="M-57 6C-133 94 128-92 57-5" fill="none" stroke="#b7e0ff" stroke-width="1.5"/>
+                  <g transform="translate(60 -23) rotate(-32)" fill="#f1f7ff">
+                    <path d="M-11-3h6v6h-6zM-3-4h6v8h-6zM5-3h6v6H5z"/>
+                  </g>
+                </g>
+                <g id="toolbar">
+                  <rect x="1" y="1" width="358" height="34" rx="6" fill="#203e70" stroke="#85b6ff" stroke-width="1.4"/>
+                  <path d="M15 13h13m-13 5h13m-13 5h13" stroke="#cee3ff" stroke-width="1.6"/>
+                  <circle cx="290" cy="18" r="6" fill="none" stroke="#cee3ff" stroke-width="1.4"/>
+                  <path d="M290 14v4l3 2" fill="none" stroke="#cee3ff" stroke-width="1.4"/>
+                  <g fill="#f5f9ff" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="550">
+                    <text x="40" y="23">Shared toolbar</text><text x="303" y="23">6h UTC</text>
+                  </g>
+                </g>
+                <g id="chart">
+                  <path d="M0 0H102M0 14H102M0 28H102" stroke="#376467"/>
+                  <path d="M0 24 9 22 17 9 23 14 33 13 41 21 46 23 55 9 61 19 68 12 74 1 81 9 87 7 96 17 102 12" stroke="#66e5d3" stroke-width="2" fill="none"/>
+                </g>
+              </defs>
+              <use href="#toolbar"/>
+              <rect x="1" y="42" width="358" height="159" rx="6" fill="#162f54" stroke="#85b6ff" stroke-width="1.4"/>
+              <path d="M141 42v159M1 87h140" stroke="#4d6e9a"/>
+              <use href="#earth" transform="translate(250 111) scale(.99)"/>
+              <g font-family="Inter, Arial, sans-serif" font-size="13" fill="#d2e6ff">
+                <text x="250" y="190" text-anchor="middle">3D globe</text>
+                <text x="16" y="69" font-weight="600">Bodies</text>
+                <text x="16" y="109" font-weight="600">Layers</text>
+                <text x="36" y="131">Satellites</text>
+                <text x="36" y="150">Flashes</text>
+                <text x="36" y="169">Storm cells</text>
+                <text x="36" y="188">Fire detections</text>
+              </g>
+              <path d="m113 61 5 5 5-5" fill="none" stroke="#85b6ff" stroke-width="2"/>
+              <circle cx="20" cy="126" r="4" fill="#a8ceff"/>
+              <circle cx="20" cy="145" r="4" fill="#ffdc89"/>
+              <circle cx="20" cy="164" r="4" fill="none" stroke="#92accb" stroke-width="1.4"/>
+              <path d="m20 178 5 5-5 5-5-5z" fill="#ff907a"/>
+              <path d="m271 116 4 4-4 4-4-4zM281 123l3 3-3 3-3-3zM234 77l3 3-3 3-3-3z" fill="#ff907a"/>
+            </svg>
+            <p>Overview combines satellite tracks with products from several studies. The app sets the available layers and which start visible.</p>
+          </div>
+          <div class="next">
+            <span class="label">Notebook · Lightning</span>
+            <h3>A map for one analysis</h3>
+            <svg class="window" viewBox="0 0 360 202" aria-hidden="true">
+              <use href="#toolbar"/>
+              <rect x="1" y="42" width="358" height="159" rx="6" fill="#103d45" stroke="#62dac9" stroke-width="1.4"/>
+              <path d="M1 152h358M236 42v110" stroke="#569994"/>
+              <rect x="10" y="51" width="216" height="92" rx="3" fill="#1c4059"/>
+              <path d="M10 51H226V83L212 80 199 86 192 84 188 90 178 89 171 96 175 101 173 110 167 107 161 97 152 94 143 95 139 92 134 96 123 94 120 98 123 103 116 101 109 95 96 94 82 99 74 108 66 115 67 124 71 134 85 143H56L47 133 40 117 28 105 19 86 10 83Z" fill="#306c6e" stroke="#78b6ad"/>
+              <path d="M43 51v92M86 51v92M129 51v92M172 51v92M215 51v92M10 74h216M10 97h216M10 120h216" fill="none" stroke="#c5f5eb" opacity=".23"/>
+              <path d="m71 67 10-4 19 6 4 11-5 6-17-3-12-7zM127 78l17-9 18 3 7 6-10 7-23 3Z" fill="#66e5d32c" stroke="#8af6e7" stroke-width="1.6"/>
+              <g fill="#ffdc89">
+                <circle cx="77" cy="70" r="2.7"/><circle cx="87" cy="76" r="2.7"/><circle cx="96" cy="73" r="2.7"/>
+                <circle cx="135" cy="80" r="2.7"/><circle cx="144" cy="76" r="2.7"/><circle cx="152" cy="81" r="2.7"/><circle cx="159" cy="76" r="2.7"/>
+              </g>
+              <g font-family="Inter, Arial, sans-serif" font-size="13" font-weight="550" fill="#adfff2" text-anchor="middle">
+                <text x="123" y="131" fill="#e3f5ff">2D map</text>
+                <text x="297" y="68">Lightning</text>
+                <text x="302" y="95">Flashes</text>
+                <text x="302" y="119">Storm cells</text>
+                <text x="43" y="181">Timeline</text>
+              </g>
+              <circle cx="253" cy="90" r="4" fill="#ffdc89"/>
+              <path d="m248 112 6-3 5 4-3 6-7-1z" stroke="#8af6e7" stroke-width="1.5" fill="#306c6e"/>
+              <use href="#chart" transform="translate(95 164) scale(2.4 .88)"/>
+            </svg>
+            <p>Lightning starts at the globe’s location and replay time. Its map can then move independently and show its own storm outlines.</p>
+          </div>
+          <figcaption>
+            <span class="key">Application shell</span>
+            <span class="key">Active notebook</span>
+          </figcaption>
+        </figure>
+
+        <h3>What stays shared?</h3>
+        <p>One toolbar controls navigation, the public URL and the UTC window. Each study, or <em>phenomenology</em>, defines its products. The same <a href="#atlas">Atlas renderers</a> can display them on Overview and in a notebook. A scientist can change a notebook’s model without changing the main globe.</p>
+        <p><strong>Today</strong> <code>uv run ci app</code> opens a bundled week. Lightning and Fire open beside the globe. The design above would let notebooks compose their own maps. The weekly application and science preview run separately. The <a href="#science">proposed data service</a> is optional.</p>
+        <aside class="note">
+          <p><strong>First integration test.</strong> Select GOES-19 on the globe and open its <a href="#health">State of Health notebook</a>. Can the notebook recover both the spacecraft and the exact time window, even from a direct link?</p>
+        </aside>
+      </section>
+
+      <section id="atlas" aria-labelledby="atlas-title">
+        <div class="eyebrow"><b>02</b> Atlas layers</div>
+        <h2 id="atlas-title">Which layers belong on Overview?</h2>
+        <p class="intro">Lightning can supply individual flash measurements and the storm cells a detector infers from them. Each is a separate product. A layer tells Atlas how to draw it.</p>
+        <dl class="rows">
+          <div>
+            <dt>Constellations</dt>
+            <dd>Define the satellites, instruments and stable IDs used to match spacecraft to their tracks. Overview uses this catalog for Bodies and health links.</dd>
+          </div>
+          <div>
+            <dt>Phenomenologies</dt>
+            <dd>Identify the measurements and model outputs that have a geographic location and time. Keep units, coverage and the data revision or model run with the product.</dd>
+          </div>
+          <div>
+            <dt>Application</dt>
+            <dd>Choose the products for Overview and their initial visibility. Opening the globe requires no running study notebook. Changing layer visibility leaves model results, data collection and the notebook menu alone.</dd>
+          </div>
+        </dl>
+        <h3>Example configuration for Overview</h3>
+        <p>The weekly renderer already controls visibility by study. The proposal adds a choice per product in <code>constellation-insights.toml</code>. The fields and IDs below illustrate the design.</p>
+        <pre class="config" aria-label="Proposed Atlas layer configuration"><code><b>[app.atlas]</b>
+layers = [
+  { product = <em>"lightning.flashes"</em>,     <span class="visibility">visible = true },</span>
+  { product = <em>"lightning.storm_cells"</em>, <span class="visibility">visible = false },</span>
+  { product = <em>"fire.detections"</em>,       <span class="visibility">visible = true },</span>
+]</code></pre>
+        <p>Flashes and fire detections start visible. Visitors can switch on storm outlines in Layers. Switching from 3D to 2D keeps those choices and the replay cursor. An unlisted product stays available to its study. A missing interval appears as a coverage gap.</p>
+
+        <h3>Example configuration inside Lightning</h3>
+        <p>A notebook can pass its own data to Atlas. This proposed Python call places just the Lightning layers on a 2D map. Choosing <code>view="globe"</code> would render the same layers in 3D.</p>
+        <pre class="config"><code>flash_map = ci.ui.atlas(
+    view=<em>"tiles"</em>,
+    layers=[flash_points, storm_outlines],
+)</code></pre>
+        <p class="fine">The current <code>notebooks/layers.py</code> example already combines observations, satellite tracks and derived products using <code>plots.replay()</code>. The reusable component would let authors place that Earth view beside their own controls, without embedding the full Overview page.</p>
+      </section>
+
+      <section id="repository" aria-labelledby="repo-title">
+        <div class="eyebrow"><b>03</b> Repository organization</div>
+        <h2 id="repo-title">Where does a change belong?</h2>
+        <p class="intro">With the package installed, a plain app needs just a TOML file and one Marimo notebook. It can omit Atlas. This repository also hosts spacecraft definitions, shared tools and several studies.</p>
+
+        <h3>Proposed layout for this repository</h3>
+        <dl class="tree">
+          <div>
+            <dt><code>constellation-insights.toml</code></dt>
+            <dd>Choose the shell, shared controls and the proposed <code>[app.atlas]</code> layers.</dd>
+          </div>
+          <div>
+            <dt><code>constellations/goes-r/constellation.toml</code></dt>
+            <dd>Define family defaults, instruments, members and health notebook bindings.</dd>
+          </div>
+          <div>
+            <dt><code>src/constellation_insights/server/atlas.py</code></dt>
+            <dd>Serve Overview in the host. The home route needs no notebook registration.</dd>
+          </div>
+          <div>
+            <dt><code>notebooks/phenomenologies/lightning/</code></dt>
+            <dd>Group each study’s analysis and views together.</dd>
+          </div>
+          <div>
+            <dt class="indent"><code>notebook.py</code></dt>
+            <dd>Register this one entry point for Lightning.</dd>
+          </div>
+          <div>
+            <dt class="indent"><code>charts.py · models.py · views/</code></dt>
+            <dd>Keep optional helpers and named Studio views beside the notebook.</dd>
+          </div>
+          <div>
+            <dt><code>notebooks/soh/goes_19/notebook.py</code></dt>
+            <dd>Provide one engineering grid for GOES-19.</dd>
+          </div>
+          <div>
+            <dt><code>notebooks/shared/</code></dt>
+            <dd>Share project-specific helpers across notebooks.</dd>
+          </div>
+          <div>
+            <dt><code>src/constellation_insights/</code></dt>
+            <dd>Ship reusable Atlas views, other UI, the host, configuration and time handling in one package.</dd>
+          </div>
+          <div>
+            <dt><code>phenomenologies/lightning/</code></dt>
+            <dd>Keep science declarations here. Only reviewed <code>[[app.pages]]</code> entries populate the notebook menu.</dd>
+          </div>
+        </dl>
+
+        <h3>How an author adds a study today</h3>
+        <dl class="commands">
+          <div><dt><code>uv run ci dev aurora</code></dt><dd>Create or reopen a notebook in the local editor.</dd></div>
+          <div><dt><code>uv run ci dev aurora --preview</code></dt><dd>Try the draft in the shell without changing the menu.</dd></div>
+          <div><dt><code>uv run ci register aurora</code></dt><dd>Add a page to the local TOML file.</dd></div>
+          <div><dt><code>uv run ci check</code></dt><dd>Check routes and notebook files without running cells.</dd></div>
+        </dl>
+        <p>Submit the notebook and configuration together. Maintainers review the Python and its inputs before deploying the reviewed revision in run mode. Visitors need no login. The editor stays local.</p>
+
+        <aside class="note">
+          <p><strong>Migration detail.</strong> The starter still writes <code>phenomenologies/aurora/notebook.py</code>. Moving entry points under <code>notebooks/</code> means updating the starter, registry, imports, Studio paths, styles and tests together. Two studies must be able to define their own <code>filters.py</code> without importing each other’s code.</p>
+        </aside>
+      </section>
+
+      <section id="state" aria-labelledby="state-title">
+        <div class="eyebrow"><b>04</b> Runtime and shared state</div>
+        <h2 id="state-title">What travels with a link?</h2>
+        <p class="intro">Open a six-hour Lightning link, then switch to Fire. Both studies see the same six hours. The host resolves that choice separately for every request and gives each notebook a read-only copy.</p>
+
+        <h3>Following a request through the current app</h3>
+        <ol class="route">
+          <li>
+            <strong>Browser &nbsp; <code>/p/lightning/?window=6h</code></strong>
+            <p>The public URL identifies a reviewed page and a time preset. A custom interval instead uses UTC <code>from</code> and <code>to</code> values, including the start and excluding the end.</p>
+          </li>
+          <li>
+            <strong>Starlette host &nbsp; <code>server/application.py</code></strong>
+            <p>The host asks <code>application.py</code> to validate the request. The URL wins. If a value is absent, the resolver tries a valid saved preference when enabled, then the TOML default, currently <code>24h</code>. An invalid explicit window returns an error.</p>
+          </li>
+          <li>
+            <strong>Marimo session &nbsp; <code>/notebooks/lightning/?ci_window=6h</code></strong>
+            <p>The shell passes the resolved choice to the mounted notebook in a frame. <code>ci.state()</code> returns an immutable mapping with <code>{"window": "6h"}</code>. The notebook can render ordinary Marimo outputs or use <code>ci.ui.dashboard()</code>.</p>
+          </li>
+        </ol>
+        <p class="fine">Opening a link leaves saved preferences alone. People using one browser profile share saved defaults, while open tabs retain their own URLs. Applying a different time range reloads the page and can reset local widgets.</p>
+
+        <h3>Proposed rules for linked views</h3>
+        <dl class="rows">
+          <div>
+            <dt>Application</dt>
+            <dd>The host owns the tab’s UTC range and would resolve the spacecraft ID for a health route. Only a deliberate action such as <strong>Use as application time range</strong> changes the shared clock.</dd>
+          </div>
+          <div>
+            <dt>Study</dt>
+            <dd>A workspace keeps the model, filters and selected event. Carry declared values across Studio views by stable ID and data version. A new session can reconstruct them without a shared Python variable.</dd>
+          </div>
+          <div>
+            <dt>Local interaction</dt>
+            <dd>Atlas copies the location and replay time once when a study opens from Overview. Camera motion and playback then stay local. Brushing previews a span. <strong>Filter</strong> narrows only the outputs that opted in.</dd>
+          </div>
+        </dl>
+        <aside class="note">
+          <h3>Two flares can peak at the same time</h3>
+          <p>Selecting a flare by ID can move a chart cursor to its peak. Clicking that time alone cannot identify the flare. The proposed workspace validates the selection in the browser and sends committed changes to Marimo. Only dependent cells rerun. Discard stale responses and clear the highlight if the flare disappears.</p>
+        </aside>
+      </section>
+
+      <section id="lightning" aria-labelledby="lightning-title">
+        <div class="eyebrow"><b>05</b> Study views and models</div>
+        <h2 id="lightning-title">One Lightning notebook, several views</h2>
+        <p class="intro">Today the app mounts ordinary Marimo notebooks. The proposal registers Lightning once and lets Marimo Studio discover its views from notebook metadata. Observations opens first. Models, Briefing and Bulletin can reuse the same notebook outputs.</p>
+
+        <figure class="wire">
+          <div class="host">
+            <strong>Lightning &nbsp; / &nbsp; Observations</strong>
+            <span>Shared toolbar · UTC range</span>
+          </div>
+          <div class="scope">
+            <div class="upper">
+              <span><b>Left</b>Layers</span>
+              <span><b>Atlas</b>Flash map or storm replay</span>
+              <span><b>Model selector</b>Measurements &nbsp; / &nbsp; Events</span>
+            </div>
+            <div><span>Flash energy over time</span></div>
+            <div><span>Scientist’s plot</span><span>Energy histogram</span></div>
+          </div>
+          <figcaption>Proposed Observations layout. Measurements and Events are tabs inside this view. The optional Models view can compare alternatives and apply a choice back to Observations.</figcaption>
+        </figure>
+        <p>The proposed <code>ci.ui.workspace()</code> accepts optional left, main and right regions. Each <code>ci.ui.grid()</code> row takes one to three equal-width outputs and stacks them on narrow screens. A native widget keeps its reactive value. To redraw a static chart, a Python cell can read the selection.</p>
+
+        <h3>How can 2,133 flashes give 12 clusters or 4?</h3>
+        <p>The standalone Models experiment uses one continuous hour of GOES-19 flashes within the 24-hour window. Its five choices show why a scientist needs to see which observations the detector actually used.</p>
+        <table class="models" aria-label="Results from the standalone Lightning Models example for the 24-hour selection">
+          <thead>
+            <tr><th scope="col">Model</th><th scope="col">Active flashes</th><th scope="col">Detector input</th><th scope="col">Clusters</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Baseline</th><td>4,246</td><td>All, 25 km</td><td class="count"><i style="--share:100%"></i>12</td></tr>
+            <tr class="highlight"><th scope="row">Bright flashes</th><td>2,133</td><td>All, 25 km</td><td class="count"><i style="--share:100%"></i>12</td></tr>
+            <tr><th scope="row">Compact clusters</th><td>4,246</td><td>All, 15 km</td><td class="count"><i style="--share:66.67%"></i>8</td></tr>
+            <tr class="highlight"><th scope="row">Bright flash clusters</th><td>2,133</td><td>Bright only, 25 km</td><td class="count"><i style="--share:33.33%"></i>4</td></tr>
+            <tr><th scope="row">Top 10% clusters</th><td>427</td><td>Top 10%, 25 km</td><td class="count"><i style="--share:0%"></i>0</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Bright flashes</strong> shows flashes at or above median energy while retaining the original 12 clusters. <strong>Bright flash clusters</strong> runs detection again on those 2,133 flashes. Only four clusters qualify. A visual filter alone must leave event assignments intact.</p>
+        <p class="fine">The top decile produces zero qualifying clusters. Choosing six hours excludes the study hour entirely, so the correct result is “no coverage.” These figures come from <code>notebooks/examples/lightning_models.py</code>, separate from the Lightning menu sample.</p>
+      </section>
+
+      <section id="health" aria-labelledby="health-title">
+        <div class="eyebrow"><b>06</b> Satellite health</div>
+        <h2 id="health-title">From the globe to GOES-19</h2>
+        <p class="intro">The weekly system has State of Health (SOH) notebooks. In the composed app, notebooks receive the time window. The selected satellite still stays on the globe.</p>
+
+        <h3>One spacecraft identity</h3>
+        <p>The proposed <code>[app].constellations</code> setting would select families independently of data collection. At startup the host would build one catalog for Bodies, map labels, satellite details and health headers.</p>
+        <pre class="config" aria-label="Example of the proposed GOES-19 configuration"><code><b># constellations/goes-r/constellation.toml · proposed path</b>
+name = <em>"GOES-R"</em>
+agency = <em>"NOAA"</em>
+
+<b>[satellites.60133]</b>
+name = <em>"GOES-19"</em>
+soh_notebook = <em>"notebooks/soh/goes_19/notebook.py"</em></code></pre>
+        <p class="fine">Moving today’s <code>notebooks/soh/goes_19.py</code> leaves the stable NORAD ID <code>60133</code> unchanged.</p>
+
+        <h3>Proposed handoff</h3>
+        <ol class="route">
+          <li>
+            <strong>Choose GOES-19 in Bodies</strong>
+            <p>Show the health link only for an enabled member with a reviewed notebook binding. Keep the satellite listed even when its orbit track is missing.</p>
+          </li>
+          <li>
+            <strong>Resolve the route in the host</strong>
+            <p>Derive the route from the binding. The browser supplies no Python path. The host resolves the satellite ID and UTC interval on direct entry and makes them available through <code>ci.state()</code>.</p>
+          </li>
+          <li>
+            <strong>Render the shared header and a notebook grid</strong>
+            <p>The host shows name, family, agency, NORAD ID and instruments. The notebook supplies only a grid and can read metadata with the proposed <code>ci.satellite()</code> helper. SOH needs no Studio project.</p>
+          </li>
+        </ol>
+
+        <h3>What would count as a pass?</h3>
+        <ul class="tests">
+          <li>Follow the health link. Refresh and Back preserve the correct ID and custom UTC range.</li>
+          <li>Open GOES-18 in a second tab. The two grids share a header design and keep independent selections. Missing telemetry reads “unavailable.”</li>
+          <li>Verify the notebook in the editor with local <code>ci.ui.controls()</code>. Check that configuration rejects duplicate IDs and missing or out-of-project paths.</li>
+        </ul>
+      </section>
+
+      <section id="science" aria-labelledby="science-title">
+        <div class="eyebrow"><b>07</b> Optional science platform</div>
+        <h2 id="science-title">What would make a replay reproducible?</h2>
+        <p class="intro">A URL can restore a time interval. To recover the same storm after a provider corrects its data, a study also needs the input revisions, detector settings and exact event membership.</p>
+        <p>The proposed service would collect and version observations for teams that need this history. Other notebooks can keep their own readers. The application menu stays under <code>[app]</code>. Today <code>[deploy].phenomenologies</code> selects pages for the separate science preview, which can display fixtures or an empty state without running a notebook kernel.</p>
+
+        <h3>One analytical bucket per Huron organization</h3>
+        <figure class="org">
+          <figcaption>Constellation Insights &nbsp; · &nbsp; <code>s3://constellation-insights/</code></figcaption>
+          <div>
+            <dl>
+              <dt><code>noaa/constellation-goes-r/</code></dt>
+              <dd><strong>Provider catalog</strong></dd>
+              <dd><code>goes-18/</code> and <code>goes-19/</code> keep separate histories. A product follows its publisher, so another provider’s measurements can have a different catalog for the same spacecraft.</dd>
+            </dl>
+            <span aria-hidden="true">→</span>
+            <dl>
+              <dt><code>phenomenologies/lightning/</code></dt>
+              <dd><strong>Study results</strong></dd>
+              <dd><code>merged/</code> combines observations and coverage. <code>storm-cells/</code> and <code>storm-density/</code> illustrate independent detector histories over the same inputs.</dd>
+            </dl>
+          </div>
+        </figure>
+
+        <dl class="rows">
+          <div>
+            <dt>Ownership</dt>
+            <dd>Huron manages the organization, logical catalogs, namespaces and grants. Polaris registers repositories and issues scoped credentials. The lakehouse operator provisions storage.</dd>
+          </div>
+          <div>
+            <dt>Measurements</dt>
+            <dd>Icechunk versions arrays on RustFS. An <strong>ArrayFrame</strong> describes one typed array with its dimensions, coordinates and scientific attributes. Related arrays such as flash energy and duration form a dataset.</dd>
+          </div>
+          <div>
+            <dt>Publication</dt>
+            <dd>One Airflow workflow would start a controller to collect, repair, merge and run models. A release manifest would pin compatible snapshots together. If a required detector lags, readers keep the last complete release.</dd>
+          </div>
+        </dl>
+
+        <aside class="note">
+          <h3>Separate decision before any switch</h3>
+          <p>The plan records an empty development bucket and a declared organization as of 19 December. Live catalog bindings and the full workflow remain unverified. Phase 5 calls for an isolated Lightning rehearsal with full hours from both satellites and visible coverage gaps. Replacing the six existing workflows comes in Phase 6. Any deletion needs its own explicit decision.</p>
+        </aside>
+      </section>
+
+      <section id="decisions" aria-labelledby="questions-title">
+        <div class="eyebrow"><b>08</b> Review questions</div>
+        <h2 id="questions-title">Decisions before implementation</h2>
+        <p class="intro">The application owns Overview. Each notebook chooses its own Atlas projection and layers. The UTC window stays shared across both views.</p>
+
+        <aside class="note">
+          <h3>Agreed behavior when opening a study</h3>
+          <p>Pause the 3D globe over a storm at 14:20 UTC. Open Lightning and its 2D map starts at that location and time. Pan elsewhere, advance to 14:40 or switch models. Returning to Overview restores the original camera, visible layers and 14:20 replay position.</p>
+        </aside>
+
+        <h3>Open questions</h3>
+        <dl class="questions">
+          <div>
+            <dt><span>01</span>Which files should a scientist need to change?</dt>
+            <dd>Keep the notebook, its Python helpers and Studio views together under <code>notebooks/</code>. Use the same study ID for optional science declarations elsewhere. This keeps a plain notebook small, but a change spanning data and display needs checks across both folders.</dd>
+          </div>
+          <div>
+            <dt><span>02</span>What should a shared link promise?</dt>
+            <dd>Restore the declared time, view and selections. Label a link as reproducible only when it also identifies retained inputs and a model run. If that version expires, ask before opening newer observations. Avoid putting private data or local widget state in the URL.</dd>
+          </div>
+          <div>
+            <dt><span>03</span>Which example should prove the design first?</dt>
+            <dd>Start with <a href="#health">GOES-19 health</a> on the current Starlette host. It tests routing, identity and shared time with one ordinary Marimo notebook. Then use <a href="#lightning">Lightning</a> to test Studio view switching, linked selections and model changes. Both can use local data.</dd>
+          </div>
+        </dl>
+
+        <h3>Questions for the data service review</h3>
+        <p>By Phase 2, decide which original files to retain and how to verify Polaris registrations. By Phase 5, choose how much history to collect, which second detector to compare, how to handle overlaps and how long shared links should last. Extra replay features can wait until Phase 8.</p>
+      </section>
+      <footer>
+        <p><strong>Source and scope</strong> &nbsp;·&nbsp; <code>IMPLEMENTATION_PLAN.md</code>, revised 20 December 2026. The current behavior reflects code at <code>41b58c1</code> and <code>docs/composition.md</code>. The model comparison follows <code>docs/lightning-workspace.md</code>. <code>CONTEXT.md</code> defines the scientific terms.</p>
+        <a href="#top">Back to the beginning ↑</a>
+      </footer>
+    </main>
+  </div>
+  <script>
+    // All content and navigation remain available in a script-free preview.
+    const printButton = document.getElementById("print");
+    printButton.hidden = false;
+    printButton.addEventListener("click", () => window.print());
+
+    const links = [...document.querySelectorAll("nav a")];
+    const sections = links.map(link => document.querySelector(link.hash));
+    function markSection() {
+      const cutoff = document.querySelector(".mast").offsetHeight + 100;
+      let active = 0;
+      sections.forEach((section, i) => {
+        if (section.getBoundingClientRect().top <= cutoff) active = i;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        active = sections.length - 1;
+      }
+      links.forEach((link, i) => {
+        if (i === active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    }
+    window.addEventListener("scroll", markSection, {passive: true});
+    window.addEventListener("hashchange", markSection);
+    window.addEventListener("resize", markSection);
+    markSection();
+  </script>
+</body>
+</html>

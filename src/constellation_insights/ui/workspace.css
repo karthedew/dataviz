@@ -1,0 +1,66 @@
+.ci-workspace {
+  container: ci-workspace / inline-size;
+  display: block;
+  width: 100%;
+  color: #f3f2ef;
+  background: #06070a;
+  font: 14px/1.5 Inter, system-ui, sans-serif;
+}
+.ci-top, .ci-grid, .ci-row, .ci-areas { display: grid; gap: 12px; }
+.ci-areas {
+  grid-template-areas: var(--ci-area-template);
+  grid-template-columns: var(--ci-area-columns);
+  align-items: start;
+}
+.ci-area { grid-area: var(--ci-area); }
+.ci-top + .ci-grid { margin-top: 12px; }
+.ci-top { grid-template-columns: minmax(0, 1fr); }
+.ci-top[data-regions="left main"] { grid-template-columns: minmax(200px, 22%) minmax(0, 1fr); }
+.ci-top[data-regions="main right"] { grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); }
+.ci-top[data-regions="left main right"] { grid-template-columns: minmax(200px, 20%) minmax(0, 1fr) minmax(280px, 28%); }
+.ci-top[data-regions="left right"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ci-region, .ci-cell {
+  --ci-region-inset: 12px;
+  --ci-region-compact-min-height: initial;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--ci-region-inset);
+  border-radius: 10px;
+  background: #101016;
+}
+.ci-main { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 360px; }
+.ci-row { grid-template-columns: var(--ci-row-columns); }
+/* The row height is a minimum. Charts fill it and longer content grows the row. */
+.ci-cell {
+  --ci-output-height: calc(var(--ci-row-height) - 2 * var(--ci-region-inset));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: var(--ci-row-height);
+}
+.ci-region.ci-sized, .ci-cell.ci-sized {
+  --ci-region-height: var(--ci-region-min-height);
+  --ci-output-height: calc(max(var(--ci-row-height, 0px), var(--ci-region-height)) - 2 * var(--ci-region-inset));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+  min-height: max(var(--ci-row-height, 0px), var(--ci-region-height));
+}
+.ci-region.ci-unframed, .ci-cell.ci-unframed {
+  --ci-region-inset: 0px;
+  --ci-component-background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* Until the script arrives, a component would flash its fallback message. */
+.ci-workspace :not(:defined) > [slot=fallback] { display: none; }
+@container ci-workspace (max-width: 760px) {
+  .ci-top[data-regions], .ci-row { grid-template-columns: minmax(0, 1fr); }
+  .ci-areas { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+  .ci-areas > .ci-area { grid-area: auto; }
+  .ci-region.ci-sized, .ci-cell.ci-sized {
+    --ci-region-height: var(--ci-region-compact-min-height, var(--ci-region-min-height));
+  }
+}

@@ -1,0 +1,28 @@
+:host {
+  --dim: #a7adb8;
+  --fg: #f3f2ef;
+  --gold: #ffc361;
+  --panel: #141821;
+  --line: #ffffff16;
+  --gap: 16px;
+  --inset: 20px;
+  --page: 0px;
+  container: solar-report / inline-size;
+}
+h2 { margin: 0; font-size: 16px; font-weight: 550; letter-spacing: -.015em; }
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.kp-week { margin: 0; }
+.kp-history { margin: 0; padding: 0; border: 0; background: transparent; }
+.kp-history .kp-heading button { display: inline-flex; align-items: center; gap: 6px; }
+.kp-heading button svg { position: static; inset: auto; width: 13px; height: 13px; }
+.kp-sources { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.kp-sources p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
+.kp-sources a { color: var(--gold); }
+.solar-plots { gap: var(--gap); }
+.solar-plots figure { padding: var(--inset); }
+.solar-plots svg { width: 100%; }
+@container solar-report (max-width: 700px) {
+  .solar-plots { grid-template-columns: minmax(0, 1fr); }
+  .kp-title .threshold { display: none; }
+  .kp-days { grid-template-columns: repeat(7, minmax(138px, 1fr)); }
+}

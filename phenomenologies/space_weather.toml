@@ -29,3 +29,8 @@ instruments = ["EXIS", "SEISS", "MAG"]
 name = "Solar flares"
 group = "solar/flares"
 tag = "id"
+
+[products.xray_flux]
+title = "Solar X-ray flux"
+source = "observations/space_weather"
+geometry = "none"

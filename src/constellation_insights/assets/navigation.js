@@ -371,13 +371,14 @@ function bindMapMenus(replay, render) {
     timeline(false);
   }
   if (!replay?.layers.length) return;
-  const count = $("#layer-count");
-  function update() {
-    count.textContent = replay.layers.filter(l => l.visible).length;
-    render();
+  function count() {
+    $("#layer-count").textContent = replay.layers.filter(l => l.visible && l.available !== false).length;
   }
-  replay.bind(update);
-  count.textContent = replay.layers.filter(l => l.visible).length;
+  replay.bind(() => {
+    count();
+    render();
+  });
+  count();
 }
 
 // A register keeps the digits it was set with. Other readings need only a few.
@@ -461,10 +462,10 @@ function exportedNotebook(pages, initial, hash) {
     title: (body?.name || "Body") + " · State of Health" };
 }
 
-function bodyDetails(body, { track = "", position = "", healthUrl, studies = {}, link }) {
+function bodyDetails(body, { track = "", position = "", healthUrl, healthPage = "", studies = {}, link }) {
   const satellite = body.kind === "satellite";
   const url = informationUrl(body.url);
-  const facts = satellite ? [
+  const facts = body.untracked ? [["Altitude", "Not available"], ["Current position", "Not available"]] : satellite ? [
     ["Altitude", "—", "altitude"], ["Current position", "—", "coordinates"],
   ] : [["Elevation", Number.isFinite(body.altitude) ? number(body.altitude) + " km" : "Not available"],
     ["Fixed position", position]];
@@ -487,13 +488,13 @@ function bodyDetails(body, { track = "", position = "", healthUrl, studies = {},
   return `<div class="mission-meta">${[body.agency, body.group].filter(Boolean).map(esc).join(" · ")}</div>
     ${body.description ? `<p class="mission-copy">${esc(body.description)}</p>` : ""}
     ${url ? `<a class="mission-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${satellite ? "Mission" : "System"} information ${icon("arrow-up-right", 14)}</a>` : ""}
-    ${satellite ? track || '<div class="track-unavailable"><h3>Ground track</h3><p>A complete orbit is unavailable for this interval.</p></div>' : ""}
+    ${satellite ? track || `<div class="track-unavailable"><h3>Ground track</h3><p>${body.untracked ? "Track unavailable. The published orbits don’t include this satellite." : "A complete orbit is unavailable for this interval."}</p></div>` : ""}
     ${instrumentList(body.instruments)}
     <div class="orbit-facts">${facts.map(([label, value, id]) => `<div><small>${label}</small><strong${id ? ` id="${id}"` : ""}>${esc(value)}</strong></div>`).join("")}</div>
-    ${satellite ? '<p class="position-time" id="position-time"></p>' : ""}
-    ${healthUrl ? `<a class="study-link soh-link" href="${esc(healthUrl)}"><span><b>State of Health</b><small>Open SOH dashboard</small></span>${icon("arrow-right", 16)}</a>` : ""}
+    ${satellite && !body.untracked ? '<p class="position-time" id="position-time"></p>' : ""}
+    ${healthUrl ? `<a class="study-link soh-link" href="${esc(healthUrl)}"${healthPage ? ` data-page="${esc(healthPage)}"` : ""}><span><b>State of Health</b><small>Open SOH dashboard</small></span>${icon("arrow-right", 16)}</a>` : ""}
     ${related ? `<h3>Related Phenomenologies</h3>${related}` : ""}
-    ${satellite ? `<p class="note">NORAD ${esc(body.id)}${elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""}<br>SGP4 estimate${body.epoch ? " · Epoch " + dateLabel(body.epoch) + " UTC" : ""}</p>` : ""}`;
+    ${satellite ? `<p class="note">NORAD ${esc(body.id)}${elements?.OBJECT_ID ? " · " + esc(elements.OBJECT_ID) : ""}${body.untracked ? "" : "<br>SGP4 estimate"}${body.epoch ? " · Epoch " + dateLabel(body.epoch) + " UTC" : ""}</p>` : ""}`;
 }
 
 function groupBrowser({ panel, groups, sats, ground, tab, hidden, enabledGround, groupColor,
@@ -510,7 +511,7 @@ function groupBrowser({ panel, groups, sats, ground, tab, hidden, enabledGround,
       </button>
       <button class="icon" data-eye="${esc(g)}" aria-label="Toggle ${esc(g)}" aria-pressed="${!hidden.has(g)}">${icon(hidden.has(g) ? "eye-off" : "eye", 16)}</button>
     </div>
-    ${open ? matches.map(s => `<button class="child" data-sat="${esc(s.id)}">${icon("satellite", 15)}${esc(s.name)}${icon("crosshair",14)}</button>`).join("") : ""}`;
+    ${open ? matches.map(s => `<button class="child" data-sat="${esc(s.id)}">${icon("satellite", 15)}${esc(s.name)}${s.positions ? icon("crosshair",14) : "<small>No track</small>"}</button>`).join("") : ""}`;
   }).join("");
   const sites = ground.map((group, i) => {
     const matches = group.records.map((r,id)=>({r,id})).filter(({r}) =>

@@ -1,6 +1,6 @@
 # Add a constellation
 
-Create `constellations/<slug>/constellation.toml`. The [GOES-R package](goes-r/constellation.toml) shows shared instruments. [Landsat](landsat/constellation.toml) shows different payloads within one group. [The compiler](../src/constellation_insights/registry.py) discovers every matching file.
+Create `constellations/<slug>/constellation.toml`. The [GOES-R package](goes-r/constellation.toml) shows shared instruments. [Landsat](landsat/constellation.toml) shows different payloads within one group. [The compiler](../src/constellation_insights/config/registry.py) discovers every matching file.
 
 Here is a shortened example using an existing spacecraft. Use a unique NORAD ID for a new entry. A second declaration of 60133 is rejected.
 
@@ -24,7 +24,7 @@ url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook
 
 [satellites.60133]
 name = "GOES-19"
-soh_notebook = "notebooks/soh/goes_19.py"
+soh_notebook = "notebooks/soh/goes_19/notebook.py"
 aliases = ["GOES East"]
 summary = "GOES-19 observes weather and lightning over the Americas."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"
@@ -48,6 +48,19 @@ An alternate root can be supplied with `--registry PATH`. For metadata edits whe
 
 Older declarations and snapshots without an instrument slug remain readable: the code supplies a lowercase, hyphenated slug. New declarations should spell out the slug so future display-name edits do not change it. Missing descriptions and URLs render without empty labels. External instrument URLs must use HTTPS and cannot contain credentials, whitespace or backslashes.
 
+## Show a package in `ci app`
+
+The [app declaration](../constellation-insights.toml) lists the packages that `ci app` shows, by folder name. Their order is the group order in Bodies.
+
+```toml
+[app]
+title = "Constellation Insights"
+shell = "atlas"
+constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
+```
+
+Without `constellations`, `ci app` has no satellite pages and Bodies behaves as on the weekly server. The list may name a package with `enabled = false`, because `enabled` only decides what is collected. `ci app --check` names an unknown folder and suggests the nearest one. A package without `[satellites.<NORAD id>]`, such as `metar`, is rejected. Ground stations come from the published inventory.
+
 ## Platforms without an Earth orbit
 
 Craft near the Sun-Earth L1 point and ground networks have no NORAD ID. Declare them as `[platforms.<id>]`, with lowercase letters, digits and `-` in the ID. See [L1](l1/constellation.toml) and [Ground networks](ground/constellation.toml).
@@ -59,7 +72,7 @@ aliases = ["SOLAR1"]
 location = "l1"
 ```
 
-`location` is required and is `l1` or `ground`. `feed` and `model` are not accepted, because nothing is asked of CelesTrak and nothing is drawn on the globe. `name`, `aliases`, `agency`, `summary`, `url` and `instruments` work as they do for satellites. These entries are read by [declare.py](../src/constellation_insights/declare.py). The dashboards served today ignore them.
+`location` is required and is `l1` or `ground`. `feed` and `model` are not accepted, because nothing is asked of CelesTrak and nothing is drawn on the globe. `name`, `aliases`, `agency`, `summary`, `url` and `instruments` work as they do for satellites. These entries are read by [declare.py](../src/constellation_insights/config/declare.py). The dashboards served today ignore them.
 
 ## Related Phenomenologies
 
@@ -98,7 +111,7 @@ A fixed constellation uses a `[ground]` table in place of satellite entries. See
 - Use `source = "observations/<key>"` for the primary group of a [station study](../phenomenologies/README.md). Each unique `body` ID, or station label when no ID is supplied, becomes one site. Repeated measurements retain their own times.
 - Each source belongs to a single ground group. Use distinct IDs across the fleet. The first phenomenon is the site's primary notebook link.
 
-The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/constellation_insights/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
+The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/constellation_insights/science/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
 
 ## State of health and calibration
 
@@ -109,10 +122,10 @@ Each satellite can explicitly select its State of Health notebook with `soh_note
 ```toml
 [satellites.60133]
 name = "GOES-19"
-soh_notebook = "notebooks/soh/goes_19.py"
+soh_notebook = "notebooks/soh/goes_19/notebook.py"
 ```
 
-This optional field is a normalized repository-relative path under `notebooks/soh/`. The filename uses lowercase letters, digits and underscores and ends in `.py`. The loader rejects absolute paths, traversal, URLs and other file types. Set the field on each satellite; it is not a shared group default. No path is inferred from a satellite's name or NORAD ID. Omitting it leaves the satellite without a dedicated notebook mapping. All ten enabled satellites currently declare their own notebook. These notebooks are separate from `related_notebooks` and the phenomenology catalog; the dashboard route is `/soh/<NORAD_ID>/`.
+This optional field has the form `notebooks/soh/<name>/notebook.py`. The folder name uses lowercase letters, digits and underscores and starts with a letter. The loader rejects other forms, including the old flat `notebooks/soh/<name>.py`, a missing file and a link that leaves the project. Set the field on each satellite; it is not a shared group default. Several satellites can name the same file. No path is inferred from a satellite's name or NORAD ID. All ten enabled satellites declare one. These notebooks are separate from `related_notebooks` and the phenomenology catalog. `ci app` serves each at `/soh/<NORAD_ID>/` below a common header. There, Bodies links to it only when the field is set. The weekly server's `/soh/<NORAD_ID>/` always runs the generic notebook. See [State of Health notebooks](../notebooks/soh/README.md).
 
 A prepared batch may include an optional `operations.json` next to `orbits.json`. Its top level contains an HTTPS `source_url` and a nonempty `records` array. Each record has these fields.
 
@@ -130,7 +143,7 @@ The publisher validates identifiers and rejects duplicate timestamps for a body,
 
 ### Where the readings come from
 
-[weekly_health.py](../src/constellation_insights/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
+[weekly_health.py](../src/constellation_insights/publishing/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
 
 | Readings | Origin | Source |
 | --- | --- | --- |

@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from constellation_insights import plots
-from constellation_insights.catalog import ROOT
-from constellation_insights.store import SAMPLES, storm_observations
+from constellation_insights.config.catalog import ROOT
+from constellation_insights.storage.store import SAMPLES, storm_observations
+from constellation_insights.ui import plots
 
 PACKAGE = ROOT / "algorithms/storm_detection"
 PARAMETERS = tomllib.loads((PACKAGE / "algorithm.toml").read_text())["parameters"]

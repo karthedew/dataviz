@@ -9,10 +9,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from constellation_insights import analysis, archive, contract, declare, lake
-from constellation_insights.catalog import ROOT
-from constellation_insights.lake import Lake
-from constellation_insights.store import Atlas
+from constellation_insights.config import declare
+from constellation_insights.config.catalog import ROOT
+from constellation_insights.science import analysis
+from constellation_insights.storage import archive, contract, lake
+from constellation_insights.storage.lake import Lake
+from constellation_insights.storage.store import Atlas
 
 DECLS, _ = declare.load(ROOT)
 FLASHES, XRS = "noaa_glm/flashes", "noaa_swpc/xrs"

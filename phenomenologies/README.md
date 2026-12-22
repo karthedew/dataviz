@@ -2,15 +2,43 @@
 
 ## Composed Marimo application
 
-Run `uv run ci dev aurora` to create or reopen `phenomenologies/aurora/notebook.py`.
-Use `uv run ci dev aurora --preview` to see the draft beside the globe. Register it
-with `uv run ci register aurora`, run `uv run ci check`, and submit the notebook and
-[app declaration](../constellation-insights.toml) together for review.
+Run `uv run ci dev aurora` to create or reopen `notebooks/phenomenologies/aurora/notebook.py`
+with an Observations view in `views/observations/`. Use `uv run ci dev aurora --preview`
+to see the draft in the application. Register it with `uv run ci register aurora`, run
+`uv run ci check`, and submit the notebook and [app declaration](../constellation-insights.toml)
+together for review. See [Compose a notebook application](../docs/composition.md#develop-a-notebook).
 
-Only the root `[[app.pages]]` entries populate the `ci app` menu. Add a nested
-`phenomenology.toml` only if you want the [science page preview](../docs/composition.md#optional-science-page-preview)
+Only the root `[[app.pages]]` entries populate the `ci app` menu. This folder keeps
+declarations only. The notebooks live under [`notebooks/phenomenologies/`](../notebooks/phenomenologies/).
+Add a nested `phenomenology.toml` only if you want the [science page preview](../docs/composition.md#optional-science-page-preview)
 used by the Fire and Lightning examples. For a notebook using its own measurements,
 start with [the Python UI](../docs/composition.md#build-a-page-in-python).
+
+### Products on the Overview
+
+A study names its geographic outputs under `[products.<name>]` in `<key>.toml`. The
+application refers to them as `<key>.<name>`, such as `lightning.storm_cells`.
+
+```toml
+[products.storm_cells]
+title = "Storm cells"
+source = "derived/storm_detection@1.0.0"  # a group in sources, or derived/<id>@<version>
+geometry = "outlines"                     # points, outlines or none
+symbol = "ring"                           # optional, default the study's symbol
+complete = false                          # optional; true means an empty window is zero
+```
+
+`[app.atlas].layers` in the [app declaration](../constellation-insights.toml) chooses
+which products the `ci app` Overview draws and which start visible. A product with
+`geometry = "none"`, such as `space_weather.xray_flux`, has no Earth position, so the
+Overview cannot draw it. An unlisted product stays with its study. Earthquake epicenters
+and volcano notices set `complete = true`, because their feeds list every event. A
+window without coverage of another product says so, instead of showing zero.
+Listing a product never runs a model, and it does not change the menu or collection.
+`constellation-insights validate` reports a source that is not in `sources`, an unknown
+algorithm or version, and outlines that do not come from a storms result. `ci app --check`
+reports the same for an app with `[app.atlas]`, and also unknown, repeated and
+non-geographic layers.
 
 ## Weekly application
 
@@ -68,7 +96,7 @@ Several of them hold two satellites. Select one `platform` before you take a min
 
 The first source of a notebook needs `samples/<name>.json` in the published batch. Further `observations/<name>` sources are read when their file is there. See [weather](../data/samples/weather.json) for a complete file. Include `title`, `agency`, `source_url`, `description`, `variable`, `unit` and nonempty `records`. Each record carries an offset-aware ISO time, a finite numeric `value`, a `label`, `lat` and `lon`. Set both coordinates to null for a nongeographic series. Include `body` and `instrument` where known. A matching `platform` name or alias can also identify a satellite in the published registry.
 
-For a new provider, stage these files alongside the rest of a complete weekly batch and use `constellation-insights refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/constellation_insights/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
+For a new provider, stage these files alongside the rest of a complete weekly batch and use `constellation-insights refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/constellation_insights/publishing/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
 
 Tag a group of individual measurements with a common `event` string, then define the event on the study. For instance, a detector could assign all observations within a cold spell the same ID.
 
@@ -82,7 +110,7 @@ tag = "event"
 The event group must be listed in `sources`. A tag names a one-dimensional coordinate or variable in that group. The [Lightning notebook](../notebooks/lightning.py) uses a dedicated `storms` group with a `storm` coordinate for detailed flash replay.
 
 ```python
-from constellation_insights.store import Atlas
+from constellation_insights.storage.store import Atlas
 
 atlas = Atlas()
 flashes = atlas.event("lightning", "Thunderstorms", "cochabamba")

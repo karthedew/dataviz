@@ -3,9 +3,9 @@ import json
 import icechunk as ic
 import pytest
 
-from constellation_insights import plots
-from constellation_insights.registry import apply_registry, load_registry
-from constellation_insights.store import SAMPLES, Atlas, ingest
+from constellation_insights.config.registry import apply_registry, load_registry
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest
+from constellation_insights.ui import plots
 
 PACKAGE = """
 name = "Example"
@@ -392,11 +392,14 @@ def test_satellites_explicitly_select_soh_notebooks_without_filename_inference(
     package(
         tmp_path,
         PACKAGE
-        + 'soh_notebook = "notebooks/soh/custom_housekeeping.py"\n'
+        + 'soh_notebook = "notebooks/soh/custom_housekeeping/notebook.py"\n'
         + '[satellites.51850]\nname = "Western"\n',
     )
     fleet = load_registry(tmp_path)
-    assert fleet["60133"]["soh_notebook"] == "notebooks/soh/custom_housekeeping.py"
+    assert (
+        fleet["60133"]["soh_notebook"]
+        == "notebooks/soh/custom_housekeeping/notebook.py"
+    )
     assert fleet["51850"]["soh_notebook"] is None
     source = json.loads((SAMPLES / "orbits.json").read_bytes())
     saved = apply_registry(source, fleet)
@@ -406,14 +409,15 @@ def test_satellites_explicitly_select_soh_notebooks_without_filename_inference(
 @pytest.mark.parametrize(
     "path",
     [
-        "/notebooks/soh/goes_19.py",
-        "notebooks/soh/../goes_19.py",
-        "notebooks/soh//goes_19.py",
-        r"notebooks\soh\goes_19.py",
+        "notebooks/soh/goes_19.py",
+        "/notebooks/soh/goes_19/notebook.py",
+        "notebooks/soh/../goes_19/notebook.py",
+        "notebooks/soh//goes_19/notebook.py",
+        r"notebooks\soh\goes_19\notebook.py",
         "https://example.org/goes_19.py",
         "notebooks/lightning.py",
-        "notebooks/soh/goes_19.ipynb",
-        "notebooks/soh/goes_19.py ",
+        "notebooks/soh/goes_19/notebook.ipynb",
+        "notebooks/soh/goes_19/notebook.py ",
         "",
         42,
     ],
@@ -425,7 +429,7 @@ def test_soh_notebook_paths_are_local_normalized_python_paths(tmp_path, path):
 
 
 def test_soh_notebook_is_not_a_shared_constellation_default(tmp_path):
-    package(tmp_path, 'soh_notebook = "notebooks/soh/goes_19.py"\n' + PACKAGE)
+    package(tmp_path, 'soh_notebook = "notebooks/soh/goes_19/notebook.py"\n' + PACKAGE)
     with pytest.raises(ValueError, match="unknown field.*soh_notebook"):
         load_registry(tmp_path)
 
@@ -434,7 +438,7 @@ def test_each_enabled_satellite_has_an_explicit_soh_notebook():
     fleet = load_registry()
     assert len(fleet) == 10
     assert {sat["soh_notebook"] for sat in fleet.values()} == {
-        f"notebooks/soh/{name}.py"
+        f"notebooks/soh/{name}/notebook.py"
         for name in (
             "goes_19",
             "goes_18",

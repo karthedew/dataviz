@@ -7,7 +7,8 @@ import pytest
 from starlette.requests import Request
 from starlette.routing import Match
 
-from constellation_insights import imagery
+from constellation_insights.geography import imagery
+from constellation_insights.server.imagery import routes
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +39,7 @@ def test_local_requires_explicit_opt_in():
     assert imagery.configuration(served=True) is None
     assert imagery.configuration(served=False) is None
     assert imagery.blue_marble(served=True) is None
-    assert imagery.routes() == []
+    assert routes() == []
 
 
 def test_local_configuration_and_disconnected_exports(regional):
@@ -68,7 +69,8 @@ def test_invalid_archive_mode_reports_the_setting(regional, monkeypatch):
 
 
 def test_app_serves_the_archive_without_disclosing_its_path(regional, monkeypatch):
-    from constellation_insights import cli, plots
+    from constellation_insights.cli import legacy as cli
+    from constellation_insights.ui import plots
 
     monkeypatch.setattr(cli, "DashboardCache", object)
     app = cli.build_app()
@@ -81,7 +83,7 @@ def test_app_serves_the_archive_without_disclosing_its_path(regional, monkeypatc
 
 
 def test_route_reads_tms_rows_and_refuses_gaps(regional):
-    (route,) = imagery.routes()
+    (route,) = routes()
 
     def get(coords):
         scope = {"type": "http", "method": "GET", "path": "/imagery/" + coords}
@@ -114,7 +116,7 @@ def test_reject_invalid_archive_at_startup(regional, name, value):
     with closing(sqlite3.connect(regional)) as db, db:
         db.execute("INSERT INTO metadata VALUES (?,?)", (name, value))
     with pytest.raises(ValueError, match="CONSTELLATION_INSIGHTS_MBTILES"):
-        imagery.routes()
+        routes()
 
 
 def test_plain_text_credit_override(regional, monkeypatch):
@@ -126,7 +128,7 @@ def test_missing_archive_cannot_create_empty_db(monkeypatch, tmp_path):
     path = tmp_path / "missing.mbtiles"
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_MBTILES", str(path))
     with pytest.raises(ValueError, match="CONSTELLATION_INSIGHTS_MBTILES"):
-        imagery.routes()
+        routes()
     assert not path.exists()
 
 
@@ -174,7 +176,7 @@ def test_blue_marble_lists_available_months_without_revealing_paths(
 
 
 def test_monthly_layers_reach_both_geographic_views_and_stay_out_of_exports(months):
-    from constellation_insights import plots
+    from constellation_insights.ui import plots
 
     for figure in (plots.earth(), plots.sun_earth()):
         page = figure.document(assets_url="/assets")
@@ -217,13 +219,13 @@ def test_month_routes_match_only_configured_files_and_keep_regional_tiles(
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_IMAGERY", "hybrid")
     (months / "13.mbtiles").touch()
     (months / "backup.mbtiles").touch()
-    routes = imagery.routes()
-    assert len(routes) == 3
+    registered = routes()
+    assert len(registered) == 3
     assert imagery.configuration(served=True)["online"] is True
 
     def get(path):
         scope = {"type": "http", "method": "GET", "path": path}
-        for route in routes:
+        for route in registered:
             match, child = route.matches(scope)
             if match == Match.FULL:
                 return route.endpoint(Request(scope | child))
@@ -242,13 +244,13 @@ def test_month_routes_match_only_configured_files_and_keep_regional_tiles(
 def test_missing_or_invalid_months_fail_at_startup(tmp_path, monkeypatch):
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_BLUE_MARBLE", str(tmp_path))
     with pytest.raises(ValueError, match="CONSTELLATION_INSIGHTS_BLUE_MARBLE"):
-        imagery.routes()
+        routes()
     (tmp_path / "08.mbtiles").touch()
     with pytest.raises(ValueError, match="08.mbtiles"):
-        imagery.routes()
+        routes()
 
 
 def test_monthly_layer_cannot_follow_links_outside_its_directory(months, regional):
     (months / "03.mbtiles").symlink_to(regional)
     with pytest.raises(ValueError, match="03.mbtiles"):
-        imagery.routes()
+        routes()

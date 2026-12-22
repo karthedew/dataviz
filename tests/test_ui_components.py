@@ -50,9 +50,10 @@ def test_numeric_inputs_and_empty_columns():
     for data in ({"x": []}, pd.DataFrame(columns=["x"])):
         empty = ci.ui.hist(data, id="h", title="Power", x="x", bin=1)
         assert "No measurements" in empty._repr_html_()
-        assert (
-            ci.ui.metric(data, id="m", label="Max", stat="max", field="x").text == "—"
+        missing = ci.ui.metric(
+            data, id="m", label="Max", stat="max", field="x", unit="W"
         )
+        assert (missing.text, missing.unit) == ("Unavailable", "")
 
 
 def test_metric_preserves_missing_value_behavior_and_escapes_markup():

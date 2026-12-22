@@ -46,12 +46,12 @@ For a specialized workflow, build a `dashboard` figure from the selected
 observations and expose three named outputs in one final cell.
 
 ```python
-from constellation_insights.studio import studio_views
+from constellation_insights.ui.studio import studio_views
 
 observations_view, briefing, bulletin = studio_views(dashboard)
 ```
 
-[The helper](../../src/constellation_insights/studio.py) changes the initial view while
+[The helper](../../src/constellation_insights/ui/studio.py) changes the initial view while
 retaining the same data and snapshot. The small Studio projects here bind
 the outputs and notebook controls using `<marimo-output>`. Keep map, chart
 and report behavior in the [shared assets](../../src/constellation_insights/assets).

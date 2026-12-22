@@ -22,7 +22,8 @@ const placeCredit = `City names adapted from <a href="https://www.geonames.org/"
 // The view provides its projection and an anchor for the canvas, immediately
 // below the observations. Search and label placement stay independent of data,
 // the playback clock, the sidebar and the choice of renderer.
-function createGeography({ scene, initial, beforeFocus }) {
+// An Earth view in a notebook places its own camera, so it passes focusInitial: false.
+function createGeography({ scene, initial, beforeFocus, focusInitial = true }) {
   const modes = scene.querySelector(".modes");
   const trigger = document.createElement("button");
   trigger.id = "places-toggle";
@@ -256,7 +257,7 @@ function createGeography({ scene, initial, beforeFocus }) {
         ".modes,.tools,#open,#settings-toggle,#toggle-time,.storm-location,.volcano-map-controls,.tile-credit,.earth-credits"
       );
       unbind = view.onViewChange?.(draw);
-      pending = !!(selected || area);
+      pending = focusInitial && !!(selected || area);
       refresh();
     },
     draw,

@@ -15,10 +15,11 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from constellation_insights import fetch, pipeline, validate
-from constellation_insights.contract import build
-from constellation_insights.declare import load
-from constellation_insights.lake import Lake
+from constellation_insights.collection import fetch, pipeline
+from constellation_insights.config import validate
+from constellation_insights.config.declare import load
+from constellation_insights.storage.contract import build
+from constellation_insights.storage.lake import Lake
 
 PAYLOADS = Path(__file__).parent / "payloads/adapters"
 NOW = datetime(2026, 12, 17, 5, 45, tzinfo=UTC)

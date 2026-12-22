@@ -1,0 +1,18 @@
+/* The common header of every State of Health page, in both shells. */
+header.ci-satellite {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start;
+  gap: 8px 28px; height: auto; min-height: 0; box-sizing: border-box;
+  padding: 12px 20px; border-bottom: 1px solid #e2e1e723;
+  background: #101016; color: #f3f2ef;
+}
+header.ci-satellite h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+header.ci-satellite h1::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px;
+  border-radius: 50%; background: var(--satellite); vertical-align: 2px;
+}
+header.ci-satellite dl { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; font-size: 13px; line-height: 1.5; }
+header.ci-satellite dl > div { display: flex; gap: 8px; }
+header.ci-satellite dt { color: #bdbdc6; }
+header.ci-satellite dd { margin: 0; font-weight: 550; }
+header.ci-satellite abbr { text-decoration: none; }
+header.ci-satellite abbr + abbr { margin-left: 8px; }

@@ -225,6 +225,13 @@ function createSpaceView(el, options) {
       const pixel = 2 * Math.PI * Math.cos(clamp(lat, -85, 85) * RAD) / (256 * 2 ** level);
       setView(lat, lon, pixel * focalLength() * earthRadiusMeters / 1000, 0, 0);
     },
+    // The ground resolution as a Web Mercator level lets a 2D map open at the same extent.
+    camera() {
+      const height = altitudeAtFit() / zoom;
+      const span = 2 * Math.PI * Math.cos(clamp(lat, -85, 85) * RAD);
+      return { lat, lon, tilt, heading, height_km: height * earthRadiusMeters / 1000,
+        zoom: Math.log2(span * focalLength() / (256 * height)) };
+    },
     placeView() {
       if (!world.ready || !camera.view || follow || flight) return;
       const distance = altitudeAtFit() / zoom;

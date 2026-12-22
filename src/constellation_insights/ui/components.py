@@ -67,7 +67,9 @@ def metric(data, *, id, label, stat, field=None, unit=""):
     if values.dtype.kind == "f":
         values = values[~np.isnan(values)]
     value = summaries[stat](values) if values.size else math.nan
-    return Metric(label, f"{value:,.6g}" if math.isfinite(value) else "—", unit)
+    if not math.isfinite(value):
+        return Metric(label, "Unavailable", "")
+    return Metric(label, f"{value:,.6g}", unit)
 
 
 @dataclass(frozen=True)

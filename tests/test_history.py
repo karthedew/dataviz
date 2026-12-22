@@ -6,10 +6,79 @@ import icechunk as ic
 import numpy as np
 import pytest
 import xarray as xr
+import zarr
 
-from constellation_insights import plots
-from constellation_insights.history import RangeAtlas, publications, slices, utc
-from constellation_insights.store import Atlas
+from constellation_insights.storage.history import RangeAtlas, publications, slices, utc
+from constellation_insights.storage.store import Atlas
+from constellation_insights.ui import plots
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    (
+        "constellation_insights.aggregations:compute",
+        "constellation_insights.publishing.aggregations:compute",
+    ),
+)
+def test_published_aggregation_catalogs_rebin_at_custom_range_edges(entrypoint):
+    repo = ic.Repository.create(ic.in_memory_storage())
+    session = repo.writable_session("main")
+    group = "derived/fire_peak/1.0.0"
+    root = zarr.open_group(session.store, mode="a")
+    root.attrs["products"] = [
+        {
+            "id": "fire_peak",
+            "version": "1.0.0",
+            "group": group,
+            "entrypoint": entrypoint,
+            "inputs": {"observations": "observations/fire", "clock": "orbits"},
+            "parameters": {"hours": 1, "closed": "right", "statistic": "max"},
+        }
+    ]
+    observations = xr.Dataset(
+        {"value": ("obs", [900.0, 5.0, 7.0, 800.0])},
+        coords={
+            "time": (
+                "obs",
+                np.array(
+                    [
+                        "2026-12-15T00:15",
+                        "2026-12-15T00:30",
+                        "2026-12-15T01:30",
+                        "2026-12-15T02:30",
+                    ],
+                    dtype="datetime64[m]",
+                ),
+            )
+        },
+        attrs={"agency": "NASA", "variable": "Radiative power", "unit": "MW"},
+    )
+    observations.to_zarr(
+        session.store, group="observations/fire", mode="w", consolidated=False
+    )
+    weekly = xr.Dataset(
+        {"value": ("time", [900.0, 7.0, 800.0]), "count": ("time", [2, 1, 1])},
+        coords={
+            "time": np.array(
+                ["2026-12-15T00:00", "2026-12-15T01:00", "2026-12-15T02:00"],
+                dtype="datetime64[m]",
+            )
+        },
+        attrs={"title": "Published peak power"},
+    )
+    weekly.to_zarr(session.store, group=group, mode="w", consolidated=False)
+    snapshot = session.commit("Published catalog before or after package migration")
+    start, end = utc("2026-12-15T00:30Z"), utc("2026-12-15T02:30Z")
+    view = RangeAtlas(repo, {"2026-12-16T00:00Z": snapshot}, start, end)
+    selected = view.read(group)
+    np.testing.assert_array_equal(selected.value.values, [5.0, 7.0])
+    np.testing.assert_array_equal(selected["count"].values, [1, 1])
+    np.testing.assert_array_equal(
+        selected.time.values,
+        np.array(["2026-12-15T00:30", "2026-12-15T01:30"], dtype="datetime64[m]"),
+    )
+    assert selected.attrs["title"] == "Published peak power"
+    assert view.products()[0]["entrypoint"] == entrypoint
 
 
 def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():

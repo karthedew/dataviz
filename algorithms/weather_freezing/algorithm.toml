@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Share of reporting airports below 0 °C in each three-hour interval. Each airport contributes its latest routine METAR. Station coverage varies."
 kind = "series"
 pages = ["weather"]
-entrypoint = "constellation_insights.aggregations:compute"
+entrypoint = "constellation_insights.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/weather"

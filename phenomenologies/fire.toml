@@ -9,3 +9,8 @@ symbol = "diamond"
 overview = "on"
 sources = ["observations/fire", "observations/thermal_power", "observations/landsat_scenes"]
 instruments = ["VIIRS", "MODIS", "OLI", "TIRS"]
+
+[products.detections]
+title = "Fire detections"
+source = "observations/fire"
+geometry = "points"

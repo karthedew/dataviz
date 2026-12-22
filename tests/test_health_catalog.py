@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from constellation_insights import health
-from constellation_insights.registry import load_registry
+from constellation_insights.config.registry import load_registry
+from constellation_insights.science import health
 
 
 class Atlas:

@@ -9,7 +9,7 @@ import marimo as mo
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.application import load_app
+from constellation_insights.config.application import load_app
 
 ROOT = Path(__file__).resolve().parents[1]
 # Fire has a detection exactly on each boundary. Only the first belongs here.
@@ -17,34 +17,41 @@ START = "2026-12-09T04:10:00Z"
 END = "2026-12-09T07:07:00Z"
 
 
-@pytest.mark.parametrize(
-    "key,alias,count", [("fire", "detections", 98), ("lightning", "flashes", 110)]
-)
-def test_same_interval_in_both_notebooks(monkeypatch, key, alias, count):
+def run(monkeypatch, key):
+    """A notebook in a session that the application opened with START and END."""
+    query = {"ci_from": START, "ci_to": END}
     monkeypatch.delenv("CONSTELLATION_INSIGHTS_DEV_CONFIG", raising=False)
     monkeypatch.setattr(mo, "running_in_notebook", lambda: True)
-    params = SimpleNamespace(to_dict=lambda: {"ci_from": START, "ci_to": END})
+    params = SimpleNamespace(to_dict=lambda: query, get=query.get)
     monkeypatch.setattr(mo, "query_params", lambda: params)
-
-    notebook = ROOT / "phenomenologies" / key / "notebook.py"
+    notebook = ROOT / "notebooks/phenomenologies" / key / "notebook.py"
     _, defs = runpy.run_path(str(notebook))["app"].run()
     assert defs["controls"] is None
-    data = defs["page"].read(alias)
+    return defs
+
+
+def test_same_interval_in_both_notebooks(monkeypatch):
+    defs = run(monkeypatch, "fire")
+    data = defs["page"].read("detections")
     assert data.start == datetime.fromisoformat(START)
     assert data.end == datetime.fromisoformat(END)
     assert data.start <= data.rows.time.min() <= data.rows.time.max() < data.end
-    if key == "fire":
-        assert data.rows.time.min() == data.start
+    assert data.rows.time.min() == data.start
     view = defs["view"]
-    assert view.metrics.count.text == str(count)
-    assert sum(view.panels.distribution.counts) == count
+    assert view.metrics.count.text == "98"
+    assert sum(view.panels.distribution.counts) == 98
+    # Lightning studies one continuous hour on 15 Dec, which this range leaves out.
+    defs = run(monkeypatch, "lightning")
+    assert (defs["start"], defs["end"]) == (data.start, data.end)
+    assert not defs["result"].covered and not defs["source"].flashes.sizes["obs"]
+    assert "No coverage in this time range" in defs["observations_view"]._repr_html_()
 
 
 def test_empty_custom_interval_does_not_fall_back_to_preset():
     state = {"from": START, "to": "2026-12-09T04:11Z"}
     view = ci.page("lightning", fixtures=True, state=state).show()
     assert view.metrics.count.text == "0"
-    assert view.metrics.median.text == "—"
+    assert view.metrics.median.text == "Unavailable"
     assert "No measurements" in view._repr_html_()
 
 

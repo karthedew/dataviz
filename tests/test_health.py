@@ -12,11 +12,12 @@ import pytest
 import xarray as xr
 import zarr
 
-from constellation_insights import cli, plots
-from constellation_insights.catalog import PAGES, ROOT, routes
-from constellation_insights.health import collection
-from constellation_insights.history import RangeAtlas, publications, utc
-from constellation_insights.store import SAMPLES, Atlas, ingest
+from constellation_insights.cli import legacy as cli
+from constellation_insights.config.catalog import PAGES, ROOT, routes
+from constellation_insights.science.health import collection
+from constellation_insights.storage.history import RangeAtlas, publications, utc
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest
+from constellation_insights.ui import plots
 
 
 @pytest.fixture(scope="module")
@@ -136,7 +137,7 @@ def test_range_retains_legacy_readings_when_later_publication_has_no_operations(
 
 
 def test_soh_notebook_and_exports_share_one_history(operational_atlas):
-    app = runpy.run_path(str(ROOT / "notebooks/soh.py"))["app"]
+    app = runpy.run_path(str(ROOT / "notebooks/soh/generic/notebook.py"))["app"]
     _, definitions = app.run(defs={"atlas": operational_atlas, "body_id": "IU.ADK"})
     figure = definitions["dashboard"]
     assert figure.model["bodyId"] == "IU.ADK"

@@ -7,8 +7,8 @@ from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
 
-from ..declare import Phenomenon, load_pages
-from ..time_range import duration, state_interval
+from ..config.declare import Phenomenon, load_pages
+from ..config.time_range import duration, state_interval
 from ..ui import dashboard
 from ..ui.components import PANELS, metric
 from .fixtures import Selection, sample

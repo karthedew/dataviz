@@ -36,12 +36,16 @@ dev = [
 [tool.marimo.runtime]
 # Opened notebooks show their panels without a click.
 auto_instantiate = true
+# Studies import notebooks.phenomenologies.<id>.<module> in the editor, as in the app.
+pythonpath = ["."]
 
 [tool.marimo.display]
 # Native widgets in the editor and the hosted notebooks share the atlas palette.
 theme = "dark"
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
 [tool.ruff.lint.per-file-ignores]
 # The last expression in each marimo cell is its displayed output.
-"notebooks/*.py" = ["B018"]
-"phenomenologies/*/notebook.py" = ["B018"]
+"notebooks/**/*.py" = ["B018"]

@@ -36,14 +36,14 @@ description = "Land surface temperature"
 aliases = ["TIRS"]
 
 [satellites.39084]
-soh_notebook = "notebooks/soh/landsat_8.py"
+soh_notebook = "notebooks/soh/landsat_8/notebook.py"
 name = "Landsat 8"
 summary = "Landsat 8 repeats its ground track every 16 days, pairing detailed images of vegetation and water with measurements of surface heat."
 url = "https://www.usgs.gov/landsat-missions/landsat-8"
 instruments = ["OLI", "TIRS"]
 
 [satellites.49260]
-soh_notebook = "notebooks/soh/landsat_9.py"
+soh_notebook = "notebooks/soh/landsat_9/notebook.py"
 name = "Landsat 9"
 summary = "Landsat 9 and Landsat 8 revisit the same ground eight days apart. Their images reveal changes in forests, crops and water quality."
 url = "https://science.nasa.gov/mission/landsat-9/"

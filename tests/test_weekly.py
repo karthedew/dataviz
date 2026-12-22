@@ -10,22 +10,21 @@ import pytest
 import test_pipeline
 from test_pipeline import CSV, plain
 
-from constellation_insights import (
-    cli,
+from constellation_insights.cli import legacy as cli
+from constellation_insights.collection import pipeline
+from constellation_insights.config.catalog import STUDIES
+from constellation_insights.config.declare import load
+from constellation_insights.config.registry import load_registry
+from constellation_insights.publishing import (
     jobs,
-    lake,
-    pipeline,
-    store,
     weekly,
     weekly_common,
     weekly_events,
     weekly_health,
 )
-from constellation_insights.catalog import STUDIES
-from constellation_insights.contract import build
-from constellation_insights.declare import load
-from constellation_insights.registry import load_registry
-from constellation_insights.store import Atlas, repository
+from constellation_insights.storage import lake, store
+from constellation_insights.storage.contract import build
+from constellation_insights.storage.store import Atlas, repository
 
 ROOT = pipeline.ROOT
 feed = test_pipeline.feed
@@ -654,7 +653,7 @@ def test_a_reading_is_a_number_or_a_word():
     with pytest.raises(ValueError, match="unit"):
         read(row | {"value": 2})
 
-    from constellation_insights.domain import _latest
+    from constellation_insights.science.domain import _latest
 
     class Pinned:
         def operations(self):

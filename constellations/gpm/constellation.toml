@@ -23,7 +23,7 @@ name = "Dual-frequency Precipitation Radar"
 description = "3D structure of precipitation"
 
 [satellites.39574]
-soh_notebook = "notebooks/soh/gpm_core.py"
+soh_notebook = "notebooks/soh/gpm_core/notebook.py"
 name = "GPM Core"
 summary = "The Global Precipitation Measurement Core Observatory uses radar and microwaves to reveal where rain and snow fall inside storms."
 url = "https://gpm.nasa.gov/resources/faq/what-instruments-does-gpm-use-observe-precipitation"

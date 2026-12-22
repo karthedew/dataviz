@@ -8,10 +8,16 @@ from dataclasses import replace
 import icechunk as ic
 import pytest
 
-from constellation_insights import plots, store
-from constellation_insights.catalog import PAGES, STUDIES, load_phenomenologies, routes
-from constellation_insights.registry import load_registry
-from constellation_insights.store import SAMPLES, Atlas, ingest
+from constellation_insights.config.catalog import (
+    PAGES,
+    STUDIES,
+    load_phenomenologies,
+    routes,
+)
+from constellation_insights.config.registry import load_registry
+from constellation_insights.storage import store
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest
+from constellation_insights.ui import plots
 
 
 @pytest.fixture

@@ -111,7 +111,11 @@ function bindNotebookPicker(nav) {
   };
   return close;
 }
-function mountAtlas(model) {
+function mountAtlas(model, earthView) {
+  // A page that opens on a notebook has the toolbar and builds no Earth view.
+  let suspended = !!model.application?.active?.();
+  // A notebook's own Earth view: no toolbar, Bodies or details dialog.
+  const embed = !!model.embed;
   if (model.kind === "soh") return mountSoh(model);
   let unbindHeader, unbindClear, sidebar, geography;
   let wide, refreshChart, highlight, disposePlayer, daylight, daylightTimer, terrain;
@@ -164,7 +168,10 @@ function mountAtlas(model) {
     overview = kind === "overview",
     study = !!studies && !overview;
   const sats = orbits?.segments ? orbits.satellites.map(s => ({...s})) : orbits?.satellites || [],
-    groups = [...new Set(sats.map((s) => s.group))];
+    // The application can select a satellite that has no published track.
+    untracked = model.untracked || [],
+    fleet = model.bodies ? model.bodies.map((id) => [...sats, ...untracked].find((s) => s.id === id)) : sats,
+    groups = [...new Set(fleet.map((s) => s.group))];
   const apogees = new Map(sats.map((s) => [s, s.positions.reduce((a, p) => Math.max(a, p[2]), 0)]));
   const maxAltitude = Math.max(35786, ...apogees.values());
   const palette = [
@@ -177,11 +184,11 @@ function mountAtlas(model) {
     "#f3e363",
     "#ff9372",
   ];
-  const tones = new Map(sats.map((s) => [s.group, s.color]));
+  const tones = new Map(fleet.map((s) => [s.group, s.color]));
   const groupColor = (key) => tones.get(key) || palette[groups.indexOf(key) % palette.length];
   const replay = model.replay && createReplay(model.replay);
   const timed = !!(replay || orbits);
-  const bodies = !!(replay && (sats.length || ground.length));
+  const bodies = !!(replay && (fleet.length || ground.length));
   let now = !timed,
     reading,
     sceneMode = "pair";
@@ -194,11 +201,12 @@ function mountAtlas(model) {
   // Open historic selections near the end of actual coverage, even if the
   // requested range is shorter than the usual 14-hour replay lead-in.
   const last = replay && model.period?.coverage.at(-1);
-  let cursor = last ? (last.end - start - Math.min(60000, (last.end - last.start) / 2)) / step
-                    : Math.max(0, end - (14 * 3600000) / step),
+  let cursor = embed && Number.isFinite(model.time) ? clamp((model.time - start) / step, 0, end)
+    : last ? (last.end - start - Math.min(60000, (last.end - last.start) / 2)) / step
+    : Math.max(0, end - (14 * 3600000) / step),
     frame = trackAt ? trackAt(start + cursor * step) : cursor,
     playing = false,
-    speed = replay ? 5 : 1,
+    speed = embed && Number.isFinite(model.replay?.speed) ? model.replay.speed / 600 : replay ? 5 : 1,
     overviewSpeed,
     lastTick,
     animation,
@@ -215,7 +223,7 @@ function mountAtlas(model) {
     groundTrack,
     orbitFocus,
     flat = kind === "tiles" || model.view === "tiles",
-    tab = sats.length ? "satellites" : "ground",
+    tab = fleet.length ? "satellites" : "ground",
     bodySearch = "",
     expanded,
     selected,
@@ -374,9 +382,9 @@ function mountAtlas(model) {
        ${refs
          .map(
            (r) =>
-             `<h3><a target="_blank" rel="noopener noreferrer" href="${esc(r.source_url)}">${esc(
+             `<h3>${r.source_url ? `<a target="_blank" rel="noopener noreferrer" href="${esc(r.source_url)}">${esc(
                r.name || r.agency,
-             )} ${icon("arrow-up-right", 15)}</a></h3><p>${esc(r.description)}</p>`,
+             )} ${icon("arrow-up-right", 15)}</a>` : esc(r.title)}</h3><p>${esc(r.description)}</p>`,
          )
          .join("")}
        ${table}
@@ -437,13 +445,13 @@ function mountAtlas(model) {
               "Go forward one hour",
               "chevrons-right",
             )}
-            <select aria-label="Playback speed" title="At 1×, one second plays ten minutes of orbit time" id="speed">${[
-              0.025, 0.25, 1, 5, 20, 60,
-            ]
+            <select aria-label="Playback speed" title="${embed ? "Simulated seconds per real second" : "At 1×, one second plays ten minutes of orbit time"}" id="speed">${[...new Set([
+              0.025, 0.25, 1, 5, 20, 60, speed,
+            ])].sort((a, b) => a - b)
               .map(
                 (s) =>
                   `<option value="${s}" ${s === speed ? "selected" : ""}>${
-                    s === 0.025 ? "15 s/s" : s + "×"
+                    embed ? `${number(s * 600)} s/s` : s === 0.025 ? "15 s/s" : s + "×"
                   }</option>`,
               )
               .join("")}</select>
@@ -468,9 +476,12 @@ function mountAtlas(model) {
   }
   function tick(now) {
     if (!playing) return;
+    const previous = start + cursor * step;
+    const elapsed = Math.max(0, now - lastTick);
     cursor += (clamp(now - lastTick, 0, 100) * 600 * speed) / step;
     lastTick = now;
     if (cursor > end) cursor = 0;
+    replay?.advance(previous, start + cursor * step, elapsed, 600 * speed);
     render();
     animation = requestAnimationFrame(tick);
   }
@@ -498,7 +509,7 @@ function mountAtlas(model) {
 
   function groupList() {
     groupBrowser({
-      panel: $("#panel"), groups, sats, ground, tab, hidden, enabledGround, groupColor,
+      panel: $("#panel"), groups, sats: fleet, ground, tab, hidden, enabledGround, groupColor,
       showPaths, expanded, select, search: bodySearch,
       changeTab(value) { tab = value; expanded = null; },
       expand(value) { expanded = value; },
@@ -533,15 +544,19 @@ function mountAtlas(model) {
     togglePanel(wide.matches);
     wide.onchange = () => togglePanel(wide.matches);
   }
+  function health(id) {
+    return model.application
+      ? { healthUrl: model.application.health?.(id), healthPage: "soh/" + id }
+      : { healthUrl: bodyHealthUrl(id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }) };
+  }
   function missionDetails(sat) {
     const { mission, elements } = sat;
     return bodyDetails({
-      ...sat, kind: "satellite", elements, description: mission?.summary, url: mission?.url,
+      ...sat, kind: "satellite", untracked: !sat.positions, elements, description: mission?.summary, url: mission?.url,
       instruments: mission?.instruments || (sat.instruments || []).map(code => ({ code })),
     }, {
-      track: groundTrackPeriod(sat, step) ? groundTrackChart() : "",
-      healthUrl: !model.application && bodyHealthUrl(sat.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
-      studies, link,
+      track: sat.positions && groundTrackPeriod(sat, step) ? groundTrackChart() : "",
+      ...health(sat.id), studies, link,
     });
   }
   function updateOrbit([lon, lat, alt]) {
@@ -595,7 +610,7 @@ function mountAtlas(model) {
   function returnToEarth() {
     selected = null;
     follow(null);
-    if (replay && (sats.length || ground.length)) {
+    if (replay && (fleet.length || ground.length)) {
       groupList();
       togglePanel(wide.matches);
     }
@@ -610,7 +625,20 @@ function mountAtlas(model) {
     if (typeof id === "string" && id.startsWith("sample:")) {
       setPlay(false);
       const { layer, row } = replay.sample(id);
-      const instant = new Date(row.time).toISOString().replace("T", " ").replace("Z", " UTC");
+      if (embed) {
+        // A linked layer asks the notebook, and shows its answer. Others mark locally.
+        if (!earthView?.select(layer.key, row.key)) {
+          replay.pick(replay.picked === id ? null : id);
+          render();
+        }
+        return;
+      }
+      const instant = [row.time, row.end].filter(Number.isFinite)
+        .map((ms) => new Date(ms).toISOString().replace("T", " ").replace("Z", " UTC")).join(" – ");
+      const topic = layer.study ?? layer.key;
+      // The outline stays marked after its details close.
+      replay.pick(row.outline ? id : null);
+      render();
       showDialog(
         layer.title,
         `<h3>${esc(layer.source.variable)}</h3>
@@ -620,12 +648,12 @@ function mountAtlas(model) {
         <p>${esc(row.label)}<br>${instant}<br>${coordinates(row.lat, row.lon)}</p>
         <p>${esc(layer.source.agency)} · ${esc(layer.source.description)}</p>
         ${eventMetadata(row)}
-        ${["fire", "earthquake"].includes(layer.key) ? nearbyReplay(row) : ""}
+        ${["fire", "earthquake"].includes(topic) ? nearbyReplay(row) : ""}
         ${
-          studies?.[layer.key]
+          studies?.[topic]
             ? link(
-                layer.key,
-                "Open " + esc(layer.title) + " notebook " + icon("arrow-right", 15),
+                topic,
+                "Open " + esc(layer.study ? studies[topic].title : layer.title) + " notebook " + icon("arrow-right", 15),
                 "study-link",
               )
             : ""
@@ -633,12 +661,14 @@ function mountAtlas(model) {
       );
       return;
     }
-    const sat = sats.find((s) => s.id === id);
-    if (sat && frame === null) {
+    const sat = fleet.find((s) => s.id === id);
+    const tracked = !!sat?.positions;
+    if (tracked && frame === null) {
       showDialog(sat.name, "<p>No satellite track at this time. Move the replay to a covered interval.</p>");
       return;
     }
-    if (sat) geography?.clear();
+    if (tracked) geography?.clear();
+    else if (sat && (globe?.following || orbitFocus)) follow(null);
     if (!studies) {
       if (sat) {
         if (hidden.delete(sat.group)) {
@@ -660,7 +690,7 @@ function mountAtlas(model) {
     let title, html, lat, lon;
     if (sat) {
       hidden.delete(sat.group);
-      [lon, lat] = orbitPosition(sat, frame);
+      if (tracked) [lon, lat] = orbitPosition(sat, frame);
       title = sat.name;
       html = missionDetails(sat);
     } else {
@@ -702,8 +732,7 @@ function mountAtlas(model) {
         instruments: rec.instruments ?? ground[g].instruments,
       }, {
         position: lat != null && lon != null ? coordinates(lat, lon) : "Not available",
-        healthUrl: !model.application && bodyHealthUrl(rec.id, { embedded: !!pages, query, period: model.period, snapshot: model.snapshot }),
-        studies, link,
+        ...health(rec.id), studies, link,
       });
     }
     if (solarNotebook) {
@@ -724,7 +753,7 @@ function mountAtlas(model) {
       <h2>${esc(title)}</h2>${html}</div>`;
     panel.onclick = null;
     $("#back").onclick = () => {
-      if (sat && !flat && globe?.track) {
+      if (tracked && !flat && globe?.track) {
         returnToEarth();
         return;
       }
@@ -740,7 +769,7 @@ function mountAtlas(model) {
     };
     const trackHost = panel.querySelector(".ground-track");
     groundTrack = trackHost ? mountGroundTrack(trackHost, sat, step) : null;
-    if (sat && !flat && globe.track) follow(sat, orbit);
+    if (tracked && !flat && globe.track) follow(sat, orbit);
     else if (focus && lat != null) (flat ? map : globe).setView(lat, lon);
     render();
   }
@@ -854,6 +883,68 @@ function mountAtlas(model) {
       ctx.stroke();
     }
   }
+  // Outlines share one routine in both projections, so they look and pick alike.
+  let shapes = [], areas = [];
+  function drawAreas() {
+    areas = [];
+    if (!shapes.length) return;
+    const { project, worldWidth: world } = flat ? map.placeView(map.paths) : globe;
+    const ctx = (flat ? map : globe).paths.getContext("2d");
+    const width = $("#scene").clientWidth;
+    ctx.save();
+    // The map paints its observations first. Keep them above the areas.
+    if (flat) ctx.globalCompositeOperation = "destination-over";
+    for (const shape of shapes) {
+      const points = flat ? flatRing(shape.ring) : shape.ring;
+      // The two vertices that close a ring around a pole are not part of its outline.
+      const edge = points === shape.ring ? points.length : points.length - 2;
+      const ring = points.map(([lat, lon]) => project(lon, lat));
+      if (!flat && !ring.every((p) => p.visible)) continue;
+      const xs = ring.map((p) => p.x);
+      const first = flat ? Math.ceil(-Math.max(...xs) / world) : 0;
+      const last = flat ? Math.floor((width - Math.min(...xs)) / world) : 0;
+      for (let i = first; i <= last; i++) {
+        const copy = i ? ring.map(({ x, y }) => ({ x: x + i * world, y })) : ring;
+        drawOutline(ctx, shape, copy, edge);
+        areas.push({ ...shape, ring: copy });
+      }
+    }
+    ctx.restore();
+  }
+  function areaAt(el, e) {
+    const b = el.getBoundingClientRect();
+    return areas.findLast(({ ring }) => insideRing(ring, e.clientX - b.left, e.clientY - b.top));
+  }
+  function showTip(p, e) {
+    const out = $("#tip");
+    out.hidden = !p || !!e.buttons;
+    if (!out.hidden) {
+      out.textContent = p.label;
+      out.style.top = e.clientY + 12 + "px";
+      out.style.left = clamp(e.clientX + 12, 5, root.clientWidth - out.offsetWidth - 5) + "px";
+    }
+  }
+  // The map finds its own observations first, and shows its tip over one.
+  function bindMapAreas(el) {
+    let press;
+    const hit = (e) => el.querySelector(".map-tip").hidden && !e.target.closest("button, a") && areaAt(el, e);
+    el.addEventListener("pointerdown", (e) => {
+      press = [e.clientX, e.clientY];
+    });
+    el.addEventListener("mousemove", (e) => {
+      const area = hit(e);
+      if (area) el.style.cursor = "pointer";
+      showTip(area, e);
+    });
+    el.addEventListener("mouseleave", () => {
+      $("#tip").hidden = true;
+    });
+    el.addEventListener("click", (e) => {
+      const dragged = press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5;
+      const area = !dragged && hit(e);
+      if (area) select(area.id);
+    });
+  }
   function scaleHeight(km) {
     // Compact mode scales heights only. Preserve each modeled ground position.
     return orbitRadius(km, trueScale || !!orbitFocus || !!globe?.following);
@@ -914,7 +1005,12 @@ function mountAtlas(model) {
     return now ? Date.now() : timed ? start + cursor * step : reading.time;
   }
   function render() {
-    if ((flat && !map) || (!flat && !globe)) return;
+    if (suspended || (flat && !map) || (!flat && !globe)) return;
+    if (embed) {
+      earthView?.save(capture());
+      // Charts linked to the view follow its time, from the first drawing on.
+      if (timed && !now) earthView?.cursor(Math.round(start + cursor * step));
+    }
     const time = mapTime();
     if (flat) map.setTime?.(time);
     if (timed && !now) {
@@ -952,17 +1048,18 @@ function mountAtlas(model) {
         return;
       }
       if (globe.following) {
-        hits = [];
+        hits = areas = [];
         updateOrbit(orbitPosition(globe.following, frame));
         return;
       }
       ctx = globe.paths.getContext("2d");
       ctx.clearRect(0, 0, globe.paths.width, globe.paths.height);
       if (timed && now) {
-        hits = [];
+        hits = areas = [];
         return;
       }
     }
+    shapes = [];
     const points = measurementPoints.filter(
       (p) => p.value >= filter && (!storyGroup || storyGroup.has(p.id)),
     );
@@ -970,10 +1067,14 @@ function mountAtlas(model) {
     // Keep the layer selections intact for the return to the overview.
     if (!orbitFocus) {
       for (const j of enabledGround) points.push(...sites[j]);
-      replay?.append(points, time);
+      replay?.append(points, time, shapes);
+      if (embed) showCoverage(time);
     }
     const lines = [];
-    if (!flat) drawPoints(ctx, points);
+    if (!flat) {
+      drawAreas();
+      drawPoints(ctx, points);
+    }
     const spots = [];
     for (const s of sats) {
       const marker = document.getElementById("craft-" + s.id);
@@ -1029,7 +1130,10 @@ function mountAtlas(model) {
         spots.push([x, y]);
       }
     }
-    if (flat) map.draw(points, lines);
+    if (flat) {
+      map.draw(points, lines);
+      drawAreas();
+    }
   }
 
   function layout() {
@@ -1074,11 +1178,20 @@ function mountAtlas(model) {
       map = createTiles($("#tiles"), {
         lat: center[0],
         lon: center[1],
-        zoom: kind === "lightning" ? 3 : 2,
+        zoom: embed && Number.isFinite(model.zoom) ? Math.round(model.zoom) : kind === "lightning" ? 3 : 2,
         time: mapTime(),
         texture: textures.day,
         onSelect: (id) => select(id),
+        onSettled: (drawn) => { $("#space").dataset.settled = String(drawn); },
       });
+      // The map repaints its canvas before it reports a move.
+      map.onViewChange(() => {
+        drawAreas();
+        if (embed) earthView?.save(capture());
+      });
+      // Leaving right after a pan must not lose its end.
+      if (embed) map.onViewSettled(() => earthView?.settle());
+      bindMapAreas($("#tiles"));
     } else if (!flat && !globe) {
       const el = $("#space");
       const factory = system
@@ -1098,6 +1211,8 @@ function mountAtlas(model) {
         scaleHeight,
         onTerrainView: terrain?.update,
       });
+      // A drag of the globe ends with the pointer. Save its last position then.
+      if (embed) el.addEventListener("pointerup", () => earthView?.settle());
       if (system) {
         if (globe.setMode) {
           for (const b of document.querySelectorAll("[data-body]"))
@@ -1133,7 +1248,7 @@ function mountAtlas(model) {
             match = p;
           }
         }
-        return match;
+        return match ?? areaAt(el, e);
       };
       el.addEventListener("pointerdown", (e) => {
         if (e.isPrimary === false) return;
@@ -1148,14 +1263,7 @@ function mountAtlas(model) {
       });
       el.addEventListener("pointermove", (e) => {
         cancelDragClick(e);
-        const p = nearest(e),
-          out = $("#tip");
-        out.hidden = !p || !!e.buttons;
-        if (!out.hidden) {
-          out.textContent = p.label;
-          out.style.top = e.clientY + 12 + "px";
-          out.style.left = clamp(e.clientX + 12, 5, root.clientWidth - out.offsetWidth - 5) + "px";
-        }
+        showTip(nearest(e), e);
       });
       el.addEventListener("pointerleave", () => {
         $("#tip").hidden = true;
@@ -1184,7 +1292,7 @@ function mountAtlas(model) {
     return model.products?.find((p) => p.key === key && p.kind === "storms" && p.storms);
   }
   function bindToolbar() {
-    $("#info").onclick = about;
+    if ($("#info")) $("#info").onclick = about;
     unbindClear = bindClearView(() => {
       sidebar?.sync();
       globe?.update();
@@ -1225,6 +1333,7 @@ function mountAtlas(model) {
       return;
     }
     root.classList.toggle("embedded", !studies);
+    root.classList.toggle("notebook-view", embed);
     root.classList.toggle("composite", !!replay);
     root.classList.toggle("science", study || storm);
     root.classList.toggle("storm", storm);
@@ -1339,7 +1448,7 @@ function mountAtlas(model) {
         ${timed ? `<button id="toggle-time" class="panel" aria-controls="timeline" aria-label="Replay controls">
           ${icon("play",14)}Replay<span id="compact-time"></span>${icon("chevron-up",14)}</button>` : ""}
         ${
-          solar
+          solar || embed
             ? ""
             : `<div class="panel modes"><button id="toGlobe" title="3D Globe" aria-label="3D Globe">${icon(
                 "globe",
@@ -1369,8 +1478,9 @@ function mountAtlas(model) {
             ? "SGP4 estimates · Altitudes scaled"
             : "NASA Blue Marble · Natural Earth"
         }</div>
-        ${studies ? "" : btn("info", "About this visualization", "info", "panel") + btn("clear-view", "Hide floating controls", "eye-off", "panel")}
+        ${studies || embed ? "" : btn("info", "About this visualization", "info", "panel") + btn("clear-view", "Hide floating controls", "eye-off", "panel")}
         ${timed ? timeline() : ""}
+        ${embed ? '<output class="map-coverage" hidden></output>' + (replay?.legend() ?? "") : ""}
         <output id="tip" hidden></output>
       </div>`;
     const content = story
@@ -1427,6 +1537,7 @@ function mountAtlas(model) {
     $("#minus").onclick = () => (flat ? map : globe).zoomBy(-1);
     $("#reset").onclick = () => {
       geography?.clear();
+      if (!embed) replay?.pick(null);
       const sat = sats.find((s) => s.id === selected);
       if (orbitFocus) aimAtOrbit(orbitFocus);
       else if (sat && (flat || !globe?.track)) {
@@ -1437,7 +1548,7 @@ function mountAtlas(model) {
     if (lighting) {
       daylight = createDaylight({ timed, useClock, focus: focusLocation });
       daylightTimer = setInterval(() => {
-        if (now && !flat && !document.hidden) render();
+        if (now && !flat && !suspended && !document.hidden) render();
       }, 10000);
     }
     bindMapSettings(render);
@@ -1456,13 +1567,16 @@ function mountAtlas(model) {
       if (typeof createGeography === "function") geography = createGeography({
         scene: $("#scene"),
         initial: model.place,
+        focusInitial: !embed,
         beforeFocus() {
           if (globe?.following || orbitFocus || sats.some(s => s.id === selected)) returnToEarth();
           if (trueScale) $("#height-mode").click();
         },
       });
-      $("#toGlobe").onclick = () => switchMode(false);
-      $("#toTiles").onclick = () => switchMode(true);
+      if (!embed) {
+        $("#toGlobe").onclick = () => switchMode(false);
+        $("#toTiles").onclick = () => switchMode(true);
+      }
     }
     if (timed) {
       $("#archive").onclick = () => useClock(false);
@@ -1482,6 +1596,9 @@ function mountAtlas(model) {
       refreshChart();
     }
     if (typeof createTerrainControls === "function" && (!solar || system)) terrain = createTerrainControls();
+    if (!suspended) openView();
+  }
+  function openView() {
     switchMode(flat);
     if (study && !story && query.has("row")) {
       const index = Number(query.get("row"));
@@ -1523,7 +1640,7 @@ function mountAtlas(model) {
     }
     if (overview) {
       const target = query.get("sat");
-      const platform = sats.find((s) => s.name === target || s.id === target || s.aliases?.includes(target));
+      const platform = fleet.find((s) => s.name === target || s.id === target || s.aliases?.includes(target));
       const t = (Number(query.get("t")) - start) / step;
       if (t >= 0 && t <= end) {
         cursor = t;
@@ -1547,9 +1664,103 @@ function mountAtlas(model) {
       }
     }
   }
+  // Enough to rebuild this view after a reload, a calendar change or a Marimo rerun.
+  function capture() {
+    const camera = (flat ? map : globe)?.camera?.();
+    if (!camera) return null;
+    const craft = overview && sats.find((s) => s.id === selected);
+    return {
+      view: flat ? "tiles" : "globe", ...camera,
+      time: timed && !now ? Math.round(start + cursor * step) : null,
+      ...(replay && { hours: replay.hours, visible: Object.fromEntries(replay.layers.map((l) => [l.key, l.visible])) }),
+      ...(craft && { satellite: craft.id, orbit: !!orbitFocus }),
+    };
+  }
+  // Where and when another Earth view can start: the camera, or the chosen satellite.
+  function place() {
+    const state = capture();
+    if (!state) return null;
+    const craft = overview && frame !== null && sats.find((s) => s.id === selected);
+    if (craft) [state.lon, state.lat] = orbitPosition(craft, frame);
+    return { lat: state.lat, lon: state.lon, zoom: craft ? 4 : state.zoom, time: state.time };
+  }
+  const located = (p) => Math.abs(p?.lat) <= 90 && Math.abs(p?.lon) <= 540;
+  function seek(time) {
+    const value = (time - start) / step;
+    if (timed && Number.isFinite(time) && value >= 0 && value <= end) cursor = value;
+  }
+  function restore(state) {
+    if (!state || typeof state !== "object" || (!map && !globe)) return;
+    if (replay) {
+      replay.setVisible(state.visible);
+      replay.hours = state.hours;
+    }
+    seek(state.time);
+    if (!embed && ["globe", "tiles"].includes(state.view) && (state.view === "tiles") !== flat)
+      switchMode(state.view === "tiles");
+    const same = state.view === (flat ? "tiles" : "globe");
+    if (overview && sats.some((s) => s.id === state.satellite)) select(state.satellite, true, !!state.orbit);
+    else if (located(state) && flat) map.focusPlace(state.lat, state.lon, Number.isFinite(state.zoom) ? Math.round(state.zoom) : map.getZoom());
+    else if (located(state) && same && Number.isFinite(state.height_km))
+      globe.setView(state.lat, state.lon, state.height_km, state.tilt ?? 0, state.heading ?? 0);
+    else if (located(state)) globe.focusPlace(state.lat, state.lon, state.zoom);
+    render();
+  }
+  // The place and time that Overview handed over, once.
+  function begin(start) {
+    if (!located(start) || (!map && !globe)) return;
+    seek(start.time);
+    const zoom = Number.isFinite(start.zoom) ? start.zoom : 4;
+    (flat ? map : globe).focusPlace(start.lat, start.lon, flat ? Math.round(zoom) : zoom);
+    render();
+  }
+  function showCoverage(time) {
+    const shown = replay.layers.filter((l) => l.visible && l.available !== false);
+    const status = (l) => coverageAt(l, time, replay.hours);
+    const notice = $(".map-coverage");
+    notice.hidden = !shown.length || shown.some((l) => status(l) === "covered");
+    if (!notice.hidden) notice.textContent = `No coverage at ${dateLabel(time)} UTC`;
+  }
+  // A notebook's selections mark their records. A new choice stops replay and brings
+  // the record into the trailing window.
+  earthView?.onState(({ layer, state, focus }, fresh) => {
+    replay.mark(earthView.marks());
+    const row = fresh && state.status === "selected" && replay.record(layer, state.id);
+    if (row) {
+      setPlay(false);
+      const time = start + cursor * step;
+      const trail = row.end === undefined
+        ? row.time <= time && row.time > time - replay.hours * 3600000
+        : row.time <= time && row.end > time - replay.hours * 3600000;
+      if (!trail) seek(row.time);
+      if (focus) focusEarthRecord(flat ? map : globe, row);
+    }
+    render();
+  });
+  // Leaving for a notebook keeps the built view, its camera and its layers.
+  function suspend() {
+    if (suspended) return;
+    setPlay(false);
+    suspended = true;
+    // Cesium stops refining a hidden scene.
+    $("#space").hidden = true;
+  }
+  // The first return to a page that opened on a notebook builds the view from `state`.
+  function resume(state) {
+    if (!suspended) return;
+    suspended = false;
+    if (!map && !globe) {
+      openView();
+      return restore(state);
+    }
+    $("#space").hidden = flat;
+    if (flat) render();
+    else globe.update();
+  }
   setup();
-  model.application?.mount();
-  return () => {
+  const handle = { suspend, resume, capture, restore, place, begin, query };
+  model.application?.mount(handle);
+  return Object.assign(() => {
     unbindHeader?.();
     unbindClear?.();
     sidebar?.destroy();
@@ -1562,7 +1773,25 @@ function mountAtlas(model) {
     geography?.destroy();
     map?.destroy();
     globe?.destroy();
-  };
+  }, { handle });
+}
+
+// A notebook's Earth view starts where its reader left it in this tab. Opened
+// from Overview, it starts once at Overview's place and time instead.
+async function mountEarthView(model) {
+  const connection = connectEarthView(model.embed);
+  const { saved, start } = await connection.opened;
+  const focus = model.embed.focus ?? null;
+  const opening = earthStart(saved, start, focus);
+  const save = connection.save;
+  connection.save = (state) => state && save({ ...state, seed: opening.seed, focus });
+  const { handle } = mountAtlas(model, connection);
+  // Browser checks read the view and its selections through this.
+  globalThis.earthView = { ...handle, marks: connection.marks };
+  if (opening.begin) handle.begin(opening.begin);
+  else if (opening.restore) handle.restore(opening.restore);
+  else if (model.view === "globe" && Number.isFinite(model.zoom))
+    handle.begin({ lat: model.center[0], lon: model.center[1], zoom: model.zoom });
 }
 
 // Sidebar sections switch within the current notebook; native links still
@@ -1614,4 +1843,9 @@ if (pages) {
   controls.src = new URL("science.js", document.currentScript.src);
   controls.onload = () => mountServedNotebook(initial);
   document.head.append(styles, controls);
+} else if (initial.embed) {
+  mountEarthView(initial);
+} else if (initial.application?.load && !initial.application.active?.()) {
+  // A notebook address never gets here, so it downloads no globe engine.
+  initial.application.load().then(() => mountServedNotebook(initial));
 } else mountServedNotebook(initial);

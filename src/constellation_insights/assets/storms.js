@@ -10,8 +10,6 @@ function minuteCounts(storm) {
   for (const r of storm.rows) bins[Math.floor((r.time - storm.start) / minute)]++;
   return bins;
 }
-const flashDuration = 1200;
-
 function createStormClock(speed = 60) {
   const clock = createEventClock(speed, flashDuration);
   const choose = clock.choose;
@@ -22,8 +20,7 @@ function createStormClock(speed = 60) {
 
 function flashStyle(age, tail, displayAge = Infinity) {
   const fraction = age / (minute * tail);
-  const t = clamp(displayAge / flashDuration, 0, 1);
-  const pulse = 1 - t * t * (3 - 2 * t);
+  const pulse = flashPulse(displayAge);
   return {
     color:
       age < 3000

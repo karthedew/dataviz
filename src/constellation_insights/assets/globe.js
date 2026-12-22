@@ -257,7 +257,7 @@ function createGlobe(el, { center, solar, layout, change }) {
       if (!el.closest(".science")) starField(stars, el.clientWidth, el.clientHeight, dpi, images.stars);
       draw = renderer(canvas, images, solar);
       update();
-      el.dataset.ready = "true";
+      el.dataset.ready = el.dataset.settled = "true";
     })
     .catch((err) => {
       console.error(err);
@@ -319,6 +319,7 @@ function createGlobe(el, { center, solar, layout, change }) {
     placeView() {
       if (r) return { project: this.project, zoom: Math.log2(2 * Math.PI * r / 256), key: [lat, lon, x, y, r].join() };
     },
+    camera: () => ({ lat, lon, zoom: r ? Math.log2(2 * Math.PI * r / 256) : 2 }),
     setView,
     zoomBy,
     update,

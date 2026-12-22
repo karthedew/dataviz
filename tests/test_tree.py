@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from constellation_insights.contract import build as stamp
-from constellation_insights.declare import load
-from constellation_insights.lake import Lake, write
-from constellation_insights.tree import build, resolve
+from constellation_insights.config.declare import load
+from constellation_insights.science.tree import build, resolve
+from constellation_insights.storage.contract import build as stamp
+from constellation_insights.storage.lake import Lake, write
 
 ROOT = Path(__file__).parents[1]
 NOW = datetime(2026, 12, 17, 4, tzinfo=UTC)

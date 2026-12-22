@@ -1,29 +1,26 @@
-/* The notebook shares the real overview workspace and its toolbar. */
-#ci-notebook {
-  flex: 0 0 clamp(420px, 40vw, 760px);
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background: #06070a;
-  border-left: 1px solid var(--line);
-  z-index: 2;
+/* A notebook owns everything below the one toolbar. The Overview stays behind it. */
+#ci-notebook { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; background:#06070a; }
+#ci-notebook iframe { display:block; flex:1; min-height:0; width:100%; border:0; }
+#atlas.notebook-open > :not(header, #ci-notebook, dialog) { display:none !important; }
+#atlas.notebook-open :is(#bodies-toggle,#clear-view,#info) { display:none; }
+#atlas.notebook-open > header::after { left:0; }
+.ci-views:not([hidden]) { display:flex; flex:none; gap:4px; font-size:13px; }
+.ci-views a { padding:7px 12px; border-radius:7px; color:var(--dim); white-space:nowrap; }
+.ci-views a:hover { color:var(--gold); }
+.ci-views [aria-current] { color:var(--gold); background:var(--selected); }
+/* Without room beside the other controls, the views take a second line. The header must
+   not wrap, because the toolbar folds into its menu when the first line overflows. */
+@media (max-width:1280px) {
+  #atlas > header:has(.ci-views:not([hidden])) { --bar-height:104px; padding-bottom:42px; }
+  #atlas > header .ci-views { position:absolute; inset:auto 10px 6px; overflow-x:auto; }
 }
-#ci-notebook.ci-expanded { position:absolute; inset:0; z-index:4; }
-.ci-heading {
-  display:flex; align-items:center; gap:6px; padding:8px 12px 8px 20px;
-  background:var(--shell); border-bottom:1px solid var(--line);
+.ci-problem {
+  position:fixed; inset:0; margin:auto; width:min(320px,90vw); height:max-content;
+  padding:20px; text-align:center; z-index:5;
+  background:#101016; border:1px solid #e2e1e723; border-radius:12px;
 }
-.ci-heading strong {
-  font-size:15px; font-weight:600; margin-right:auto;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.ci-heading :is(a,button) {
-  width:32px; height:32px; justify-content:center; color:var(--dim);
-  border-radius:6px; flex:none;
-}
-.ci-heading :is(a,button):hover { background:var(--selected); color:var(--gold); }
-.ci-content { flex:1; min-height:0; }
-.ci-content iframe { display:block; width:100%; height:100%; border:0; }
+.ci-problem p { margin:0 0 14px; }
+.ci-problem button { padding:8px 16px; border-radius:7px; color:#111319; background:#e2c28d; }
 #ci-controls .control {
   display:flex; flex-wrap:wrap; gap:6px; align-items:center;
   padding:12px 0; border-top:1px solid var(--line);
@@ -33,7 +30,3 @@
   border-radius:6px; margin:0; padding:6px 14px; color:var(--dim);
 }
 #ci-controls .control [aria-current] { color:var(--gold); background:var(--selected); }
-@media (max-width:1039px) {
-  #ci-notebook { position:absolute; inset:0; z-index:4; }
-  #ci-expand { display:none; }
-}

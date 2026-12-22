@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 import constellation_insights
-from constellation_insights import cli
-from constellation_insights.declare import load
-from constellation_insights.validate import refused, run
+from constellation_insights.cli import legacy as cli
+from constellation_insights.config.declare import load
+from constellation_insights.config.validate import refused, run
 
 ROOT = Path(__file__).parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -136,6 +136,19 @@ def problems(root):
 
 def test_a_complete_tree_has_no_problems(root):
     assert problems(root) == []
+
+
+def test_uninstalled_legacy_page_engine_is_reported_with_other_errors(
+    root, monkeypatch
+):
+    monkeypatch.delattr(constellation_insights, "panels")
+    edit(root, COLD, 'icon = "thermometer"', 'icon = "not-an-icon"')
+    found = problems(root)
+    assert any(
+        file == COLD and key == "" and "panel engine that is not installed" in problem
+        for file, key, problem in found
+    )
+    assert any(file == COLD and key == "icon" for file, key, _ in found)
 
 
 def test_this_repository_has_no_problems(monkeypatch):

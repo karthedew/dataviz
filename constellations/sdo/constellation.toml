@@ -29,7 +29,7 @@ name = "Extreme Ultraviolet Variability Experiment"
 description = "Solar extreme ultraviolet irradiance"
 
 [satellites.36395]
-soh_notebook = "notebooks/soh/sdo.py"
+soh_notebook = "notebooks/soh/sdo/notebook.py"
 name = "SDO"
 aliases = ["Solar Dynamics Observatory"]
 summary = "NASA’s Solar Dynamics Observatory studies the Sun and its magnetic field. Its inclined geosynchronous orbit traces a figure eight relative to Earth about once a day."

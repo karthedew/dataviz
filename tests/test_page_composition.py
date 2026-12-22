@@ -9,11 +9,11 @@ from statistics import median
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.declare import load
-from constellation_insights.lake import Lake
+from constellation_insights.config.declare import load
+from constellation_insights.config.validate import run
+from constellation_insights.science.tree import build, resolve
 from constellation_insights.server.preview import build_preview
-from constellation_insights.tree import build, resolve
-from constellation_insights.validate import run
+from constellation_insights.storage.lake import Lake
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,10 +42,12 @@ def request(app, path, query="", *, binary=False):
 )
 def test_shared_rendering(key, alias, field):
     app = build_preview(fixtures=True)
-    notebook = runpy.run_path(str(ROOT / "phenomenologies" / key / "notebook.py"))[
-        "app"
-    ]
-    _, defs = notebook.run()
+    # Fire composes this page's measurements. Lightning studies the continuous hour.
+    notebook = None
+    if key == "fire":
+        notebook = runpy.run_path(
+            str(ROOT / "notebooks/phenomenologies/fire/notebook.py")
+        )["app"]
     records = json.loads((ROOT / "data/samples" / f"{key}.json").read_bytes())[
         "records"
     ]
@@ -76,8 +78,22 @@ def test_shared_rendering(key, alias, field):
         assert status == 200 and view._repr_html_() in html
         other = "fire" if key == "lightning" else "lightning"
         assert f'href="/p/{other}/?window={window}"' in html
-        if window == "24h":
-            assert defs["view"]._repr_html_() == view._repr_html_()
+        if notebook is not None:
+            _, defs = notebook.run(defs={"page": page})
+            assert vars(defs["view"].metrics) == vars(view.metrics)
+            assert vars(defs["view"].panels) == vars(view.panels)
+            layer = defs["detection_layer"]
+            ordered = data.rows.sort_values("time", kind="stable")
+            assert len(layer) == len(values)
+            assert layer.columns["value"] == ordered.frp.tolist()
+            assert layer.columns["time"] == [
+                int(time.timestamp() * 1000) for time in ordered.time
+            ]
+            notebook_html = defs["observations_view"]._repr_html_()
+            assert 'class="ci-study"' in notebook_html
+            assert 'data-regions="main right"' in notebook_html
+            assert view.panels.distribution._repr_html_() in notebook_html
+            assert data.description in notebook_html
 
 
 def test_pending_and_routes():
@@ -103,7 +119,9 @@ def folder(tmp_path):
 
 
 def test_discovery_and_shared_builder_without_exploratory_cells(folder, tmp_path):
-    (folder / "notebook.py").write_text("raise AssertionError('private cell')")
+    notebook = tmp_path / "notebooks/phenomenologies/second/notebook.py"
+    notebook.parent.mkdir(parents=True)
+    notebook.write_text("raise AssertionError('private cell')")
     (folder / "page.py").write_text("""
 import constellation_insights as ci
 

@@ -1,14 +1,39 @@
 import shutil
+import subprocess
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from constellation_insights.contract import build
-from constellation_insights.declare import duration, load
+from constellation_insights.config.declare import duration, load
+from constellation_insights.storage.contract import build
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SOURCE = "sources/nasa_firms/source.toml"
+
+
+def test_application_declarations_load_without_site_packages():
+    root = Path(__file__).resolve().parents[1]
+    code = """
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "src"))
+from constellation_insights.config.application import load_app
+from constellation_insights.config import validate
+application = load_app(root / "constellation-insights.toml")
+assert application.satellites["60133"].name == "GOES-19"
+assert len(application.layers) == 5
+assert not {"numpy", "pandas", "xarray", "icechunk", "zarr"} & sys.modules.keys()
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", code, str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.fixture
@@ -310,12 +335,15 @@ def test_platform_keeps_the_explicit_soh_notebook_and_defaults_to_none(root):
         "constellations/demo/constellation.toml",
         (
             "[satellites.60133]",
-            '[satellites.60133]\nsoh_notebook = "notebooks/soh/custom_housekeeping.py"',
+            '[satellites.60133]\nsoh_notebook = "notebooks/soh/custom_housekeeping/notebook.py"',
         ),
     )
     assert errors == []
     platforms = load(root)[0].platforms
-    assert platforms["60133"].soh_notebook == "notebooks/soh/custom_housekeeping.py"
+    assert (
+        platforms["60133"].soh_notebook
+        == "notebooks/soh/custom_housekeeping/notebook.py"
+    )
     assert platforms["43013"].soh_notebook is None
     assert platforms["solar-1"].soh_notebook is None
 
@@ -323,12 +351,13 @@ def test_platform_keeps_the_explicit_soh_notebook_and_defaults_to_none(root):
 @pytest.mark.parametrize(
     "path",
     [
-        "/notebooks/soh/goes_19.py",
-        "notebooks/soh/../goes_19.py",
-        "notebooks/soh//goes_19.py",
+        "notebooks/soh/goes_19.py",
+        "/notebooks/soh/goes_19/notebook.py",
+        "notebooks/soh/../goes_19/notebook.py",
+        "notebooks/soh//goes_19/notebook.py",
         "https://example.org/goes_19.py",
         "notebooks/lightning.py",
-        "notebooks/soh/goes_19.ipynb",
+        "notebooks/soh/goes_19/notebook.ipynb",
         "",
     ],
 )

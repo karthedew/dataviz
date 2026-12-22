@@ -5,8 +5,15 @@ from datetime import UTC
 
 import marimo as mo
 
-from ..application import load_app
-from ..time_range import Calendar, parse_interval, stamp
+from ..config.application import load_app
+from ..config.time_range import Calendar, parse_interval, stamp
+
+
+def _together(inputs):
+    """One control with a value per name, drawn as a row instead of a data tree."""
+    fields = "".join(f"<div>{{{name}}}</div>" for name in inputs)
+    style = "display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center"
+    return mo.ui.batch(mo.Html(f'<div style="{style}">{fields}</div>'), inputs)
 
 
 def time_range(*, start, end, options=("6h", "24h"), default="24h", label="Time range"):
@@ -25,7 +32,7 @@ def time_range(*, start, end, options=("6h", "24h"), default="24h", label="Time 
             label=title,
         )
 
-    return mo.ui.dictionary(
+    return _together(
         {
             "window": mo.ui.dropdown([*options, "Custom"], value=default, label=label),
             "from": picker("Custom start (UTC)", initial),
@@ -62,7 +69,7 @@ def controls(*, page=None):
 
         if page is None or state():
             return None
-        return mo.ui.dictionary(
+        return _together(
             {
                 "window": mo.ui.dropdown(
                     list(page.windows or (page.window,)),
@@ -85,4 +92,4 @@ def controls(*, page=None):
             inputs[choice.key] = mo.ui.dropdown(
                 list(choice.options), value=choice.default, label=choice.label
             )
-    return mo.ui.dictionary(inputs) if inputs else None
+    return _together(inputs) if inputs else None

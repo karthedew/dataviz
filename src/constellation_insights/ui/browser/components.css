@@ -1,0 +1,95 @@
+:host { display: block; position: relative; min-width: 0; color: #f3f2ef; font: 13px/1.5 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+:host([hidden]), [hidden] { display: none !important; }
+/* The colors only work on dark. A light page or a carousel may be behind. */
+:host(ci-table), :host(ci-details), :host(ci-disk), :host(ci-series) { background: var(--ci-component-background, #101016); }
+.trouble, .busy { background: #101016; }
+:host(.alone) { box-sizing: border-box; padding: 12px !important; border-radius: 10px; } /* the page resets padding */
+* { box-sizing: border-box; }
+p { margin: 0; }
+.note { color: #bdbdc6; }
+.trouble { color: #e2c28d; }
+button { font: inherit; color: inherit; background: #e2e1e70f; border: 1px solid #e2e1e723; border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button:hover:not(:disabled) { background: #e2e1e723; }
+button:disabled { color: #bdbdc6; opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--ci-accent, #e2c28d); outline-offset: -2px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 26px; }
+.bar b { font-weight: 600; }
+.grow { flex: 1; }
+
+:host(ci-table), :host(ci-series), :host(ci-disk) { display: flex; flex-direction: column; gap: 4px; }
+.content { display: contents; }
+.scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
+:host(ci-table) { max-height: max(160px, var(--ci-output-height, 480px)); }
+:host(ci-table) .scroll { border: 1px solid #ffffff10; border-radius: 10px; }
+:host(ci-table) .bar { padding: 8px 2px 0; font-size: 11px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; }
+th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; z-index: 1; background: #1a202c; color: #a6b1c4; font-size: 10px; font-weight: 550; letter-spacing: .04em; }
+td { border-top: 1px solid #ffffff0a; color: #d3dae6; }
+td:first-child { white-space: normal; min-width: 100px; }
+tbody tr:nth-child(even) { background: #ffffff02; }
+td.number, th.number { text-align: right; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #ffffff08; }
+tbody tr[aria-selected=true] { background: color-mix(in srgb, var(--ci-accent, #e2c28d) 14%, transparent); }
+tr[aria-selected=true] td { color: #f3f2ef; }
+tr[aria-selected=true] td:first-child { box-shadow: inset 3px 0 var(--ci-accent, #e2c28d); }
+
+dl { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 12px; }
+dt { color: #929fb4; }
+dd { margin: 0; color: #dce2ec; overflow-wrap: anywhere; }
+.record-card { display: grid; gap: 13px; }
+.record-title { margin: 0; color: var(--ci-accent, #e2c28d); font-size: 21px; line-height: 1.2; font-weight: 550; letter-spacing: -.02em; }
+.record-subtitle { margin-top: 5px; color: #a6b1c4; font-size: 11px; }
+.record-summary { color: #edf0f5; font-size: 14px; line-height: 1.4; }
+.record-card dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.record-card dt { margin-bottom: 3px; font-size: 10px; font-weight: 600; letter-spacing: .035em; }
+.record-card dd { line-height: 1.5; overflow-wrap: break-word; }
+.record-secondary { border-top: 1px solid #ffffff14; padding-top: 10px; }
+.record-secondary summary { color: #a6b1c4; cursor: pointer; font-size: 11px; }
+.record-secondary[open] summary { margin-bottom: 12px; }
+.record-compact { gap: 9px; }
+.record-compact header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px; }
+.record-compact .record-title { color: #edf0f5; font-size: 16px; font-weight: 600; }
+.record-compact header:has(.record-summary) .record-title { color: var(--ci-accent, #e2c28d); font-size: 22px; }
+.record-compact .record-summary { font-size: 14px; }
+.record-compact .record-subtitle { flex-basis: 100%; margin-top: 0; font-size: 11px; white-space: nowrap; }
+.record-compact header:has(.record-summary) .record-subtitle { flex-basis: auto; margin-left: auto; }
+.record-compact > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 16px; }
+.record-compact dt { margin-bottom: 1px; font-size: 11px; }
+.record-compact dd { font-size: 14px; }
+.record-compact .record-secondary { border-top: 0; padding-top: 0; }
+.record-compact .record-secondary summary { font-size: 11px; }
+
+:host(ci-series), :host(ci-disk) { height: 100%; }
+:host(ci-series) { min-height: var(--ci-output-height, 240px); }
+.plot { flex: 1; position: relative; min-height: 36px; outline: none; }
+/* In a narrow chart the readout lies over the plot, so hovering never resizes it. */
+:host(.narrow) .readout { position: absolute; z-index: 1; top: 30px; right: 4px; padding: 0 6px; border-radius: 4px; background: #101016; pointer-events: none; }
+svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; user-select: none; }
+svg text { fill: #bdbdc6; font-size: 11px; }
+.grid { stroke: #e2e1e723; }
+.line { fill: none; stroke: #e2c28d; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.band { fill: #e2c28d29; }
+.band.applied { stroke: #e2c28d; }
+.line, .grid, .band, .cursor, .sample, .stem { pointer-events: none; }
+.cursor { stroke: #f3f2ef; }
+.sample { fill: #e2c28d; stroke: #101016; stroke-width: 2; }
+.stem { stroke: none; }
+.mark { cursor: pointer; }
+.mark .hit { fill: transparent; }
+.mark .dot { fill: #bdbdc6; stroke: #101016; stroke-width: 2; }
+.mark:hover .dot { fill: #f3f2ef; }
+.mark[aria-pressed=true] .dot { fill: #f3f2ef; stroke: #e2c28d; }
+svg .count { font-size: 9px; pointer-events: none; }
+.mark[aria-pressed=true] .stem { stroke: #e2c28d; stroke-dasharray: 4 3; }
+.mark:focus-visible { outline: none; }
+.mark:focus-visible .dot { stroke: #f3f2ef; }
+
+
+.busy { display: none; }
+:host([aria-busy=true]) .busy { display: block; position: absolute; }
+:host([aria-busy=true]) .answer { visibility: hidden; }
+:host(ci-share) p { padding: 0 12px 12px; }
+:host(ci-open) { display: inline-block; }
+:host(ci-open) button { background: #24252d; padding: 5px 14px; border-color: #e2c28d; }

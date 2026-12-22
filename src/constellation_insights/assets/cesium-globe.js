@@ -112,8 +112,18 @@ function createEarthLighting(C) {
   });
 }
 
+// A Studio view has an opaque origin on this same host. Cesium compares hosts only,
+// so ask for CORS explicitly, or WebGL refuses every served texture.
+function requestCorsImages(C) {
+  if (globalThis.origin !== "null" || requestCorsImages.done) return;
+  requestCorsImages.done = true;
+  const { createImage } = C.Resource._Implementations;
+  C.Resource._Implementations.createImage = (request, _, ...rest) => createImage(request, true, ...rest);
+}
+
 function createCesiumWorld(el, change, withFleet, celestial = false) {
   const C = Cesium;
+  requestCorsImages(C);
   const canvas = document.createElement("canvas");
   if (!canvas.getContext("webgl2", { alpha: true, antialias: false })) return null;
   canvas.className = "world";
@@ -233,6 +243,9 @@ function createCesiumWorld(el, change, withFleet, celestial = false) {
     }
     surface.initializeFrame();
     surface.render(frameTime);
+    // Cesium has no tiles pending before its base image arrives. Wait for both.
+    const based = globe.imageryLayers?.get(0)?.ready;
+    el.dataset.settled = String(!!(based && globe.tilesLoaded && globe._surface?._tilesToRender.length));
     if (!globe.tilesLoaded) {
       refining = true;
       queueRefinement();

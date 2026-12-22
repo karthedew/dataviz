@@ -10,9 +10,9 @@ import pytest
 import xarray as xr
 import zarr
 
-from constellation_insights import analysis
-from constellation_insights.catalog import ROOT, STUDIES
-from constellation_insights.store import Atlas, repository
+from constellation_insights.config.catalog import ROOT, STUDIES
+from constellation_insights.science import analysis
+from constellation_insights.storage.store import Atlas, repository
 
 
 @pytest.fixture(scope="module")

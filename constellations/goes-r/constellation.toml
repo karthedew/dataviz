@@ -55,13 +55,13 @@ url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook
 description = "Magnetic field at the satellite"
 
 [satellites.60133]
-soh_notebook = "notebooks/soh/goes_19.py"
+soh_notebook = "notebooks/soh/goes_19/notebook.py"
 name = "GOES-19"
 summary = "As GOES East, GOES-19 tracks storms and lightning across the Americas and the Atlantic. It also watches the Sun for flares."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"
 
 [satellites.51850]
-soh_notebook = "notebooks/soh/goes_18.py"
+soh_notebook = "notebooks/soh/goes_18/notebook.py"
 name = "GOES-18"
 summary = "As GOES West, GOES-18 tracks storms over the Pacific and detects wildfire hotspots and smoke across western North America."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"

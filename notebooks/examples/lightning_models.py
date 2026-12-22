@@ -17,8 +17,8 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
-    from constellation_insights.application import load_app
-    from constellation_insights.store import storm_observations
+    from constellation_insights.config.application import load_app
+    from constellation_insights.storage.store import storm_observations
 
     _root = Path(__file__).resolve().parents[2]
     project = ci.project(_root, fixtures=True)

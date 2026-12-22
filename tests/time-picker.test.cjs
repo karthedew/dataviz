@@ -4,10 +4,10 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const script = fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/time-picker.js"), "utf8");
+const asset = name => fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", name), "utf8");
 const end = "2026-12-16T04:00Z";
 
-function picker({persist = false, weekly = false} = {}) {
+function picker({persist = false, weekly = false, search = "", storage} = {}) {
   const nodes = {
     ".month-days": { querySelector: () => null },
     "#range-message": { classList: { toggle() {} } },
@@ -23,10 +23,15 @@ function picker({persist = false, weekly = false} = {}) {
   const actions = [];
   const context = vm.createContext({
     URLSearchParams,
-    location: { search: "", assign(url) { actions.push(url); } },
-    document: { createElement: () => ({ submit() { actions.push([this.method, this.action]); } }) },
+    location: { pathname: "/p/fire/", search, assign(url) { actions.push(url); } },
+    ...(storage && { sessionStorage: storage }),
+    document: {
+      body: { append() {} },
+      createElement: () => ({ submit() { actions.push([this.method, this.action]); } }),
+    },
   });
-  vm.runInContext(script, context);
+  // The weekly page has no shell, so it must not need host.js.
+  for (const name of weekly ? ["time-picker.js"] : ["host.js", "time-picker.js"]) vm.runInContext(asset(name), context);
   if (weekly) {
     context.timePicker(host, {publication: {end}}, {weeks: {[end]: "saved"}}, range => actions.push({...range}));
   } else context.bindTimeControl(host);
@@ -73,6 +78,31 @@ test("Apply saves a named preset or edited minutes while retaining other noteboo
   assert.deepEqual(Object.fromEntries(target.searchParams), {
     platform: "GOES 19", from: "2026-12-15T17:23Z", to: end,
   });
+});
+
+test("a new range keeps what is selected now, not when the page was loaded", () => {
+  for (const persist of [false, true]) {
+    const {actions, apply, preset} = picker({persist, search: "?window=24h&sel.flare=f2&sel.flare.v=r1"});
+    preset();
+    apply();
+    const address = persist ? actions[0][1] : actions[0];
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(address.split("?")[1])), {
+      platform: "GOES 19", window: "6h", "sel.flare": "f2", "sel.flare.v": "r1",
+    });
+  }
+});
+
+test("a new range marks the selections it carries, for the next page of this tab", () => {
+  for (const persist of [false, true]) {
+    const items = new Map();
+    const storage = { getItem: k => items.get(k) ?? null, setItem: (k, v) => items.set(k, v), removeItem: k => items.delete(k) };
+    const {apply, preset} = picker({persist, search: "?window=24h&sel.flare=f2&sel.flare.v=r1", storage});
+    preset();
+    apply();
+    assert.deepEqual(JSON.parse(items.get("ci.carried.1")), {
+      pathname: "/p/fire/", shared: '[["sel.flare","f2"],["sel.flare.v","r1"]]',
+    });
+  }
 });
 
 test("weekly publication history still opens absolute UTC ranges and supports Live", () => {

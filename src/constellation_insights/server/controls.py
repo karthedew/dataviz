@@ -4,7 +4,7 @@ import json
 from html import escape
 from urllib.parse import urlencode
 
-from ..time_range import duration, stamp
+from ..config.time_range import duration, stamp
 
 
 def control_panel(app, state):
@@ -40,12 +40,12 @@ def control_panel(app, state):
             selected = ' aria-current="true"' if target == state else ""
             if choice.persist:
                 links.append(
-                    f'<form method="post" action="preferences/{choice.key}/{escape(target.query())}">'
+                    f'<form method="post" action="preferences/{choice.key}/{escape(target.query(shared=True))}">'
                     f'<button type="submit"{selected}>{escape(option)}</button></form>'
                 )
             else:
                 links.append(
-                    f'<a href="{escape(target.query())}"{selected}>{escape(option)}</a>'
+                    f'<a href="{escape(target.query(shared=True))}"{selected}>{escape(option)}</a>'
                 )
         controls.append(
             f'<div class="control"><span>{escape(choice.label)}</span>{"".join(links)}</div>'

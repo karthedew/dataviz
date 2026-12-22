@@ -113,8 +113,8 @@ place to start your own. **Code for this query** repeats the query in any notebo
 or script of the project:
 
 ```python
-from constellation_insights import archive
-from constellation_insights.lake import Lake
+from constellation_insights.storage import archive
+from constellation_insights.storage.lake import Lake
 
 lake = Lake()
 flashes = archive.load(

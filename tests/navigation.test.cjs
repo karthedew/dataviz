@@ -517,3 +517,52 @@ test("exported notebooks route to body SOH and back using the same embedded sele
   assert.equal(exportedNotebook(pages, "soh", "#soh").bodyId, "IU.ADK");
   assert.equal(exportedNotebook(pages, "overview", "#missing"), overview);
 });
+
+test("a satellite without a track keeps its details and says what is missing", () => {
+  const context = bodiesContext();
+  const html = context.bodyDetails({ kind: "satellite", untracked: true, id: "37849", agency: "NOAA / NASA",
+    instruments: [{ code: "VIIRS", name: "Imager" }] }, { healthUrl: "/soh/37849/?window=24h", healthPage: "soh/37849", link() {} });
+  assert.match(html, /<h3>Ground track<\/h3><p>Track unavailable\. The published orbits don’t include this satellite\.<\/p>/);
+  assert.match(html, /NOAA \/ NASA[^]*VIIRS[^]*Altitude[^]*Not available[^]*NORAD 37849/);
+  assert.match(html, /href="\/soh\/37849\/\?window=24h" data-page="soh\/37849"/);
+  assert.doesNotMatch(html, /SGP4|position-time|id="altitude"/);
+  // A host without a health page for this body leaves the link out.
+  assert.doesNotMatch(context.bodyDetails({ kind: "satellite", id: "1" }, { healthPage: "soh/1", link() {} }), /State of Health/);
+});
+
+test("the Bodies list offers a satellite without a track beside the others", () => {
+  const context = bodiesContext();
+  const panel = {};
+  context.$ = () => ({});
+  context.groupBrowser({ panel, groups: ["JPSS"], ground: [], tab: "satellites", hidden: new Set(), enabledGround: new Set(),
+    sats: [{ id: "43013", name: "NOAA-20", group: "JPSS", positions: [[0, 0, 800]] }, { id: "37849", name: "Suomi NPP", group: "JPSS" }],
+    groupColor: () => "#fff", expanded: "JPSS", search: "" });
+  assert.match(panel.innerHTML, /Satellites <small>2<\/small>/);
+  assert.match(panel.innerHTML, /data-sat="37849">Suomi NPP<small>No track<\/small>/);
+  assert.equal(panel.innerHTML.match(/No track/g).length, 1);
+});
+
+test("a notebook address mounts at once and only Overview waits for the globe engines", async () => {
+  async function boot({ active, load }) {
+    const steps = [];
+    const atlas = { style: { setProperty() {} } };
+    const application = { active: () => active, mount: handle => { steps.push("mount"); application.handle = handle; } };
+    if (load) application.load = () => { steps.push("load"); return load(); };
+    const context = vm.createContext({
+      document: { querySelector: () => atlas }, URLSearchParams, location: { search: "" }, pages: null, textures: {},
+      initial: { kind: "timeseries", source: { variable: "Test" }, application }, chartView: () => steps.push("draw"),
+    });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/app.js"), "utf8"), context);
+    const first = [...steps];
+    await new Promise(setImmediate);
+    return { first, steps, handle: application.handle };
+  }
+  const notebook = await boot({ active: { title: "Fire" }, load: async () => {} });
+  assert.deepEqual(notebook.steps, ["draw", "mount"]);
+  assert.deepEqual(["suspend", "resume", "capture", "restore", "place"].map(k => typeof notebook.handle[k]), Array(5).fill("function"));
+  const overview = await boot({ load: async () => {} });
+  assert.deepEqual(overview.first, ["load"]);
+  assert.deepEqual(overview.steps, ["load", "draw", "mount"]);
+  // A host without the deferred loader starts as before.
+  assert.deepEqual((await boot({})).first, ["draw", "mount"]);
+});

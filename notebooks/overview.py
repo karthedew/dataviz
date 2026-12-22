@@ -17,8 +17,8 @@ app = marimo.App(
 
 @app.cell
 def _():
-    from constellation_insights import plots
-    from constellation_insights.live import watch_snapshots
+    from constellation_insights.storage.live import watch_snapshots
+    from constellation_insights.ui import plots
 
     return watch_snapshots, plots
 

@@ -1,6 +1,7 @@
 """The same interval drives the globe, shared links, local controls and preferences."""
 
 import json
+import shutil
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ import pytest
 from test_authoring import fetch
 
 import constellation_insights as ci
-from constellation_insights.application import load_app
+from constellation_insights.config.application import load_app
 
 CONFIG = Path(__file__).resolve().parents[1] / "constellation-insights.toml"
 CUSTOM = {"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"}
@@ -30,9 +31,9 @@ def test_custom_range_reaches_globe_and_notebook_links():
     assert replay["start"] == model["period"]["start"] == start
     assert replay["end"] == model["period"]["end"] == end
     layers = {layer["key"]: layer["rows"] for layer in replay["layers"]}
-    assert len(layers["fire"]) == 159
-    assert len(layers["lightning"]) == 187
-    for key in ("fire", "lightning"):
+    assert len(layers["fire.detections"]) == 159
+    assert len(layers["lightning.flashes"]) == 187
+    for key in ("fire.detections", "lightning.flashes"):
         assert all(start <= row["time"] < end for row in layers[key])
 
 
@@ -81,8 +82,11 @@ def test_bad_urls_are_rejected_and_do_not_save(params):
 
 
 def test_plain_shell_and_other_choices_work_without_globe(tmp_path):
-    (tmp_path / "study.py").write_bytes(
-        (CONFIG.parent / "phenomenologies/fire/notebook.py").read_bytes()
+    fire = CONFIG.parent / "notebooks/phenomenologies/fire"
+    (tmp_path / "study.py").write_bytes((fire / "notebook.py").read_bytes())
+    # Fire is a Studio project, so its views come along.
+    shutil.copytree(
+        fire / "views", tmp_path / "views", ignore=shutil.ignore_patterns(".locks")
     )
     config = tmp_path / "app.toml"
     config.write_text("""

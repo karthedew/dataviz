@@ -37,7 +37,7 @@ const imageryMaxZoom = Math.max(14, archiveTiles?.maxZoom ?? 0);
 
 // Leaflet owns the tile cache and navigation. Only the observation canvas
 // changes on each tick of the satellite replay.
-function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
+function createTiles(container, { lat, lon, zoom, texture, onSelect, time, onSettled }) {
   const minZoom = () => Math.max(2, Math.ceil(Math.log2(container.clientHeight / 256)));
   const map = L.map(container, {
     zoomControl: false,
@@ -94,6 +94,20 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
   };
   image.onload = () => layer.addTo(map);
   image.src = texture;
+  // Drawn means the base has arrived and no layer on the map still waits for a tile.
+  // Count tiles rather than ask isLoading(): Leaflet leaves a layer "loading" when the
+  // view leaves its zoom range or bounds before the tiles it asked for arrive.
+  const waiting = new Set();
+  function watch(grid) {
+    if (!onSettled) return;
+    grid.on("tileloadstart", ({ tile }) => { waiting.add(tile); settle(); });
+    grid.on("tileload tileerror tileunload", ({ tile }) => { waiting.delete(tile); settle(); });
+    grid.on("add remove", settle);
+  }
+  function settle() {
+    onSettled(map.hasLayer(layer) && !waiting.size);
+  }
+  watch(layer);
 
   // Draw country outlines only at regional scales. Keeping these separate
   // avoids magnifying the coarse boundaries when a high-zoom tile is missing.
@@ -110,6 +124,7 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
     ctx.stroke(boundaries);
     return tile;
   };
+  watch(outlines);
   outlines.addTo(map);
 
   const credit = L.DomUtil.create("div", "tile-credit", container);
@@ -153,6 +168,7 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
     detail.on("tileunload", ({ tile }) => {
       if (loaded.delete(tile) && !loaded.size) showCredits();
     });
+    watch(detail);
     return { source, detail, loaded, active: false };
   }
   const details = earthLayers.map((source, index) => tileLayer(source, 3 + index));
@@ -346,6 +362,11 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
       map.on("move resize", listener);
       return () => map.off("move resize", listener);
     },
+    // A pan or zoom has ended, after any inertia.
+    onViewSettled(listener) {
+      map.on("moveend", listener);
+      return () => map.off("moveend", listener);
+    },
     placeView(labels) {
       L.DomUtil.setPosition(labels, map.containerPointToLayerPoint([0, 0]));
       const b = map.getBounds();
@@ -373,6 +394,10 @@ function createTiles(container, { lat, lon, zoom, texture, onSelect, time }) {
     },
     getCenter() {
       return map.getCenter();
+    },
+    camera() {
+      const { lat, lng } = map.getCenter();
+      return { lat, lon: lng - 360 * Math.round(lng / 360), zoom: map.getZoom() };
     },
     draw(nextPoints, nextLines = []) {
       points = nextPoints;

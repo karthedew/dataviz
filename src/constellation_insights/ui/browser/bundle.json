@@ -1,0 +1,21 @@
+{
+  "libraries": [
+    "replay.js",
+    "solar-motion.js",
+    "solar-surface.js",
+    "solar-replay.js"
+  ],
+  "modules": [
+    "state.js",
+    "runtime.js",
+    "catalogs.js",
+    "charts.js",
+    "bindings.js",
+    "solar.js",
+    "workspace.js"
+  ],
+  "styles": [
+    "components.css",
+    "solar.css"
+  ]
+}

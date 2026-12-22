@@ -1,0 +1,35 @@
+import marimo
+
+__generated_with = "__MARIMO_VERSION__"
+app = marimo.App(width="full", app_title=__TITLE__)
+
+
+@app.cell
+def _():
+    import constellation_insights as ci
+
+    controls = ci.ui.controls()
+    controls
+    return ci, controls
+
+
+@app.cell
+def _(ci, controls):
+    state = ci.state(controls)
+    return (state,)
+
+
+@app.cell
+def _(ci, state):
+    observations_view = ci.ui.dashboard(
+        __TITLE__,
+        summary="Replace this cell with your analysis.",
+        metrics=dict(state),
+        status="Notebook starter",
+    )
+    observations_view
+    return (observations_view,)
+
+
+if __name__ == "__main__":
+    app.run()

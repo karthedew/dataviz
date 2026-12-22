@@ -8,9 +8,9 @@ import icechunk as ic
 import pytest
 from marimo_studio.authoring import open_workspace
 
-from constellation_insights.catalog import ROOT, routes
-from constellation_insights.plots import ASSETS
-from constellation_insights.store import Atlas
+from constellation_insights.config.catalog import ROOT, routes
+from constellation_insights.storage.store import Atlas
+from constellation_insights.ui.plots import ASSETS
 
 NOTEBOOKS = ROOT / "notebooks"
 SCIENCE = {p for key, p in routes().items() if key != "overview"} | {

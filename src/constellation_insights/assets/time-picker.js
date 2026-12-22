@@ -12,23 +12,28 @@ function bindTimeControl(host) {
   const settings = JSON.parse(host.dataset.calendar);
   const [start, end] = settings.period.map(Date.parse);
   const model = {period: {start, end}, publication: {end: settings.bounds[1]}};
-  timePicker(host, model, settings, (interval, preset) => {
-    const query = new URLSearchParams(settings.other);
-    const selected = preset ? {window: preset} : interval;
-    for (const [key, value] of Object.entries(selected)) query.set(key, value);
-    if (!settings.persist) {
-      location.assign("?" + query);
-      return;
-    }
-    // Use the current page after in-place notebook navigation. Only a deliberate
-    // Apply can change a preference. Opening a shared link is read-only.
-    const form = document.createElement("form");
-    form.method = "post";
-    form.action = "preferences/window/?" + query;
-    host.append(form);
-    form.submit();
-  });
+  timePicker(host, model, settings, (interval, preset) =>
+    openTimeRange(settings, preset ? {window: preset} : interval));
   host.querySelector(".range-form strong").textContent = settings.label + " (UTC)";
+}
+
+// Load this page for another range, with its other choices and current selections.
+function openTimeRange(settings, selected) {
+  const query = new URLSearchParams(settings.other);
+  for (const [key, value] of Object.entries(selected)) query.set(key, value);
+  const target = withShared("?" + query, location.search);
+  markCarried(location.pathname, target);
+  if (!settings.persist) {
+    location.assign(target);
+    return;
+  }
+  // Use the current page after in-place notebook navigation. Only a deliberate
+  // Apply can change a preference. Opening a shared link is read-only.
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = "preferences/window/" + target;
+  document.body.append(form);
+  form.submit();
 }
 
 function timePicker(host, model, {weeks, pinned, bounds, presets}, open) {

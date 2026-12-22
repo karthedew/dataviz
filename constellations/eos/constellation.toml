@@ -17,7 +17,7 @@ name = "Moderate Resolution Imaging Spectroradiometer"
 description = "Vegetation, clouds, snow and fires"
 
 [satellites.27424]
-soh_notebook = "notebooks/soh/aqua.py"
+soh_notebook = "notebooks/soh/aqua/notebook.py"
 name = "Aqua"
 summary = "NASA designed Aqua to study the water cycle, from evaporation over the ocean to clouds, rain, snow and ice."
 url = "https://science.nasa.gov/mission/aqua/"

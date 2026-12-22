@@ -1,0 +1,65 @@
+/* Keep Marimo's accessible native inputs, with the same study visual language. */
+:host .mo-label:has(> select) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+  gap: 8px;
+}
+:host .mo-label:has(> select) label {
+  color: #a9b1c1;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+:host select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 34px 10px 13px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  color: #edeef5;
+  background: #1a1f2b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23adb6c8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 13px center;
+  box-shadow: 0 1px 0 #ffffff07 inset;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+:host select:hover { border-color: #ffffff45; background-color: #202736; box-shadow: none; }
+:host select:focus-visible { border-color: var(--ci-accent); outline: 2px solid color-mix(in srgb, var(--ci-accent) 40%, transparent); outline-offset: 2px; box-shadow: none; }
+:host [role=tablist] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 100%;
+  max-height: none;
+  margin-block: 4px 8px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  background: #080c14;
+}
+:host [role=tab] {
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #9ca7bb;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+:host [role=tab]:hover { color: #f3f2ef; background: #ffffff08; }
+:host [role=tab][aria-selected=true] {
+  color: color-mix(in srgb, var(--ci-accent) 70%, white);
+  border-color: color-mix(in srgb, var(--ci-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--ci-accent) 13%, #10141e);
+  box-shadow: 0 2px 6px #0003;
+}
+:host [role=tab]:focus-visible { outline: 2px solid var(--ci-accent); outline-offset: 1px; }
+:host [role=tabpanel] { margin-top: 0; }
