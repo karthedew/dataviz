@@ -187,15 +187,54 @@ test("selecting or pausing at a flare peak never freezes an arrival pulse over t
   const pulse = mark.querySelector(".solar-pulse");
   assert.equal(mark.ariaPressed, "true");
   assert.equal(pulse.attributes.get("opacity"), "0");
+  assert.equal(mark.querySelector(".solar-flash").attributes.get("opacity"), "0");
   disk.seekReplay(peak - 60000);
   disk.playReplay(true);
   disk.replay.clock.advance(20);
   disk.paintReplay();
   const arriving = node(".solar-motion").children[0];
   assert.ok(Number(arriving.querySelector(".solar-pulse").attributes.get("opacity")) > 0);
+  assert.ok(Number(arriving.querySelector(".solar-flash").attributes.get("opacity")) > 0);
   disk.playReplay(false);
   assert.equal(arriving.querySelector(".solar-pulse").attributes.get("opacity"), "0");
+  assert.equal(arriving.querySelector(".solar-flash").attributes.get("opacity"), "0");
   assert.equal(arriving.ariaPressed, "true");
+});
+
+test("flare arrivals restore the original bright core, expanding ring, and fading tail at every disk size", () => {
+  const { disk, start, peak, node, resize } = setup();
+  disk.view.replay.end = new Date(start + 24 * 3600000).toISOString();
+  disk.draw();
+  // Cross the peak exactly ten display milliseconds after starting playback.
+  disk.seekReplay(peak - 10 * disk.replay.clock.speed);
+  disk.playReplay(true);
+  disk.replay.clock.advance(10);
+  disk.paintReplay();
+  const mark = node(".solar-motion").children[0];
+  const ring = mark.querySelector(".solar-pulse"), core = mark.querySelector(".solar-flash");
+  assert.ok(core, "an arrival includes the original radiant core, not just an outline");
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+  const check = (age, scale) => {
+    const pulse = Math.max(0, 1 - age / 1750);
+    near(Number(ring.attributes.get("r")) * scale, 12 + (1 - pulse) * 19);
+    near(Number(core.attributes.get("r")) * scale, 35);
+    near(Number(ring.attributes.get("opacity")), pulse);
+    near(Number(core.attributes.get("opacity")), pulse);
+    const fade = (disk.replay.clock.time - peak) / (6 * 3600000);
+    near(Number(mark.attributes.get("opacity") ?? mark.style.opacity), Math.max(pulse, 1 - .65 * fade));
+  };
+  check(0, 5);
+  let now = 10;
+  for (let step = 0; step < 7; step++) disk.replay.clock.advance(now += 125);
+  disk.paintReplay();
+  check(875, 5);
+  resize(10);
+  check(875, 10);
+  assert.equal(node(".solar-motion").children[0], mark, "resizing preserves the arriving marker");
+  for (let step = 0; step < 7; step++) disk.replay.clock.advance(now += 125);
+  disk.paintReplay();
+  check(1750, 10);
+  assert.equal(node(".solar-motion").children[0], mark, "the tail remains after the arrival flash expires");
 });
 
 test("the replay timeline shows every peak and the chosen tail against UTC ticks", () => {
@@ -240,9 +279,15 @@ test("reduced motion retains the timeline and selection without surface rotation
   disk.replay.surface.draw = time => surfaceTimes.push(time);
   store.select(disk, "a");
   assert.equal(disk.replay.clock.time, peak);
+  disk.seekReplay(peak - 60000);
+  disk.playReplay(true);
+  disk.replay.clock.advance(20);
+  disk.paintReplay();
+  assert.equal(disk.replay.clock.playing, true);
   assert.ok(surfaceTimes.length && surfaceTimes.every(time => time === 0));
   const mark = node(".solar-motion").children[0];
   assert.equal(mark.querySelector(".solar-pulse").attributes.get("opacity"), "0");
+  assert.equal(mark.querySelector(".solar-flash").attributes.get("opacity"), "0");
   assert.match(node(".solar-spikes").html, /<i /);
   assert.equal(mark.ariaPressed, "true");
 });

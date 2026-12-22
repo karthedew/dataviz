@@ -32,7 +32,7 @@ function workspaceCatalogs({ Component, esc, text, count, within, onPick }) {
       // Follow a new selection or filter. Otherwise leave the reader on their page.
       const change = `${s.id} ${range}`;
       if (change !== this.turned) {
-        if (at >= 0) this.page = Math.floor(at / page);
+        if (at >= 0) this.page = page === null ? 0 : Math.floor(at / page);
         this.turned = change;
       }
       const hidden = s.status === "selected" && at < 0 && ids.includes(s.id);
@@ -43,7 +43,8 @@ function workspaceCatalogs({ Component, esc, text, count, within, onPick }) {
       this.turn(this.page);
     }
     turn(page) {
-      const { ids, rows, page: size } = this.view, total = this.rows.length;
+      const { ids, rows, page: limit } = this.view, total = this.rows.length;
+      const size = limit ?? Math.max(1, total);
       const last = Math.max(0, Math.ceil(total / size) - 1);
       this.page = Math.max(0, Math.min(page, last));
       const first = this.page * size, listed = `${first} ${this.range}`;

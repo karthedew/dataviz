@@ -100,7 +100,7 @@ def _(activity, ci, flare, flares, mo, shown, solar, span, week):
                 columns=["Class", "Peak (UTC)", "Region"],
                 filter=span,
                 time="peak",
-                page_size=8,
+                page_size=None,
             ),
         ]
     )
@@ -126,8 +126,7 @@ def _(activity, ci, flare, flares, mo, shown, solar, span, week):
                     _disk, framed=False, min_height=880, compact_min_height=620
                 ),
                 "sidebar": ci.ui.region(
-                    ci.ui.workspace(areas={"detail": _selected, "catalog": _catalog}),
-                    framed=False,
+                    mo.vstack([_selected, mo.md("---"), _catalog], gap=0.5)
                 ),
                 "activity": ci.ui.region(activity.view(shown), framed=False),
                 "plots": ci.ui.region(

@@ -165,6 +165,7 @@ def test_flares_without_a_position_stay_in_the_catalog_and_off_the_disk(
     assert not set(unplaced) & {pin[0] for pin in disk["pins"]}
     (table,) = views(html, "ci-table")
     assert set(unplaced) <= set(table["ids"]) and len(table["ids"]) == 41
+    assert table["page"] is None
     # Both peaks are still X-ray markers, so the flux chart can select them.
     (series,) = views(html, "ci-series")
     assert set(unplaced) <= {key for key, _ in series["marks"]}
@@ -182,9 +183,9 @@ def test_the_workspace_links_disk_catalog_details_and_flux(monkeypatch):
         == "minmax(0, 3fr) minmax(0, 1fr)"
     )
     assert all(
-        not areas[name].framed
-        for name in ("main", "sidebar", "forecast", "activity", "plots")
+        not areas[name].framed for name in ("main", "forecast", "activity", "plots")
     )
+    assert areas["sidebar"].framed
     # The presentation frame keeps one host-aware workspace and one runtime for
     # every linked output, rather than creating a store for each panel.
     assert html.count('class="ci-study"') == 1
@@ -199,8 +200,6 @@ def test_the_workspace_links_disk_catalog_details_and_flux(monkeypatch):
         "geomagnetic",
         "main",
         "sidebar",
-        "detail",
-        "catalog",
         "activity",
         "plots",
     ]
