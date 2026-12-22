@@ -288,6 +288,21 @@ def test_tables_filter_only_when_asked():
     assert filtered["rows"][1][2:] == [None, None]
 
 
+def test_tables_can_show_all_matching_rows_without_pagination():
+    sel, span = flare(), ui.interval("span")
+    options = {"selection": sel, "filter": span, "time": "peak"}
+    paged = view(ui.table(FLARES, **options))
+    scrolling = view(ui.table(FLARES, **options, page_size=None))
+    assert scrolling == paged | {"page": None}
+    assert view(ui.table(FLARES, selection=sel, page_size=2))["page"] == 2
+
+
+@pytest.mark.parametrize("page_size", [0, -1, 1.5, True, "all"])
+def test_table_page_size_requires_a_positive_integer_or_none(page_size):
+    with pytest.raises(ValueError, match="positive whole number or None"):
+        ui.table(FLARES, selection=flare(), page_size=page_size)
+
+
 def test_detail_cards_keep_headers_and_secondary_fields_out_of_the_main_facts():
     rows = [
         {

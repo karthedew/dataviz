@@ -44,6 +44,12 @@ function workspaceSolar({ Component, esc, count, onPick, stepThrough, press }, l
             <stop offset="56%" stop-color="#822f04be"/><stop offset="73%" stop-color="#ffcd7280"/>
             <stop offset="100%" stop-color="#ffcd7200"/>
           </radialGradient>
+          <radialGradient id="ci-flare-flash" r="70.71%">
+            <stop offset="6%" stop-color="#fff"/>
+            <stop offset="15%" stop-color="#fffed6" stop-opacity=".96"/>
+            <stop offset="43%" stop-color="#ffe373" stop-opacity=".47"/>
+            <stop offset="70%" stop-color="#ff9212" stop-opacity="0"/>
+          </radialGradient>
         </defs>
         <circle class="sun-glow" cx="50" cy="50" r="50" fill="#fe821d" filter="url(#ci-sun-glow)"/>
         <circle class="sun" cx="50" cy="50" r="50"/>
@@ -184,7 +190,7 @@ function workspaceSolar({ Component, esc, count, onPick, stepThrough, press }, l
           const proxy = event.position_source === "region", position = proxy ? "Region center proxy" : "Flare position";
           for (const [name, value] of Object.entries({ class: "mark", role: "button", tabindex: "0", "data-id": event.id,
             "data-position": proxy ? "region" : "event", "aria-label": `${event.class} flare ${event.peak} · ${position}` })) mark.setAttribute(name, value);
-          mark.innerHTML = `<title>${esc(event.class)} flare · ${esc(event.peak)} · ${position}</title><circle class="solar-pulse"/><circle class="hit" r="4"/><circle class="selection-ring" r="2"/><circle class="dot" r="1"/>`;
+          mark.innerHTML = `<title>${esc(event.class)} flare · ${esc(event.peak)} · ${position}</title><circle class="solar-pulse"/><circle class="solar-flash"/><circle class="hit" r="4"/><circle class="selection-ring" r="2"/><circle class="dot" r="1"/>`;
           this.$(".solar-motion").append(mark);
           this.motionMarks.set(event.id, mark);
         }
@@ -194,8 +200,13 @@ function workspaceSolar({ Component, esc, count, onPick, stepThrough, press }, l
         }
         const ring = mark.querySelector(".solar-pulse");
         ring.setAttribute("r", (12 + (1 - flare) * 19) * (this.solarPixel ?? 1));
-        ring.setAttribute("opacity", flare * .65);
-        mark.querySelector(".dot").setAttribute("opacity", 1 - .65 * fade);
+        ring.setAttribute("opacity", flare);
+        // Match the original report's 70px radiant core and expanding halo.
+        // Both fade in display time, independently of the solar replay speed.
+        const flash = mark.querySelector(".solar-flash");
+        flash.setAttribute("r", 35 * (this.solarPixel ?? 1));
+        flash.setAttribute("opacity", flare);
+        mark.setAttribute("opacity", Math.max(flare, 1 - .65 * fade));
       }
       for (const [id, mark] of this.motionMarks) if (!visible.has(id)) {
         mark.remove();

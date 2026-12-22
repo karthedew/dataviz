@@ -198,14 +198,19 @@ def table(data, *, selection, columns=None, filter=None, time=None, page_size=10
 
     ``filter`` is an interval. Once a scientist applies it, only rows whose ``time``
     column falls inside stay visible. The end is exclusive.
+
+    ``page_size`` defaults to 100 rows per page. Pass ``None`` to show all matching
+    rows in the table's scrollable area, without Previous and Next controls.
     """
     caller = "ci.ui.table"
     _check(caller, selection)
     _check_interval(caller, "filter", filter)
     if (filter is None) != (time is None):
         raise ValueError(f"{caller}: pass filter= and time= together.")
-    if type(page_size) is not int or page_size < 1:
-        raise ValueError(f"{caller}: page_size must be a positive whole number.")
+    if page_size is not None and (type(page_size) is not int or page_size < 1):
+        raise ValueError(
+            f"{caller}: page_size must be a positive whole number or None."
+        )
     needed = [selection.key, *(columns or ()), *([time] if time else ())]
     rows, known = _records(caller, data, needed, all_columns=not columns)
     columns = list(columns or (c for c in known if c != selection.key))

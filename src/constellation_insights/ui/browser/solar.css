@@ -21,6 +21,9 @@
 :host(ci-disk) .solar-region { fill: url(#ci-sunspot); stroke: none; }
 :host(ci-disk) .solar-region.quiet { fill: none; stroke: #471e00; stroke-width: 1.5px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 :host(ci-disk) .solar-pulse { fill: none; stroke: #fff7dc; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
+:host(ci-disk) .solar-pulse { filter: drop-shadow(0 0 calc(6 * var(--ci-solar-pixel)) #ffe280) drop-shadow(0 0 calc(4 * var(--ci-solar-pixel)) #ffcc6d); }
+:host(ci-disk) .solar-flash { fill: url(#ci-flare-flash); stroke: none; pointer-events: none; }
+:host(ci-disk) .solar-motion .mark[data-position=region] .dot { stroke: #fff; filter: drop-shadow(0 0 calc(1 * var(--ci-solar-pixel)) #76310f); }
 :host(ci-disk) .solar-controls { flex: none; margin: 4px 14px 10px; padding: 10px 12px; border: 1px solid #ffffff1c; border-radius: 10px; background: #141821e8; }
 :host(ci-disk) .solar-controls .bar { gap: 6px 10px; }
 :host(ci-disk) .solar-controls button { padding: 6px 10px; }
