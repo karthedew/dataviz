@@ -2,8 +2,26 @@
 
 Start with the [directory layout](../IMPLEMENTATION_PLAN.md#target-shape). An ordinary
 contribution needs a Marimo notebook and a menu entry in the root TOML file. Fire also
-uses the [optional science reader](../src/constellation_insights/science/). Lightning and
-Space Weather read the bundled files in their own Python modules.
+uses the [optional science reader](../src/constellation_insights/science/). The other
+studies read bundled files in their own Python modules, without opening the lakehouse.
+All six original phenomenologies are registered under `notebooks/phenomenologies/`.
+
+| Study | Restored exploration |
+| --- | --- |
+| Weather | Airport temperature reports, freezing filter, linked report details and station history |
+| Lightning | Storm selection, flash replay, model comparison and linked energy plots |
+| Fire | Thermal detections, selected anomaly details and radiative power distribution |
+| Earthquakes | Magnitude and depth, selected events, magnitude filter and narrative Story |
+| Space Weather | Forecast, Kp, animated solar disk, flare and sunspot details, solar activity |
+| Volcanology | Summit and radius selection, nearby thermal and seismic observations, dated USGS notices |
+
+The additional studies retain Observations, Briefing and Bulletin Studio projects.
+They resolve the shared calendar through `notebooks.shared.window.interval`, which
+also supplies the configured default when the notebook runs outside the application.
+Their data helpers stay beside the notebook; shared styling, layout and linked
+selection come from `ci.ui`.
+Weather's freezing filter, Earthquake's magnitude filter, and Volcanology's summit
+and radius choices persist in the URL across views through `workspace(share=...)`.
 
 Run from the repository root with Python 3.14.
 

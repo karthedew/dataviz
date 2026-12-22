@@ -16,7 +16,7 @@ from starlette.routing import Mount, Route
 
 from ..config.application import load_app
 from ..config.session import KEY, describe
-from .assets import Assets, workspace_runtime
+from .assets import Assets, NotebookAssets, workspace_runtime
 from .shell import ASSETS, NOTEBOOK_HEAD, page_path, render_shell
 
 
@@ -304,7 +304,7 @@ def mount_app(app, *, start=None):
             routes.append(route)
     for path, (child, views) in studio.items():
         values = describe_path(path + "/")
-        hosted = Hosted(child, lambda _, values=values: values)
+        hosted = NotebookAssets(Hosted(child, lambda _, values=values: values))
         routes.append(Mount(path, app=ViewLinks(hosted, views)))
-    routes.append(Mount("/", app=Hosted(ordinary, describe_path)))
+    routes.append(Mount("/", app=NotebookAssets(Hosted(ordinary, describe_path))))
     return Starlette(routes=routes, lifespan=lifespan)

@@ -23,9 +23,8 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
-    from constellation_insights.config.application import load_app
     from notebooks.phenomenologies.lightning import charts, models
-    from notebooks.shared.health import interval
+    from notebooks.shared.window import interval
 
     root = Path(__file__).resolve().parents[3]
     return (
@@ -34,7 +33,6 @@ def _():
         functools,
         interval,
         itertools,
-        load_app,
         math,
         mo,
         models,
@@ -71,13 +69,8 @@ def _(models, root):
 
 
 @app.cell
-def _(ci, controls, interval, load_app, models, root, snapshot):
-    _state = ci.state(controls)
-    if not _state:
-        # Neither the application nor ci dev chose a range: use the declared default.
-        _state = dict(load_app(root / "constellation-insights.toml").state({}).values)
-    # The application's calendar, which the SOH notebooks share.
-    start, end = interval(_state, root)
+def _(ci, controls, interval, models, root, snapshot):
+    start, end = interval(ci.state(controls), root)
     source = models.within(snapshot, start, end)
     return end, source, start
 

@@ -6,6 +6,7 @@ import hashlib
 
 import pytest
 from starlette.applications import Starlette
+from starlette.responses import Response, StreamingResponse
 from starlette.routing import Mount, Route
 
 from constellation_insights.server.application import Public
@@ -192,3 +193,144 @@ def test_shared_runtime_delivers_the_same_script_with_cache_and_cors():
     )
     assert status == 200 and body == b""
     assert head["content-length"] == headers["content-length"]
+
+
+def notebook_assets(data, *, media_type="text/javascript"):
+    from constellation_insights.server.assets import NotebookAssets
+
+    async def respond(scope, receive, send):
+        headers = dict(scope["headers"])
+        common = {
+            "Cache-Control": "private, max-age=86400",
+            "Vary": "Origin",
+            "Access-Control-Allow-Origin": "null",
+            "ETag": '"revision"',
+        }
+        if headers.get(b"if-none-match", b"").removeprefix(b"W/") == b'"revision"':
+            response = Response(status_code=304, headers=common)
+        elif scope["method"] == "HEAD":
+            response = Response(
+                media_type=media_type,
+                headers={**common, "Content-Length": str(len(data))},
+            )
+        elif b"range" in headers:
+            response = Response(
+                data[:16],
+                status_code=206,
+                media_type=media_type,
+                headers={**common, "Content-Range": f"bytes 0-15/{len(data)}"},
+            )
+        else:
+
+            async def chunks():
+                yield data[:4096]
+                yield data[4096:]
+
+            response = StreamingResponse(
+                chunks(), media_type=media_type, headers=common
+            )
+        await response(scope, receive, send)
+
+    return NotebookAssets(respond)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/notebooks/example/observations/_marimo-studio/artifacts/revision/@file/runtime.js",
+        "/notebooks/example/_marimo-studio/assets/runtime.js",
+        "/notebooks/example/@file/earth.html",
+    ],
+)
+def test_studio_virtual_files_compress_streams_and_keep_private_headers(path):
+    source, _ = runtime_bundle()
+    app = notebook_assets(source)
+    status, headers, body = request(app, path, headers={"accept-encoding": "gzip"})
+    assert status == 200 and gzip.decompress(body) == source
+    assert len(body) < len(source) // 2
+    assert headers["cache-control"] == "private, max-age=86400"
+    assert headers["access-control-allow-origin"] == "null"
+    assert set(headers["vary"].split(", ")) == {"Origin", "Accept-Encoding"}
+    assert headers["etag"] == 'W/"revision"'
+    status, cached, body = request(
+        app, path, headers={"accept-encoding": "gzip", "if-none-match": headers["etag"]}
+    )
+    assert status == 304 and body == b""
+    assert cached["cache-control"] == headers["cache-control"]
+    assert cached["vary"] == headers["vary"]
+
+
+def test_notebook_head_varies_by_encoding_and_keeps_native_length_and_cache():
+    source = b"const value = 123;\n" * 1000
+    status, headers, body = request(
+        notebook_assets(source),
+        "/notebooks/a/@file/code.js",
+        method="HEAD",
+        headers={"accept-encoding": "gzip"},
+    )
+    assert status == 200 and body == b""
+    assert headers["content-length"] == str(len(source))
+    assert headers["cache-control"] == "private, max-age=86400"
+    assert headers["etag"] == '"revision"'
+    assert headers["vary"] == "Origin, Accept-Encoding"
+    assert "content-encoding" not in headers
+
+
+@pytest.mark.parametrize(
+    "encoding, compressed",
+    [("gzip", True), ("gzip;q=0, *;q=1", False), ("*", True), ("br", False)],
+)
+def test_notebook_asset_compression_respects_negotiation(encoding, compressed):
+    source = b"const value = 123;\n" * 1000
+    _, headers, body = request(
+        notebook_assets(source),
+        "/notebooks/a/@file/code.js",
+        headers={"accept-encoding": encoding},
+    )
+    assert (headers.get("content-encoding") == "gzip") is compressed
+    assert (gzip.decompress(body) if compressed else body) == source
+
+
+def test_notebook_compression_keeps_ranges_binary_files_and_data_responses():
+    source = b"An observation from the notebook.\n" * 1000
+    app = notebook_assets(source)
+    _, headers, body = request(
+        app,
+        "/notebooks/a/@file/code.js",
+        headers={"accept-encoding": "gzip", "range": "bytes=0-15"},
+    )
+    assert body == source[:16] and "content-encoding" not in headers
+    for path, media_type in [
+        ("/notebooks/a/@file/stars.webp", "image/webp"),
+        ("/notebooks/a/@file/unknown.bin", "application/octet-stream"),
+        ("/notebooks/a/api/data", "application/json"),
+        ("/notebooks/a/events", "text/event-stream"),
+    ]:
+        _, headers, body = request(
+            notebook_assets(source, media_type=media_type),
+            path,
+            headers={"accept-encoding": "gzip"},
+        )
+        assert body == source and "content-encoding" not in headers
+
+
+def test_notebook_compression_does_not_change_head_or_websocket_scopes():
+    from constellation_insights.server.assets import NotebookAssets
+
+    scopes = []
+
+    async def original(scope, receive, send):
+        scopes.append(scope)
+
+    app = NotebookAssets(original)
+    for scope in (
+        {"type": "websocket", "path": "/notebooks/a/ws"},
+        {
+            "type": "http",
+            "method": "HEAD",
+            "path": "/notebooks/a/@file/code.js",
+            "headers": [(b"accept-encoding", b"gzip")],
+        },
+    ):
+        asyncio.run(app(scope, None, None))
+        assert scopes[-1] is scope

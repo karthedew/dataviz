@@ -7,15 +7,14 @@ record names. It is never guessed from a time or a distance on the disk.
 import hashlib
 import json
 import re
-import tomllib
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
-from constellation_insights.config.time_range import Calendar
 from constellation_insights.science import solar as solar_models
+from notebooks.shared.window import interval as interval  # noqa: PLC0414
 
 ROOT = Path(__file__).resolve().parents[3]
 GROUP = [
@@ -87,21 +86,6 @@ def load(root=ROOT) -> Sample:
         pd.Timestamp(document["start"]).to_pydatetime(),
         pd.Timestamp(document["end"]).to_pydatetime(),
     )
-
-
-def interval(state, root=ROOT) -> tuple[datetime, datetime]:
-    """The UTC range that ``ci.state()`` stands for. The end is exclusive.
-
-    Outside the application and ``ci dev`` the state is empty, so the declared
-    default window applies.
-    """
-    text = (root / "constellation-insights.toml").read_text(encoding="utf-8")
-    window = tomllib.loads(text)["app"]["state"]["window"]
-    calendar = Calendar.create(window["start"], window["end"], window["options"])
-    values = dict(state)
-    if not values.keys() & {"window", "from", "to"}:
-        values["window"] = window["default"]
-    return calendar.interval(values)
 
 
 def within(sample, start, end) -> Sample:

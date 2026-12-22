@@ -54,6 +54,31 @@ def test_cluster_radius_limits_chaining_and_gap_is_inclusive():
     assert result.attrs["storms"][0]["end"] == "2026-12-15T00:03:00Z"
 
 
+def test_seed_ties_and_microsecond_expiry_keep_exact_membership():
+    # Two simultaneous seeds straddle the midpoint. At the inclusive gap the
+    # midpoint joins the first seed; a microsecond beyond the gap starts anew.
+    offsets = np.array(
+        [0, 0, 120_000_000, 120_000_001, 240_000_000, 240_000_002, 240_000_003],
+        dtype="timedelta64[us]",
+    )
+    data = flashes(offsets, [-0.2, 0.2, 0, 0.2, -0.2, 0.2, 0.2])
+    result = compute({"flashes": data}, dict(PARAMETERS, min_flashes=2))
+    assert result.source_obs.values.tolist() == [0, 2, 4, 5, 6]
+    ids = result.storm.values.tolist()
+    assert ids[0] == ids[1] == ids[2]
+    assert ids[3] == ids[4] and ids[3] != ids[0]
+    assert [event["flash_count"] for event in result.attrs["storms"]] == [3, 2]
+
+
+def test_missing_times_do_not_accumulate_into_a_cluster():
+    data = flashes([0, 1, 2, 3], [0, 0, 0, 0])
+    times = data.time.values.copy()
+    times[2:] = np.datetime64("NaT", "s")
+    data = data.assign_coords(time=("obs", times))
+    result = compute({"flashes": data}, dict(PARAMETERS, min_flashes=2))
+    assert result.source_obs.values.tolist() == [0, 1]
+
+
 def test_clustering_uses_spherical_distances_and_separate_regions():
     a = flashes([11, 20], [179.95, -179.95])
     b = flashes([10, 21], [179.95, -179.95], region="B")

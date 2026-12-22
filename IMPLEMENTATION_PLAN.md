@@ -1,6 +1,6 @@
 # Constellation Insights implementation plan
 
-Revised 2026-12-20. Start with the [architecture review](docs/constellation-insights-architecture.html),
+Revised 2026-12-21. Start with the [architecture review](docs/constellation-insights-architecture.html),
 [application layout](#target-shape) and [author workflow](#author-workflow).
 The [science platform proposal](#optional-science-platform)
 covers collection, storage and modeling separately.
@@ -68,6 +68,18 @@ notebooks/
     space_weather/
       notebook.py
       views/
+    weather/
+      notebook.py
+      reports.py
+      views/
+    earthquake/
+      notebook.py
+      catalog.py
+      views/
+    volcanology/
+      notebook.py
+      regional.py
+      views/
   soh/
     goes_18/notebook.py           # one workspace for the selected spacecraft
     goes_19/notebook.py
@@ -89,6 +101,14 @@ menu comes from the reviewed configuration. When migrating, update the starter,
 registry, spacecraft paths, Studio projects, CSS references and tests together.
 Preserve the original [Lightning](notebooks/lightning.py) and
 [Space Weather](notebooks/space_weather.py) experiences as the visual references.
+
+All six original phenomenologies now have registered notebook entry points. The
+Weather, Earthquake and Volcanology notebooks retain their reporting views;
+Earthquakes also retains Story. They use the shared styling, layout and linked
+selection interface and read bundled samples without opening a storage backend.
+Report views do not construct maps they never display. See the
+[performance measurements](docs/performance.md) for reproducible timing commands,
+transfer reductions and the remaining session startup costs.
 
 ### Overview and Atlas
 

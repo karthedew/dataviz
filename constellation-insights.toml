@@ -30,6 +30,21 @@ id = "space_weather"
 title = "Space Weather"
 notebook = "notebooks/phenomenologies/space_weather/notebook.py"
 
+[[app.pages]]
+id = "weather"
+title = "Weather"
+notebook = "notebooks/phenomenologies/weather/notebook.py"
+
+[[app.pages]]
+id = "earthquake"
+title = "Earthquakes"
+notebook = "notebooks/phenomenologies/earthquake/notebook.py"
+
+[[app.pages]]
+id = "volcanology"
+title = "Volcanology"
+notebook = "notebooks/phenomenologies/volcanology/notebook.py"
+
 [app.state.window]
 kind = "time_range"
 # UTC coverage of the bundled replay and notebook samples. The end is exclusive.

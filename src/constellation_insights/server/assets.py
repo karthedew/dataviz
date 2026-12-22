@@ -1,8 +1,9 @@
-"""Cache and compress browser assets without changing notebook responses.
+"""Cache application assets and compress notebook asset responses.
 
 Content-addressed URLs may be retained for a year. Other URLs revalidate, so an
-edited asset is visible after a reload. Compression happens once per file version
-in a worker thread; byte ranges keep Starlette's uncompressed file delivery.
+edited asset is visible after a reload. Static compression happens once per file
+version in a worker thread; session files retain streaming delivery. Byte ranges
+keep their original uncompressed response.
 """
 
 import gzip
@@ -11,6 +12,8 @@ from functools import lru_cache
 from pathlib import Path
 
 import anyio
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, Response
 from starlette.staticfiles import NotModifiedResponse, StaticFiles
@@ -18,6 +21,66 @@ from starlette.staticfiles import NotModifiedResponse, StaticFiles
 _TEXT = {".css", ".js", ".json", ".svg"}
 _IMMUTABLE = "public, max-age=31536000, immutable"
 _REVALIDATE = "public, max-age=0, must-revalidate"
+
+
+class NotebookAssets:
+    """Compress Studio/Marimo files at the application boundary.
+
+    Studio can start kernels without host metadata, so some assets use session
+    files. Compress their existing responses without changing access checks,
+    lifetime, or cache policy. Notebook APIs and streams pass through untouched.
+    """
+
+    def __init__(self, app):
+        self.app = app
+        self.compressed = GZipMiddleware(app, minimum_size=1024, compresslevel=3)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        headers = Headers(scope=scope)
+        is_asset = "/@file/" in path or "/_marimo-studio/assets/" in path
+        is_text = Path(path).suffix.lower() in _TEXT | {".html"}
+        if (
+            not (is_asset and is_text)
+            or scope.get("method") not in {"GET", "HEAD"}
+            or "range" in headers
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        async def encoded(message):
+            if message["type"] == "http.response.start":
+                outgoing = MutableHeaders(scope=message)
+                # Empty conditional responses and HEAD bypass gzip's body-based
+                # Vary handling, but still describe an encoding-dependent asset.
+                vary = {
+                    value.strip().lower()
+                    for value in outgoing.get("vary", "").split(",")
+                }
+                if not vary.intersection({"*", "accept-encoding"}):
+                    outgoing.add_vary_header("Accept-Encoding")
+                if outgoing.get("content-encoding") == "gzip":
+                    # The representation changed, but its semantic validator did
+                    # not. A weak ETag still permits safe conditional requests.
+                    if etag := outgoing.get("etag"):
+                        outgoing["etag"] = "W/" + etag.removeprefix("W/")
+                    if "accept-ranges" in outgoing:
+                        del outgoing["accept-ranges"]
+            await send(message)
+
+        if scope["method"] == "HEAD":
+            await self.app(scope, receive, encoded)
+            return
+        # Starlette's gzip selector checks for a substring; normalize negotiation
+        # so an explicit q=0 is honored and a wildcard can select gzip.
+        normalized = MutableHeaders(raw=list(scope["headers"]))
+        normalized["accept-encoding"] = (
+            "gzip" if _accepts_gzip(headers.get("accept-encoding", "")) else "identity"
+        )
+        await self.compressed({**scope, "headers": normalized.raw}, receive, encoded)
 
 
 def _accepts_gzip(value):

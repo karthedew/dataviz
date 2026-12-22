@@ -45,9 +45,16 @@ def run(monkeypatch, **query):
     return defs, defs["observations_view"]._repr_html_()
 
 
-def test_the_menu_lists_three_studies_and_the_space_weather_view():
+def test_the_menu_lists_all_studies_and_the_space_weather_view():
     app = load_app(CONFIG)
-    assert [page.id for page in app.pages] == ["lightning", "fire", "space_weather"]
+    assert {page.id for page in app.pages} == {
+        "lightning",
+        "fire",
+        "space_weather",
+        "weather",
+        "earthquake",
+        "volcanology",
+    }
     page = next(page for page in app.pages if page.id == "space_weather")
     assert page.views == studio_views(NOTEBOOK)
     assert page.views.names == ("observations",)

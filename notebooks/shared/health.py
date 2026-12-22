@@ -5,7 +5,6 @@ the notebooks show as such.
 """
 
 import json
-import tomllib
 from datetime import UTC, datetime, timedelta
 from html import escape
 from pathlib import Path
@@ -14,19 +13,11 @@ import marimo as mo
 import pandas as pd
 
 import constellation_insights as ci
-from constellation_insights.config.time_range import Calendar
+from notebooks.shared.window import interval as interval  # noqa: PLC0414
 
 ROOT = Path(__file__).resolve().parents[2]
 READINGS = ["time", "instrument", "metric", "unit", "value", "text"]
 TRACK = ["time", "lon", "lat", "altitude_km"]
-
-
-def interval(state, root=ROOT) -> tuple[datetime, datetime]:
-    """The UTC range that ``ci.state()`` stands for. The end is exclusive."""
-    text = (root / "constellation-insights.toml").read_text(encoding="utf-8")
-    window = tomllib.loads(text)["app"]["state"]["window"]
-    calendar = Calendar.create(window["start"], window["end"], window["options"])
-    return calendar.interval(state)
 
 
 def _within(rows, start, end):

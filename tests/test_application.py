@@ -38,8 +38,17 @@ def test_atlas_uses_the_overview_and_only_registered_notebooks():
     assert "fleet" not in directory
     assert request(app, "/p/fleet/")[0] == 404
     assert 'aria-current="page"' not in directory
-    assert "/p/weather/" not in directory
-    assert request(app, "/p/weather/")[0] == 404
+    assert set(menu) == {
+        "weather",
+        "lightning",
+        "fire",
+        "earthquake",
+        "space_weather",
+        "volcanology",
+    }
+    for study in ("weather", "earthquake", "volcanology"):
+        assert f"/p/{study}/" in directory
+        assert request(app, f"/p/{study}/")[0] == 200
 
 
 def test_routes_and_state_are_independent_of_other_tabs():
