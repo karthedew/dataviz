@@ -1,0 +1,7 @@
+# Explicit opt-in for the initialized local Polaris reader before Huron enrollment.
+services:
+  dataviz:
+    environment:
+      CONSTELLATION_INSIGHTS_CATALOG: !reset null
+      CONSTELLATION_INSIGHTS_AUTH: polaris
+    volumes: !reset []

@@ -30,6 +30,8 @@ def control_panel(app, state):
                 ),
                 "label": choice.label,
             }
+            if app.shell == "atlas":
+                settings["maxDays"] = 30
             controls.append(
                 f'<div class="ci-time-picker" data-calendar="{escape(json.dumps(settings))}"></div>'
             )

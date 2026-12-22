@@ -1,4 +1,4 @@
-"""The original USGS sample, with stable event identities and readable facts."""
+"""USGS observations with stable event identities and readable facts."""
 
 import json
 from dataclasses import dataclass, replace
@@ -10,6 +10,7 @@ import pandas as pd
 
 from constellation_insights.science.stories import weekly_story
 from constellation_insights.storage.samples import observations
+from notebooks.shared import publication
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -19,11 +20,19 @@ class Sample:
     rows: pd.DataFrame
     description: str
     source_url: str
+    source: str
 
 
 def load(root=ROOT):
-    document = json.loads((root / "data/samples/earthquake.json").read_bytes())
-    rows = observations(document).to_dataframe().reset_index(drop=True)
+    atlas = publication.atlas()
+    if atlas is None:
+        document = json.loads((root / "data/samples/earthquake.json").read_bytes())
+        data = observations(document)
+        source = "USGS · Offline sample"
+    else:
+        data = atlas.study("earthquake")
+        source = "USGS · Published catalog"
+    rows = data.to_dataframe().reset_index(drop=True)
     rows["time"] = pd.to_datetime(rows.time, utc=True)
     # A revised magnitude or location still belongs to the provider's event.
     rows["id"] = rows.url.str.rsplit("/", n=1).str[-1]
@@ -41,7 +50,7 @@ def load(root=ROOT):
     rows["Summary"] = (
         "Reported depth uses the contributing network’s reference datum; negative values can occur. Magnitudes and depths may be revised."
     )
-    return Sample(rows, document["description"], document["source_url"])
+    return Sample(rows, data.attrs["description"], data.attrs["source_url"], source)
 
 
 def within(sample, start, end, *, strong=False):

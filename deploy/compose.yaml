@@ -1,0 +1,30 @@
+name: constellation-insights
+services:
+  dataviz:
+    image: constellation-insights:develop
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    networks: [kind]
+    ports: ["127.0.0.1:8766:8766"]
+    env_file: ${CI_READER_ENV:?Set the dedicated reader environment file}
+    environment:
+      CONSTELLATION_INSIGHTS_STORAGE: polaris
+      CONSTELLATION_INSIGHTS_WORKLOAD: reader
+      CONSTELLATION_INSIGHTS_CATALOG: /etc/constellation/catalog.json
+    volumes:
+      - type: bind
+        source: ${CI_CATALOG:?Set the reviewed deployment route}
+        target: /etc/constellation/catalog.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; import json; assert json.load(urlopen('http://127.0.0.1:8766/api/snapshot', timeout=20))['live']"]
+      start_period: 90s
+      interval: 30s
+      timeout: 25s
+      retries: 3
+networks:
+  kind:
+    external: true

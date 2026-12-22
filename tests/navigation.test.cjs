@@ -272,7 +272,8 @@ test("Live shows its browser refresh interval while Historic and native notebook
     now += 3 * 3600000;
     button.refresh();
     assert.match(button.innerHTML, /<svg\b[^>]*>[\s\S]*<rect\b/);
-    assert.match(button.innerHTML, following ? /Live.*Delayed/ : /Historic/);
+    assert.match(button.innerHTML, following ? /Delayed.*UTC/ : /Historic/);
+    assert.doesNotMatch(button.innerHTML, /Live/);
     checkRate();
     assert.equal(classes.has("fresh"), false);
   }

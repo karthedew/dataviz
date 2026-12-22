@@ -44,7 +44,7 @@ frame = "space"
 key = ["platform", "time"]
 primary = "status"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "31d"
 health = "operator"
 sampling = { design = "partial", note = "NOAA updates the pages about once a month. The time is the date printed on the page." }

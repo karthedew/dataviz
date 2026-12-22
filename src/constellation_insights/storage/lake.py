@@ -16,9 +16,9 @@ import re
 import shutil
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
 
@@ -53,7 +53,7 @@ CHUNK = 4096
 KEEP_SNAPSHOTS = timedelta(hours=48)
 # A daily snapshot also holds rows that `keep` has since dropped, so this adds to
 # every dataset's time on disk.
-KEEP_DAILY = timedelta(days=14)
+KEEP_HISTORY = timedelta(days=365)
 KEEP_OVERWRITTEN = timedelta(hours=24)
 # The snapshot Icechunk gives every new repository, before anything is committed.
 EMPTY = {
@@ -243,12 +243,15 @@ class Lake:
                 f"reads = {declared}"
             )
         owner, name = _split(id)
+        root = self._owner(owner)
+        return None if root is None else root.get(name)
+
+    def _owner(self, owner: str) -> zarr.Group | None:
         # Parallel queries for different datasets of one owner share one pin.
         with self._locks[owner]:
             if owner not in self._opened:
                 self._opened[owner] = self._open(owner)
-            root = self._opened[owner]
-        return None if root is None else root.get(name)
+            return self._opened[owner]
 
     def _open(self, owner):
         repo = _repository(self.path, owner)
@@ -273,7 +276,7 @@ class Lake:
 
     def status(self) -> dict:
         if self.path is None:
-            root = self._open("_state")
+            root = self._owner("_state")
             return dict(root.attrs) if root is not None else {}
         path = self.path / "status.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -366,22 +369,41 @@ def tag(pins: dict[str, str], name: str) -> None:
                 ) from exc
 
 
-def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
+def expired_refs(names, pattern: str, cutoff: datetime) -> list[str]:
+    """Select only canonical, dated references managed by the collector."""
+    expired = []
+    for name in sorted(names):
+        try:
+            stamp = datetime.strptime(name, pattern).replace(tzinfo=UTC)
+        except ValueError:
+            continue
+        if stamp.strftime(pattern) == name and stamp < cutoff:
+            expired.append(name)
+    return expired
+
+
+def maintain(
+    owner: str, decls: dict[str, Dataset], now: datetime, *, dry_run: bool = False
+) -> dict:
     """Drop rows past `keep`, thin the history and give the space back."""
-    with _locked(owner):
+    with nullcontext() if dry_run else _locked(owner):
         root = _root()
-        repo = _repository(root, owner, write=True)
+        repo = _repository(root, owner, write=not dry_run)
         if repo is None:
             return {}
-        dropped = _drop_expired(repo, decls, now)
-
+        report = _drop_expired(repo, decls, now, dry_run=dry_run)
+        tags = repo.list_tags()
+        report["expired_tags"] = expired_refs(
+            tags, "daily-%Y-%m-%d", now - KEEP_HISTORY
+        )
+        report["expire_before"] = (now - KEEP_SNAPSHOTS).isoformat()
+        if dry_run:
+            return report
         today = f"daily-{now:%Y-%m-%d}"
-        if today not in repo.list_tags():
+        if today not in tags:
             repo.create_tag(today, repo.lookup_branch("main"))
-        oldest = f"daily-{now - KEEP_DAILY:%Y-%m-%d}"
-        for old in repo.list_tags():
-            if old.startswith("daily-") and old < oldest:
-                repo.delete_tag(old)
+        for old in report["expired_tags"]:
+            repo.delete_tag(old)
         # Expiry keeps the main branch and everything tagged.
         expired = repo.expire_snapshots(older_than=now - KEEP_SNAPSHOTS)
         freed = repo.garbage_collect(now - KEEP_SNAPSHOTS)
@@ -402,7 +424,7 @@ def maintain(owner: str, decls: dict[str, Dataset], now: datetime) -> dict:
         for path in copies:
             path.unlink()
     return {
-        "dropped": dropped,
+        **report,
         "expired": len(expired),
         "overwritten": len(copies),
         "freed_bytes": freed_bytes,
@@ -801,23 +823,51 @@ def _total(parts: Iterable[dict]) -> dict:
     }
 
 
-def _drop_expired(repo, decls, now) -> list[str]:
-    session = repo.writable_session("main")
-    root = zarr.open_group(session.store, mode="a")
-    dropped = []
+def _drop_expired(repo, decls, now, *, dry_run: bool) -> dict:
+    """Keep the cutoff itself, including when it falls inside a day or month."""
+    session = (
+        repo.readonly_session(branch="main")
+        if dry_run
+        else repo.writable_session("main")
+    )
+    root = zarr.open_group(
+        session.store, mode="r" if dry_run else "a", use_consolidated=False
+    )
+    dropped, trimmed = [], {}
     for name, decl in decls.items():
         if decl.keep is None or name not in root:
             continue
+        dataset = root[name]
         limit = _moment(now - decl.keep)
-        old = sorted(p for p in root[name].group_keys() if _span(p)[1] <= limit)
-        for partition in old:
-            del root[name][partition]
-        if old:
-            _summarize(root[name], ())
-        dropped += [f"{decl.id}/{partition}" for partition in old]
-    if dropped:
-        session.commit(f"{len(dropped)} partitions past keep", {"dropped": dropped})
-    return dropped
+        changed = []
+        for partition in sorted(dataset.group_keys()):
+            start, stop = _span(partition)
+            if start >= limit:
+                continue
+            key = f"{decl.id}/{partition}"
+            # Whole expired partitions need no array reads. Operating periods
+            # are filed by start date, but an open station never expires.
+            if stop > limit or decl.keep_from == "end":
+                times = dataset[partition][decl.keep_from][:]
+                stay = (times >= limit) | (times == OPEN)
+                if stay.all():
+                    continue
+                if stay.any():
+                    trimmed[key] = int((~stay).sum())
+                    if not dry_run:
+                        _keep(dataset, partition, _load(dataset, partition), stay)
+                    changed.append(partition)
+                    continue
+            dropped.append(key)
+            changed.append(partition)
+            if not dry_run:
+                del dataset[partition]
+        if changed and not dry_run:
+            _summarize(dataset, changed)
+    report = {"dropped": dropped, "trimmed_rows": trimmed}
+    if (dropped or trimmed) and not dry_run:
+        session.commit("Apply archive retention", report)
+    return report
 
 
 # One partition

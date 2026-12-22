@@ -6,6 +6,7 @@ application only inside tasks. Never pass observations or credentials in XCom.
 
 import json
 import os
+import runpy
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -32,9 +33,18 @@ def _run(*args, capture=False):
     cache = Path.home() / ".cache/constellation"
     env = os.environ | {
         "CONSTELLATION_INSIGHTS_STORAGE": "polaris",
+        "CONSTELLATION_INSIGHTS_WORKLOAD": "writer",
         "CONSTELLATION_INSIGHTS_ADAPTERS": str(cache / "adapters"),
         "UV_PROJECT_ENVIRONMENT": str(cache / "venv"),
     }
+    catalog = root / "catalog.json"
+    if catalog.is_file():
+        env["CONSTELLATION_INSIGHTS_CATALOG"] = str(catalog)
+        document = json.loads(catalog.read_text())
+        if "writer_connection" in document:
+            # Resolve only in a running task. Other DAGs keep their own settings.
+            writer = runpy.run_path(str(root / "scripts/airflow_writer.py"))
+            env.update(writer["task_environment"](document))
     env.pop("VIRTUAL_ENV", None)
     result = subprocess.run(
         ["uv", "run", "--locked", "--no-dev", "constellation-insights", *args],
@@ -168,11 +178,19 @@ def constellation_seed():
     sample_week()
 
 
-@dag(schedule="43 4 * * *", **OPTIONS)
+@dag(
+    schedule="43 4 * * *",
+    params={"dry_run": Param(False, type="boolean")},
+    **OPTIONS,
+)
 def constellation_maintenance():
     @task
-    def enforce_retention():
-        _run("pipeline", "gc")
+    def enforce_retention(params):
+        # Preview every repository before changing any, holding the single
+        # writer slot throughout. A failed preview stops this task.
+        _run("pipeline", "gc", "--dry-run")
+        if not params["dry_run"]:
+            _run("pipeline", "gc")
 
     enforce_retention()
 

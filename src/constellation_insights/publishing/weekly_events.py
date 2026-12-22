@@ -461,27 +461,28 @@ def _record(row, value) -> dict:
 
 # Thunderstorms
 
-HALF_WIDTH = 0.7  # degrees, as in the saved regions
+HALF_WIDTH = 0.7  # degrees
 APART = 5  # degrees between two centers, in latitude or longitude
 CELL = 0.5
 MOST_STORMS = 4
 MIN_FLASHES = 100
-# The page embeds every flash, the saved ones included.
+# The page embeds every selected flash.
 MOST_ROWS = 10_000
 
 
-def storms(lake: Lake, start: datetime, end: datetime) -> dict:
-    """The four saved regions, led by the strongest storms GOES saw most recently."""
-    saved = json.loads((DATA / "storms.json").read_text(encoding="utf-8"))
+def storms(lake: Lake, start: datetime, end: datetime) -> dict | None:
+    """Only study windows observed by GOES in this publication's week."""
     recent, left_out = [], 0
     pixels = {name: faulty_pixels(lake, name, start, end) for name in _observers(lake)}
-    room = MOST_ROWS - len(saved["records"])
+    room = MOST_ROWS
     for storm in _newest_storms(lake, start, end, pixels):
         if len(storm["rows"]) <= room:
             recent.append(storm)
             room -= len(storm["rows"])
         else:
             left_out += 1
+    if not recent:
+        return None
     records = [
         {
             **_record(row, round(row["energy"], 3)),
@@ -494,40 +495,29 @@ def storms(lake: Lake, start: datetime, end: datetime) -> dict:
         for storm in recent
         for row in storm["rows"]
     ]
-    seen_by = {r["platform"] for r in (*saved["records"], *records)}
-    if recent:
-        news = (
-            "The regions named by their coordinates are recent. They are the most "
-            "active places in the newest unbroken stretch of GLM files with such "
-            f"activity: at most {MOST_STORMS}, at least {APART}° apart and with "
-            f"{MIN_FLASHES} flashes or more each. GLM is collected from :45 to :05 of "
-            "each hour, so a recent window lasts 20 minutes or less. Each shows only "
-            "the satellite that counted more flashes there."
-        )
-    elif lake.info("noaa_glm/flashes") is None:
-        news = "No recent flashes were collected."
-    else:
-        news = f"No recent place had {MIN_FLASHES} flashes."
+    seen_by = {r["platform"] for r in records}
+    news = (
+        "Each point marks a good-quality GLM flash by first-event time and radiant "
+        "energy at the sensor. The newest unbroken stretch of GLM files with "
+        f"qualifying activity supplies up to {MOST_STORMS} regions at least "
+        f"{APART}° apart with {MIN_FLASHES} or more flashes each. GLM is collected "
+        "from :45 to :05 of each hour, so a window lasts 20 minutes or less. "
+        "Each shows only the satellite that counted more flashes there."
+    )
     if left_out:
         news += (
             f" All regions together hold at most {MOST_ROWS:,} flashes, and "
             f"{left_out} of the strongest did not fit and were left out."
         )
     return {
-        **saved,
+        "title": "Lightning storms",
         "agency": f"NOAA {' and '.join(sorted(seen_by))}",
-        "description": (
-            "GLM flash centroids in fixed study windows. Each point marks a "
-            "good-quality flash by first-event time and radiant energy at the sensor. "
-            "The four saved regions in South America cover one hour of 15 December "
-            f"2026, seen by GOES-19. {news}{fault_note(pixels)}"
-        ),
-        "records": saved["records"] + records,
-        # The first one opens with the page.
-        "storms": [
-            *({k: v for k, v in storm.items() if k != "rows"} for storm in recent),
-            *saved["storms"],
-        ],
+        "source_url": "https://registry.opendata.aws/noaa-goes/",
+        "variable": "Flash radiant energy",
+        "unit": "fJ",
+        "description": news + fault_note(pixels),
+        "records": records,
+        "storms": [{k: v for k, v in storm.items() if k != "rows"} for storm in recent],
     }
 
 

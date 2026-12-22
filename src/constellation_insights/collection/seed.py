@@ -8,7 +8,6 @@ go into datasets of their own with origin = "import".
 
 import json
 import logging
-import shutil
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
@@ -22,7 +21,6 @@ from ..config.declare import load
 from ..publishing.jobs import cutoff
 from ..storage import lake
 from ..storage.contract import build
-from ..storage.store import SAMPLES
 
 log = logging.getLogger(__name__)
 
@@ -83,8 +81,6 @@ def collect(folder: Path, end: datetime) -> None:
             *("--catalog", notices, "--firms-csv", firms),
             *("--output", folder / "volcano_events.json"),
         )
-    # Four fixed hours of 15 December 2026, so there is nothing to collect again.
-    shutil.copyfile(SAMPLES / "storms.json", folder / "storms.json")
 
 
 def _store(folder: Path) -> dict:
@@ -94,6 +90,9 @@ def _store(folder: Path) -> dict:
     for id, (name, apart) in TARGETS.items():
         path = folder / name
         if not path.is_file():
+            if id == "noaa_glm/storm_cases":
+                # Teaching cases are available only in explicit sample imports.
+                continue
             results[id] = {"missing": name}
             continue
         owner, short = id.split("/")

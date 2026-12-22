@@ -5,7 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,9 +16,14 @@ import numpy as np
 from ..config.catalog import OBSERVATIONS, ROOT
 from ..config.registry import REGISTRY, load_registry
 from ..storage import polaris
-from ..storage.lake import KEEP_OVERWRITTEN, KEEP_SNAPSHOTS, Lake
+from ..storage.lake import (
+    KEEP_HISTORY,
+    KEEP_OVERWRITTEN,
+    KEEP_SNAPSHOTS,
+    Lake,
+    expired_refs,
+)
 from ..storage.store import (
-    SAMPLES,
     Atlas,
     _path,
     ingest,
@@ -173,6 +178,7 @@ def publish(
     algorithms: Path = ALGORITHMS,
     branch: str = "main",
     live: bool = False,
+    source_snapshots: dict[str, str] | None = None,
 ) -> dict:
     previous = repo.lookup_branch(branch)
     if branch == "main" and repo.lookup_snapshot(previous).parent_id is not None:
@@ -180,7 +186,13 @@ def publish(
         if np.datetime64(end.replace(tzinfo=None)) < old:
             raise ValueError("Refusing to replace a newer replay with a delayed batch")
     snapshot = ingest(
-        repo, folder, registry=registry, algorithms=algorithms, branch=branch, live=live
+        repo,
+        folder,
+        registry=registry,
+        algorithms=algorithms,
+        branch=branch,
+        live=live,
+        source_snapshots=source_snapshots,
     )
     return {
         "snapshot": snapshot,
@@ -212,14 +224,18 @@ def publish_week(
     # A collector that is started again removes folders with this prefix.
     with TemporaryDirectory(prefix=f"orbital-{os.getpid()}-") as work:
         folder = Path(work)
-        missing = build(Lake(), end, folder, fleet)
+        lake = Lake()
+        missing = build(lake, end, folder, fleet)
         if gone := [name for name in _needed() if name in missing]:
             why = "; ".join(f"{name}: {missing[name]}" for name in gone)
             raise ValueError(f"The lake cannot fill this week. {why}")
         validate_window(folder, end)
-        facts = {"branch": branch, "missing": missing}
+        facts = {"branch": branch, "missing": missing, "source_snapshots": lake.pins}
         if dry_run:
-            return _rehearse(folder, fleet, end, algorithms) | facts
+            return (
+                _rehearse(folder, fleet, end, algorithms, source_snapshots=lake.pins)
+                | facts
+            )
         with local_writer() as repo:
             with _branch(repo, branch):
                 result = publish(
@@ -230,18 +246,15 @@ def publish_week(
                     algorithms=algorithms,
                     branch=branch,
                     live=True,
+                    source_snapshots=lake.pins,
                 )
             if branch == "main" and end.hour == 0:
                 name = f"atlas-day-{end:%Y-%m-%d}"
                 if name not in repo.list_tags():
                     repo.create_tag(name, result["snapshot"])
-                for tag in repo.list_tags():
-                    if (
-                        tag.startswith("atlas-day-")
-                        and tag < f"atlas-day-{end - timedelta(days=90):%Y-%m-%d}"
-                    ):
-                        repo.delete_tag(tag)
-            _thin(repo)
+            # Remote expiry belongs exclusively to the maintenance DAG.
+            if not polaris.enabled():
+                _thin(repo)
     return result | facts
 
 
@@ -265,32 +278,71 @@ def _branch(repo, name: str):
         raise
 
 
-def _thin(repo) -> None:
+def maintain_atlas(now: datetime, *, dry_run=False) -> dict:
+    """Apply the same age limit to published replays. Never initialize a store."""
+    if polaris.enabled():
+        repo = polaris.repository("atlas", write=not dry_run)
+        return _thin(repo, now, dry_run=dry_run) if repo is not None else {}
+    path = _path()
+    if not path.is_dir():
+        return {}
+    with nullcontext() if dry_run else writing(path):
+        storage = ic.local_filesystem_storage(str(path))
+        if not ic.Repository.exists(storage):
+            return {}
+        return _thin(ic.Repository.open(storage), now, dry_run=dry_run)
+
+
+def _thin(repo, now: datetime | None = None, *, dry_run=False) -> dict:
     """Forget old publications, or one an hour would fill the disk.
 
     Pages that are still open can read on for two days after a newer one has replaced
     theirs. The newest snapshot of every branch and all tags stay.
     """
-    now = datetime.now(UTC)
+    now = now or datetime.now(UTC)
+    oldest = now - KEEP_HISTORY
+    tags = expired_refs(repo.list_tags(), "atlas-day-%Y-%m-%d", oldest)
+    branches = expired_refs(repo.list_branches(), "week-%Y-%m-%dT%HZ", oldest)
     limit = now - KEEP_SNAPSHOTS
     # The newest one from before the limit was in use until some time after it.
     in_use = (s.written_at for s in repo.ancestry(branch="main"))
     limit = next((time for time in in_use if time <= limit), limit)
-    repo.expire_snapshots(older_than=limit)
-    repo.garbage_collect(limit)
+    report = {
+        "expired_tags": tags,
+        "expired_branches": branches,
+        "expire_before": limit.isoformat(),
+    }
+    if dry_run:
+        return report
+    for name in tags:
+        repo.delete_tag(name)
+    for name in branches:
+        repo.delete_branch(name)
+    report["expired"] = len(repo.expire_snapshots(older_than=limit))
+    report["freed_bytes"] = repo.garbage_collect(limit).bytes_deleted
     if polaris.enabled():
-        return
+        return report
     # Icechunk moves a copy of its repo file here on every commit and never reads it.
     limit = (now - KEEP_OVERWRITTEN).timestamp()
     for path in (_path() / "overwritten").glob("*"):
         if path.stat().st_mtime < limit:
             path.unlink()
+    return report
 
 
-def _rehearse(folder: Path, fleet, end: datetime, algorithms: Path) -> dict:
+def _rehearse(
+    folder: Path, fleet, end: datetime, algorithms: Path, *, source_snapshots=None
+) -> dict:
     """Do everything but the commit to the store."""
     repo = ic.Repository.create(ic.in_memory_storage())
-    ingest(repo, folder, registry=fleet, algorithms=algorithms)
+    ingest(
+        repo,
+        folder,
+        registry=fleet,
+        algorithms=algorithms,
+        live=source_snapshots is not None,
+        source_snapshots=source_snapshots,
+    )
     return {"dry_run": True, "end": end.isoformat(), "satellites": len(fleet)}
 
 
@@ -320,9 +372,6 @@ def refresh(
                 target.parent.mkdir(exist_ok=True)
                 shutil.copyfile(file, target)
             source = staged
-        # Fixed GLM teaching cases live outside the rolling observation window.
-        if not (source / "storms.json").is_file():
-            shutil.copyfile(SAMPLES / "storms.json", source / "storms.json")
         end = validate_window(source, end)
         if dry_run:
             return _rehearse(source, fleet, end, algorithms)

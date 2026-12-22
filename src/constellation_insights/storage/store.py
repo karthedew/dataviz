@@ -162,6 +162,7 @@ def ingest(
     algorithms: Path = ALGORITHMS,
     branch: str = "main",
     live: bool = False,
+    source_snapshots: dict[str, str] | None = None,
 ) -> str:
     """Publish only complete batches. Identical inputs reuse the current version."""
     files = {"orbits": source / "orbits.json", "stations": source / "stations.json"}
@@ -258,15 +259,19 @@ def ingest(
     if previous != hashes:
         group.attrs["inputs"] = hashes
     changed = materialize(session, hashes, load_algorithms(algorithms))
-    if previous == hashes and not changed:
-        return session.snapshot_id
     start = datetime.fromisoformat(json.loads(payloads["orbits"])["start"])
     end = (start + timedelta(days=7)).astimezone(UTC).isoformat()
+    publication = {"end": end, "live": live}
+    if source_snapshots is not None:
+        publication["source_snapshots"] = source_snapshots
+    if (
+        previous == hashes
+        and not changed
+        and group.attrs.get("publication") == publication
+    ):
+        return session.snapshot_id
     # materialize() updated the root product manifest via another Zarr handle.
-    zarr.open_group(session.store, mode="a").attrs["publication"] = {
-        "end": end,
-        "live": live,
-    }
+    zarr.open_group(session.store, mode="a").attrs["publication"] = publication
     return session.commit(
         "Publish observations, tracks and derived products", {"week_end": end}
     )

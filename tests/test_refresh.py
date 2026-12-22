@@ -34,8 +34,10 @@ def test_refresh_dry_run_retry_and_failed_batches(tmp_path, monkeypatch):
     end = datetime.fromisoformat(first["end"])
     source = tmp_path / "staged"
     shutil.copytree(SAMPLES, source, ignore=shutil.ignore_patterns("storms.json"))
-    assert refresh(source=source, end=end) == {**first, "changed": False}
     assert Atlas(repo).storms() is not None
+    current = refresh(source=source, end=end)
+    assert current["changed"] and Atlas(repo).storms() is None
+    assert refresh(source=source, end=end) == {**current, "changed": False}
     with pytest.raises(ValueError, match="delayed"):
         jobs.publish(repo, source, load_registry(registry), end - timedelta(hours=1))
     with pytest.raises(ValueError, match="cutoff"):
@@ -60,7 +62,7 @@ def test_refresh_dry_run_retry_and_failed_batches(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "collect", offline)
     with pytest.raises(RuntimeError, match="unavailable"):
         jobs.refresh(end=end)
-    assert repo.lookup_branch("main") == first["snapshot"]
+    assert repo.lookup_branch("main") == current["snapshot"]
 
 
 def test_cutoff_requires_whole_utc_hours():

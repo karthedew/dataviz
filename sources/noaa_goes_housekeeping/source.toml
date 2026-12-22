@@ -122,7 +122,7 @@ frame = "space"
 key = ["platform", "instrument", "metric", "time"]
 primary = "value"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1h"
 health = "on-board"
 sampling = { design = "capped", ledger = "files", note = "The first valid value in one file an hour, one every three hours for SUVI. The time is the start of that file. Calibration coefficients are set on the ground and written into the files." }
@@ -148,7 +148,7 @@ key = ["platform", "product", "object"]
 version = "created"
 primary = "readings"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1h"
 health = "self-measured"
 sampling = { design = "capped", note = "One row for each file that was read." }

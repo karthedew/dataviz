@@ -34,7 +34,7 @@ title = "Lightning flashes"
 frame = "earth"
 key = ["platform", "time", "flash"]
 primary = "energy"
-keep = "forever"
+keep = "365d"
 cadence = "1h"
 sampling = { design = "windows", ledger = "granules", note = "Every flash in 20 minutes of each hour, from :45 to :05." }
 
@@ -58,7 +58,7 @@ frame = "space"
 key = ["platform", "product", "object"]
 version = "created"
 primary = "latency_s"
-keep = "forever"
+keep = "365d"
 cadence = "1h"
 health = "self-measured"
 sampling = { design = "complete", note = "One row for each 20 s file that was read." }
@@ -74,7 +74,7 @@ frame = "earth"
 key = ["platform", "time", "flash"]
 primary = "energy"
 partition = "month"
-keep = "forever"
+keep = "365d"
 origin = "import"
 sampling = { design = "capped", note = "At most 110 good flashes from one 20 s file every three hours." }
 
@@ -95,7 +95,7 @@ frame = "earth"
 key = ["platform", "time", "flash"]
 primary = "energy"
 partition = "month"
-keep = "forever"
+keep = "365d"
 origin = "import"
 sampling = { design = "partial", note = "Every good flash in four fixed areas on 15 December 2026, 07:00Z to 08:00Z. Nothing outside them." }
 

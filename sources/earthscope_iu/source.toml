@@ -22,7 +22,9 @@ frame = "earth"
 key = ["station", "time"]
 primary = "elevation"
 partition = "month"
-keep = "forever"
+keep = "365d"
+# Open stations can have decades-old start times.
+keep_from = "end"
 sampling = { design = "complete", note = "One row per operating period. A row without an end is a station still listed as open, which does not say it is sending data." }
 
 [dataset.columns]

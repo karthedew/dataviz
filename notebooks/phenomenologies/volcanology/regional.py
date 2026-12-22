@@ -1,4 +1,4 @@
-"""Regional sample reads and great-circle cuts, independent of the lakehouse."""
+"""Great-circle cuts and notice coverage for the selected volcano."""
 
 import json
 from dataclasses import dataclass
@@ -11,6 +11,7 @@ import xarray as xr
 
 from constellation_insights.science.volcanology import nearby
 from constellation_insights.storage.samples import observations, volcano_reports
+from notebooks.shared import publication
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -22,8 +23,8 @@ class Sample:
     thermal: xr.Dataset
     earthquakes: xr.Dataset
     description: str
-    start: pd.Timestamp
-    end: pd.Timestamp
+    windows: tuple[tuple[pd.Timestamp, pd.Timestamp], ...]
+    origin: str
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,8 @@ class Region:
     reports: pd.DataFrame
     start: pd.Timestamp
     end: pd.Timestamp
-    coverage: tuple[pd.Timestamp, pd.Timestamp] | None
+    coverage: tuple[tuple[pd.Timestamp, pd.Timestamp], ...] | None
+    origin: str
 
     @property
     def readings(self):
@@ -43,14 +45,30 @@ class Region:
 
 
 def load(root=ROOT):
-    notices = json.loads((root / "data/volcanoes.json").read_bytes())
-    volcano_reports(notices)  # The original validator checks identities and UTC bounds.
-    regional = json.loads((root / "data/volcano_events.json").read_bytes())
-    reports = pd.DataFrame(notices["reports"])
+    if (atlas := publication.atlas()) is None:
+        notices = json.loads((root / "data/volcanoes.json").read_bytes())
+        volcano_reports(notices)
+        regional = json.loads((root / "data/volcano_events.json").read_bytes())
+        thermal = observations(regional["fire"])
+        earthquakes = observations(regional["earthquake"])
+        reports = pd.DataFrame(notices["reports"])
+        origin = "Offline sample"
+    else:
+        announcements = atlas.volcano_reports()
+        if announcements is None:
+            return None
+        notices = announcements.attrs
+        reports = announcements.to_dataframe().reset_index(drop=True)
+        thermal = atlas.volcano_observations("fire")
+        earthquakes = atlas.volcano_observations("earthquake")
+        origin = "Published observations"
     reports["time"] = pd.to_datetime(reports.time, utc=True, format="ISO8601")
     for field in ("alert", "color"):
-        # Regional monitoring reports do not always publish a status level.
-        reports[field] = reports[field].fillna("Not reported")
+        # Regional notices and older publications can omit status levels.
+        if field not in reports:
+            reports[field] = "Not reported"
+        else:
+            reports[field] = reports[field].replace("", None).fillna("Not reported")
     # A regional bulletin may legitimately be associated with several volcanoes.
     reports["notice_id"] = (
         reports.volcano + "/" + reports.url.str.rsplit("/", n=1).str[-1]
@@ -65,18 +83,24 @@ def load(root=ROOT):
     reports["Source URL"] = reports.url
     reports["Alert level"] = reports.alert.str.capitalize()
     reports["Aviation color"] = reports.color.str.capitalize()
+    windows = ((pd.Timestamp(notices["start"]), pd.Timestamp(notices["end"])),)
+    if "coverage" in notices:
+        windows = tuple(
+            (pd.Timestamp(a, unit="ms", tz="UTC"), pd.Timestamp(b, unit="ms", tz="UTC"))
+            for a, b in notices["coverage"]
+        )
     return Sample(
         tuple(notices["volcanoes"]),
         reports,
-        observations(regional["fire"]),
-        observations(regional["earthquake"]),
+        thermal,
+        earthquakes,
         notices["description"],
-        max(pd.Timestamp(notices["start"]), pd.Timestamp(regional["start"])),
-        min(pd.Timestamp(notices["end"]), pd.Timestamp(regional["end"])),
+        windows,
+        origin,
     )
 
 
-def _readings(data, site, radius, start, end, kind):
+def _readings(data, site, radius, start, end, kind, origin):
     rows = nearby(data, site, radius).to_dataframe().reset_index(drop=True)
     rows["time"] = pd.to_datetime(rows.time, utc=True)
     rows = rows.loc[(rows.time >= start) & (rows.time < end)].copy()
@@ -105,7 +129,7 @@ def _readings(data, site, radius, start, end, kind):
     rows["Location"] = rows.label
     rows["Latitude (°)"] = rows.lat
     rows["Longitude (°)"] = rows.lon
-    rows["Source"] = data.attrs["agency"] + " · Offline sample"
+    rows["Source"] = data.attrs["agency"] + " · " + origin
     return rows.reset_index(drop=True)
 
 
@@ -121,27 +145,41 @@ def within(sample, site_id, radius, start, end):
         (reports.volcano == site_id) & (reports.time >= start) & (reports.time < end)
     ].copy()
     reports["lat"], reports["lon"] = site["lat"], site["lon"]
-    first, last = max(sample.start, start), min(sample.end, end)
+    coverage = tuple(
+        (max(a, start), min(b, end)) for a, b in sample.windows if a < end and b > start
+    )
     return Region(
         site,
         radius,
-        _readings(sample.thermal, site, radius, start, end, "thermal"),
-        _readings(sample.earthquakes, site, radius, start, end, "earthquake"),
+        _readings(sample.thermal, site, radius, start, end, "thermal", sample.origin),
+        _readings(
+            sample.earthquakes, site, radius, start, end, "earthquake", sample.origin
+        ),
         reports.reset_index(drop=True),
         start,
         end,
-        (first, last) if first < last else None,
+        coverage or None,
+        sample.origin,
     )
 
 
 def overview(region):
     site = region.site
+    elevation = site.get("elevation_m")
+    summit = (
+        f"Summit {elevation:,} m" if elevation is not None else "Elevation unavailable"
+    )
+    notices = (
+        f"<strong>{len(region.reports):,} notices</strong> in the covered interval."
+        if region.coverage
+        else "No notice coverage in this interval."
+    )
     return mo.Html(
         f"<h2>{escape(site['name'])}</h2><p>{escape(site['region'])} · "
-        f"{escape(site['observatory'])} · Summit {site['elevation_m']:,} m</p>"
+        f"{escape(site['observatory'])} · {summit}</p>"
         f"<p>Within {region.radius} km: <strong>{len(region.thermal):,} thermal detections</strong> "
         f"and <strong>{len(region.earthquakes):,} earthquakes</strong>.</p>"
-        f"<p><strong>{len(region.reports):,} notices</strong> published in this interval. "
+        f"<p>{notices} "
         "A notice count is not an eruption count.</p>"
     )
 
@@ -149,7 +187,7 @@ def overview(region):
 def bulletin(reports):
     if reports.empty:
         return mo.md(
-            "No notices were published for this volcano in the selected interval. This does not establish that the volcano was inactive."
+            "No notices are available for this volcano in the selected interval. This does not establish that the volcano was inactive."
         )
     items = "".join(
         '<article style="padding:20px 0;border-bottom:1px solid #ffffff18">'

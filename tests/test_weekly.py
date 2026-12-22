@@ -174,6 +174,55 @@ def test_stations_are_those_open_at_the_end():
     assert END.date().isoformat() in doc["description"]
 
 
+def test_expiry_uses_station_closures_so_open_inventory_survives():
+    put(
+        "earthscope_iu/stations",
+        {"station": "OPEN", "time": at(days=5000)},
+        {"station": "OLD", "time": at(days=5000), "end": at(days=366)},
+        {"station": "EDGE", "time": at(days=5000), "end": at(days=365)},
+        lat=1.0,
+        lon=2.0,
+        elevation=3.0,
+    )
+    lake.maintain("earthscope_iu", SOURCES["earthscope_iu"].datasets, END)
+    assert set(lake.Lake().read("earthscope_iu/stations").station.values) == {
+        "OPEN",
+        "EDGE",
+    }
+    assert [s["id"] for s in weekly.stations(lake.Lake(), START, END)["stations"]] == [
+        "IU.OPEN"
+    ]
+
+
+def test_atlas_maintenance_preserves_boundary_and_custom_references():
+    repo = repository()
+    snapshot = repo.lookup_branch("main")
+    now = END.replace(hour=0)
+    for branch in (
+        "week-2025-12-15T23Z",
+        "week-2025-12-16T00Z",
+        "week-2024-12-16T00Z-pin",
+    ):
+        repo.create_branch(branch, snapshot)
+    for tag in (
+        "atlas-day-2025-12-15",
+        "atlas-day-2025-12-16",
+        "atlas-day-2025-02-30",
+        "custom",
+    ):
+        repo.create_tag(tag, snapshot)
+    before = repo.list_branches(), repo.list_tags()
+    preview = jobs.maintain_atlas(now, dry_run=True)
+    assert preview["expired_branches"] == ["week-2025-12-15T23Z"]
+    assert preview["expired_tags"] == ["atlas-day-2025-12-15"]
+    assert (repo.list_branches(), repo.list_tags()) == before
+    jobs.maintain_atlas(now)
+    assert repo.list_branches() == before[0] - set(preview["expired_branches"])
+    assert repo.list_tags() == before[1] - set(preview["expired_tags"])
+    assert repo.lookup_branch("main") == snapshot
+    assert not jobs.maintain_atlas(now)["expired_tags"]
+
+
 def test_weather_keeps_the_last_report_of_each_three_hours():
     same, nowhere = {"lat": 1.0, "lon": 2.0}, {"lat": None, "lon": None}
     put(
@@ -527,6 +576,11 @@ def test_a_week_is_published_once_and_an_older_one_beside_it(now):
     assert first["changed"] and first["branch"] == "main"
     assert jobs.publish_week() == first | {"changed": False}
     atlas = Atlas()
+    assert atlas.storms() is None
+    assert all(p["kind"] != "storms" for p in atlas.products())
+    pins = atlas.publication["source_snapshots"]
+    assert pins == first["source_snapshots"] == rehearsal["source_snapshots"]
+    assert {"celestrak_gp", "iem_metar", "usgs_quakes"} <= pins.keys()
     assert atlas.study("weather").sizes["obs"] == 2
     assert atlas.study("fire").body.values.tolist() == ["43013"] * 2
     assert {b["id"] for b in atlas.bodies()} == {"60133", "IU.ADK", "KJFK"}
@@ -542,6 +596,8 @@ def test_a_week_is_published_once_and_an_older_one_beside_it(now):
         depth=1.0,
     )
     past = jobs.publish_week(END)
+    assert past["source_snapshots"]["usgs_quakes"] != pins["usgs_quakes"]
+    assert lake.Lake(pins=pins).info("usgs_quakes/events").rows == 1
     assert past["branch"] == "week-2026-12-16T12Z"
     repo = repository()
     assert repo.lookup_branch("main") == first["snapshot"]

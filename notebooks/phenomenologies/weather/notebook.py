@@ -194,13 +194,13 @@ def _(airports, ci, end, measured, mo, observations, source, start):
         + "".join(mo.as_html(fact).text for fact in _facts)
         + "</div>"
     )
+    _origin = "Published METAR sample" if "snapshot" in source else "Offline sample"
     coverage = mo.md(
-        f"**[{source['agency']}]({source['source_url']}) · Offline METAR sample.** {source['description']} "
+        f"**[{source['agency']}]({source['source_url']}) · {_origin}.** {source['description']} "
         f"The calendar contains {len(measured):,} sampled reports. Map replay shows a three-hour trail. "
-        "The airport table lists the latest report matching the filter; it does not imply current conditions. "
-        "Wind, dew point and pressure are not included in this bundled sample."
+        "The airport table lists the latest report matching the filter. Conditions may have changed since then."
     )
-    source_label = f"Offline sample · {start:%d %b %Y %H:%M} – {end:%d %b %Y %H:%M} UTC"
+    source_label = f"{_origin} · {start:%d %b %Y %H:%M} – {end:%d %b %Y %H:%M} UTC"
     return coverage, metrics, source_label
 
 

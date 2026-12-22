@@ -69,6 +69,8 @@ def test_optional_storm_group_is_added_sorted_and_removed_per_snapshot(source, d
 
     assert old.storms() is None
     assert latest.storms() is None
+    # Two isolated flashes are valid inputs but produce no storm clusters.
+    assert all(p["kind"] != "storms" for p in cases.products())
     ds = cases.storms()
     assert ds.attrs["storms"] == doc["storms"]
     assert ds.time.to_index().is_monotonic_increasing

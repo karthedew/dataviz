@@ -36,7 +36,7 @@ function openTimeRange(settings, selected) {
   form.submit();
 }
 
-function timePicker(host, model, {weeks, pinned, bounds, presets}, open) {
+function timePicker(host, model, {weeks, pinned, bounds, presets, maxDays = bounds ? null : 30}, open) {
   const $ = selector => host.querySelector(selector);
   const day = 86_400_000;
   const windows = Object.keys(weeks || {}).map(key => Date.parse(key));
@@ -88,7 +88,7 @@ function timePicker(host, model, {weeks, pinned, bounds, presets}, open) {
     const a = Date.parse(from.value + "Z"), b = Date.parse(to.value + "Z");
     const error = !(a < b) ? "Choose an end after the start."
       : bounds && (a < oldest || b > newest) ? "Choose dates within the available range."
-      : !bounds && b - a > 30 * day ? "Select up to 30 days."
+      : maxDays && b - a > maxDays * day ? `Select up to ${maxDays} days.`
       : b > newest ? "End after the latest publication."
       : !covered(a, b) ? "No publications in this range." : "";
     message.textContent = error || (firstClick != null ? "Choose the last day or apply this day."

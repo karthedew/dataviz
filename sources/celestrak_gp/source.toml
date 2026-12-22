@@ -28,7 +28,7 @@ frame = "space"
 key = ["platform", "time"]
 primary = "mean_motion"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1d"
 health = "modelled"
 sampling = { design = "partial", note = "The newest set at each request. Sets replaced in between are not seen." }
@@ -51,7 +51,7 @@ title = "Satellite positions"
 frame = "earth"
 key = ["platform", "time"]
 primary = "elevation"
-keep = "forever"
+keep = "365d"
 cadence = "1m"
 health = "modelled"
 sampling = { design = "complete", note = "Computed with SGP4 from tracking data, not reported by the satellite." }

@@ -125,10 +125,13 @@ def render_shell(
     active: Notebook | Platform | None,
     state: State,
     view: str | None = None,
+    selection=None,
 ) -> str:
     """A missing active notebook means the globe occupies the entire workspace."""
     query, notebook_query = state.query(), state.query(notebook=True)
     controls, interval = control_panel(app, state)
+    if selection:
+        notebook_query = selection.query(state, interval)
     menu = _menu(app, active, query, notebook_query)
     title = escape(app.title)
     window = dict(state.values).get("window", "")
@@ -148,7 +151,7 @@ def render_shell(
             f'<div id="ci-headers">{headers}</div>'
             f'<div id="ci-controls">{controls}</div></template>'
         )
-        return render_atlas(app, directory, interval)
+        return render_atlas(app, directory, interval, selection)
     return _plain(app, active or app.pages[0], state, view, menu, controls, token)
 
 

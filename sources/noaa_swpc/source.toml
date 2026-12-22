@@ -80,7 +80,7 @@ title = "Solar X-ray flux, one minute"
 frame = "space"
 key = ["platform", "time", "band"]
 primary = "flux"
-keep = "forever"
+keep = "365d"
 cadence = "1m"
 sampling = { design = "complete", note = "Whole-disk flux. 1e-9 W m-2 is the lowest value the feed reports." }
 where = [["energy", "==", "0.1-0.8nm"]]
@@ -102,7 +102,7 @@ title = "Integral proton flux, five minutes"
 frame = "space"
 key = ["platform", "time", "energy"]
 primary = "flux"
-keep = "forever"
+keep = "365d"
 cadence = "5m"
 sampling = { design = "complete", note = "One row for each energy threshold. Thresholds overlap, so never add them." }
 
@@ -119,7 +119,7 @@ title = "Integral electron flux, five minutes"
 frame = "space"
 key = ["platform", "time", "energy"]
 primary = "flux"
-keep = "forever"
+keep = "365d"
 cadence = "5m"
 sampling = { design = "complete" }
 
@@ -136,7 +136,7 @@ title = "Magnetic field and thruster firing, one minute"
 frame = "space"
 key = ["platform", "time"]
 primary = "total"
-keep = "forever"
+keep = "365d"
 cadence = "1m"
 health = "on-board"
 sampling = { design = "complete", note = "Thruster firings disturb the field. Leave out rows with arcjet_flag set." }
@@ -158,7 +158,7 @@ frame = "sun"
 key = ["platform", "peak"]
 primary = "peak_flux"
 partition = "month"
-keep = "forever"
+keep = "365d"
 sampling = { design = "complete", note = "Preliminary. Both GOES report most flares, so count rows with preferred set. A report that SWPC withdrew or gave another peak time stays without it. Weak flares are missed when the background is high." }
 
 [dataset.columns]
@@ -186,7 +186,7 @@ frame = "sun"
 key = ["region", "time"]
 primary = "area"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1d"
 sampling = { design = "complete", note = "Positions hold at 24:00 UTC of the observed day, which is the time stored." }
 
@@ -211,7 +211,7 @@ frame = "space"
 key = ["time", "product", "day"]
 primary = "class_m"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1d"
 sampling = { design = "complete", note = "Probabilities and Kp come from two bulletins with their own issue times." }
 
@@ -232,7 +232,7 @@ frame = "space"
 key = ["time", "valid"]
 primary = "kp"
 partition = "month"
-keep = "forever"
+keep = "365d"
 sampling = { design = "complete", note = "The eight three-hour UTC intervals per day in the three-day forecast. Time is the bulletin issue time." }
 
 [dataset.columns]
@@ -248,7 +248,7 @@ frame = "space"
 key = ["platform", "time", "band"]
 primary = "flux"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "15m"
 origin = "import"
 sampling = { design = "block_max", note = "The highest one-minute reading in each 15 minutes, from one GOES at a time." }

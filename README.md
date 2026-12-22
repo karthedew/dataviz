@@ -164,15 +164,17 @@ changing modes.
 
 ## Run with live data
 
-On the overview or any science dashboard, open the **Live / Historic** button with the calendar icon in the toolbar. **Live** follows the latest seven-day publication. Choose a polling interval of 15 seconds to 15 minutes (default one minute), then select **Live**. The Live button shows that refresh interval. Airflow checks for due sources every five minutes and publishes hourly at :08 UTC. A green badge indicates a rolling publication less than two hours old. Individual feeds may end earlier.
+For the existing Docker and Kind deployment, follow the [local stack rollout](docs/stack.md) and [Huron catalog guide](docs/catalog.md). The main Dataviz endpoint serves the globe, six science notebooks and State of Health on port 8766. One verified route selects the Polaris namespace in both Dataviz and Airflow.
 
-For **Historic**, choose the first and last calendar days or enter exact UTC times, then **Apply time range**. The interval includes the start and excludes the end. Presets anchor to the latest publication. A range of up to 30 days follows you between the overview, science notebooks and Analysis. Open **Replay** to scrub the selected interval on the globe or 2D map. Overlapping published weeks contribute each time interval once. A partial-coverage notice identifies gaps; the offline sample covers just one week. Historical Kp charts show completed measurements within the range. For historical forecasts, open a published seven-day replay. The publisher retains midnight UTC snapshots for 90 days. **Analysis → Full archive** supports raw queries of up to seven days and 200 MB per load.
+Open the calendar button to see the current cutoff and snapshot. In `ci app`, choose a rolling preset to follow new publications. An idle overview reloads when a publication changes. An open notebook offers **Load new data** so you can finish the current analysis. **Delayed** indicates that the latest cutoff is at least two hours old. Airflow checks for due sources every five minutes and publishes hourly at :08 UTC. Individual feeds may end earlier.
+
+For **Historic**, choose the first and last calendar days or enter exact UTC times, then **Apply time range**. The interval includes the start and excludes the end. Presets anchor to the latest publication. A range of up to 30 days follows you between the overview, science notebooks and Analysis. Open **Replay** to scrub the selected interval on the globe or 2D map. Overlapping published weeks contribute each time interval once. A partial-coverage notice identifies gaps; the offline sample covers just one week. Historical Kp charts show completed measurements within the range. For historical forecasts, open a published seven-day replay. Daily maintenance retains midnight UTC snapshots for 365 days. **Analysis → Full archive** supports raw queries of up to seven days and 200 MB per load.
 
 **Lakehouse:** [Install the Airflow DAGs and connect the notebooks](docs/airflow.md) to the Polaris Icechunk repositories on RustFS. Scheduled jobs poll, repair late data, publish the weekly view and maintain the archive. You can also trigger a historical backfill or seed a week. To open the read-only dashboard from the host with the sibling kind deployment:
 
 ```sh
 POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100 \
-  uv run --locked --env-file ../lakehouse/k8s/.env.reader constellation-insights serve
+  uv run --locked --env-file "${LAKEHOUSE_ROOT:-$HOME/repo/lakehouse}/k8s/.env.reader" ci app --port 8766
 ```
 
 In **Analysis → Icechunk read performance**, compare serial and parallel xarray loads on the same snapshot. **Full archive** reports the elapsed time for your actual selection. `CONSTELLATION_INSIGHTS_READ_WORKERS` defaults to four; set it to one for serial reads.
@@ -193,12 +195,13 @@ uv run --locked constellation-insights serve            # in a second terminal
 | Collect without publishing | `uv run --locked constellation-insights pipeline run --no-publish` |
 | See the last attempt of every source | `uv run --locked constellation-insights pipeline status` |
 | See the most each source may download in a day | `uv run --locked constellation-insights pipeline plan` |
+| Preview retention without changing the archive | `uv run --locked constellation-insights pipeline gc --dry-run` |
 | Check a week without publishing it | `uv run --locked constellation-insights publish --dry-run` |
 | Publish a past week | `uv run --locked constellation-insights publish --end 2026-12-17T14:00` |
 
 **Seeding.** Most feeds only offer their newest hours or days, so the lake cannot hold a full week at first. `pipeline seed` takes thinned samples of the past week for weather, lightning, fire and X-ray flux, by the same rules as the pages. They are used only for hours that were not collected, and no reading counts twice. Seed before the first publication, because lightning can otherwise be missing and the week is then refused. The other feeds start with the pipeline. The description of each feed says when its readings begin.
 
-**Past weeks.** `publish --end` puts a week that ended earlier on its own branch, such as `week-2026-12-17T14Z`, and prints its snapshot ID. Open it with `Atlas(snapshot="<id>")` or `CONSTELLATION_INSIGHTS_SNAPSHOT=<id> uv run --locked constellation-insights serve --port 8766`. The pages on the main branch do not change. The week must lie within the stored satellite positions. These begin seven days before the first collection and are kept for 30 days. A branch takes about 2.5 MB and stays until you delete it. A snapshot of the main branch is removed two days after a newer one has replaced it.
+**Past weeks.** `publish --end` puts a week that ended earlier on its own branch, such as `week-2026-12-17T14Z`, and prints its snapshot ID. Open it with `Atlas(snapshot="<id>")` or `CONSTELLATION_INSIGHTS_SNAPSHOT=<id> uv run --locked constellation-insights serve --port 8766`. The pages on the main branch do not change. The week must lie within the stored satellite positions. These begin seven days before the first collection. [Daily maintenance](docs/airflow.md#retention-and-publication-history) retains source rows, collection attempts, daily tags and dated weekly branches for 365 days. Superseded untagged snapshots have a two-day grace period.
 
 **Sampled or complete.** The pages show a week that fits in a browser. The lake holds more, and [Analysis](docs/analysis.md#query-the-full-archive) queries it.
 

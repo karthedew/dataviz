@@ -1,0 +1,20 @@
+# Private trial only. There is no host port or public API route to this service.
+services:
+  decisions:
+    image: datalake-local-api:${CI_HURON_REV:?Missing Huron revision}
+    pull_policy: never
+    network_mode: service:net
+    command: [python, -m, uvicorn, "huron.applications.decisions:create_app", --factory,
+      --no-access-log, --no-proxy-headers, --host, "${CI_DECISION_IP:?Private listener IP}",
+      --port, "8085", --ssl-certfile, /run/huron/tls.crt, --ssl-keyfile, /run/huron/tls.key]
+    env_file: ${CI_PRIVATE}/decision.env
+    environment:
+      HURON_CONFIG_FILE: /run/huron/huron.yaml
+      HURON_POLARIS_ENABLED: "true"
+      HURON_POLARIS_PROVISIONING_ENABLED: "false"
+      HURON_DECISION_FILE: /run/huron/decisions.json
+    volumes:
+      - ${CI_PRIVATE}/decision.yaml:/run/huron/huron.yaml:ro
+      - ${CI_PRIVATE}/decisions.json:/run/huron/decisions.json:ro
+      - ${CI_PRIVATE}/tls.crt:/run/huron/tls.crt:ro
+      - ${CI_PRIVATE}/tls.key:/run/huron/tls.key:ro

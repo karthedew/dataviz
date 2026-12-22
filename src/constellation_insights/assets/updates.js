@@ -16,7 +16,7 @@ function watchDashboard(model, page, document, interval = 60000) {
       if (!response.ok) return;
       const { snapshot } = await response.json();
       if (!snapshot || snapshot === model.snapshot || document.hidden) return;
-      if (!interacted && !document.querySelector('dialog[open], #play[title^="Pause"]')) {
+      if (!interacted && !model.application?.active?.() && !document.querySelector('dialog[open], #play[title^="Pause"]')) {
         page.location.reload();
         return;
       }

@@ -90,9 +90,9 @@ function bindWeeks(model, showDialog) {
   function refresh() {
     const age = Date.now() - Date.parse(end);
     const current = live && age >= 0 && age < 2 * 3600000;
-    const label = following ? "Live" : "Historic";
+    const label = !following ? "Historic" : !live ? "Saved data" : current ? "Live" : "Delayed";
     const detail = model.period ? `${dateLabel(model.period.start)} – ${dateLabel(model.period.end)} UTC`
-      : following && !current ? (live ? "Delayed" : "Saved data")
+      : following && !current ? stamp(end) + " UTC"
       : dateLabel(end, following ? "time" : "date") + " UTC";
     const interval = model.snapshotUrl ? pollOptions.get(pollSeconds(location.search)) : null;
     const rate = interval ? `<span class="refresh-rate" aria-label="Refresh every ${interval}"> · ${interval.replace("seconds", "sec").replace(/minutes?/, "min")} Refresh</span>` : "";
@@ -104,8 +104,9 @@ function bindWeeks(model, showDialog) {
   button.refresh = refresh;
   button.onclick = async () => {
     if (model.application) {
+      const source = live ? `<p>Published ${stamp(published)} UTC · Snapshot ${esc(model.snapshot)}</p>` : "";
       showDialog(model.period ? "Time range" : "Notebook controls",
-        `<div class="week-info">${model.application.controls}</div>`);
+        `<div class="week-info">${source}${coverageNotice(model.period)}${model.application.controls}</div>`);
       const picker = $("dialog .ci-time-picker");
       if (picker) bindTimeControl(picker);
       return;

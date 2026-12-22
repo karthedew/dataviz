@@ -11,7 +11,12 @@ from urllib.parse import quote, unquote
 import marimo
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse
+from starlette.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from starlette.routing import Mount, Route
 
 from ..config.application import load_app
@@ -201,12 +206,60 @@ def mount_app(app, *, start=None):
     pages = {page.id: page for page in app.pages}
     remembered = {choice.key: choice for choice in app.choices if choice.persist}
 
+    live = None
+    if app.shell == "atlas":
+        from ..storage.mode import enabled
+        from .atlas import Publications
+
+        if enabled():
+            live = Publications()
+
+    class PublicationUnavailable(Exception):
+        """Report a service outage without returning configuration details."""
+
+    def unavailable(request, exc):
+        logging.getLogger("uvicorn.error").warning(
+            "Publication unavailable (%s)", type(exc.__cause__).__name__
+        )
+        if request.scope["path"] == "/api/snapshot":
+            return JSONResponse(
+                {"error": "Publication unavailable"}, status_code=503, headers=private
+            )
+        return HTMLResponse(
+            "The published atlas is unavailable. Check Polaris, RustFS and the Airflow publication, then reload.",
+            status_code=503,
+            headers=private,
+        )
+
+    def snapshot(request):
+        try:
+            reader = live.current()
+            info = reader.publication
+            return JSONResponse(
+                {
+                    "snapshot": reader.snapshot,
+                    "published": info["published"],
+                    "end": info["end"],
+                    "live": info.get("live", False),
+                },
+                headers=private,
+            )
+        except Exception as exc:
+            raise PublicationUnavailable from exc
+
     def current_state(request):
         preferences = {
             key: unquote(request.cookies.get(f"ci_pref_{key}", ""))
             for key in remembered
         }
-        return app.state(request.query_params, preferences)
+        if live:
+            try:
+                return live.resolve(app, request.query_params, preferences)
+            except ValueError:
+                raise
+            except Exception as exc:
+                raise PublicationUnavailable from exc
+        return app, app.state(request.query_params, preferences), None
 
     def locate(params):
         """The page and view of an address. LookupError says what is unknown."""
@@ -227,7 +280,7 @@ def mount_app(app, *, start=None):
             raise LookupError("Unknown view")
         return page, view
 
-    async def remember(request):
+    def remember(request):
         field = request.path_params["field"]
         try:
             page, view = locate(request.path_params)
@@ -240,9 +293,9 @@ def mount_app(app, *, start=None):
         ].supplied(request.query_params):
             return HTMLResponse("Invalid preference request", status_code=400)
         try:
-            state = current_state(request)
+            _, state, _ = current_state(request)
         except ValueError as exc:
-            return HTMLResponse(str(exc), status_code=400)
+            return PlainTextResponse(str(exc), status_code=400)
         response = RedirectResponse(
             page_path(app, page, view) + state.query(shared=True),
             status_code=303,
@@ -258,11 +311,11 @@ def mount_app(app, *, start=None):
         )
         return response
 
-    async def home(request):
+    def home(request):
         try:
-            state = current_state(request)
+            _, state, _ = current_state(request)
         except ValueError as exc:
-            return HTMLResponse(str(exc), status_code=400)
+            return PlainTextResponse(str(exc), status_code=400)
         first = start or app.home_id
         path = f"/{first}/" if first.startswith("soh/") else f"/p/{first}/"
         return RedirectResponse(path + state.query(), headers=private)
@@ -281,12 +334,20 @@ def mount_app(app, *, start=None):
                 headers=private,
             )
         try:
-            state = current_state(request)
+            current, state, selection = current_state(request)
         except ValueError as exc:
-            return HTMLResponse(str(exc), status_code=400)
-        return HTMLResponse(render_shell(app, page, state, view), headers=private)
+            return PlainTextResponse(str(exc), status_code=400)
+        try:
+            html = render_shell(current, page, state, view, selection)
+        except Exception as exc:
+            if not live:
+                raise
+            raise PublicationUnavailable from exc
+        return HTMLResponse(html, headers=private)
 
     routes = [Route("/", home)]
+    if live:
+        routes.append(Route("/api/snapshot", snapshot))
     for path in ("/p/{key}/", "/p/{key}/{view}/", "/soh/{satellite}/"):
         routes.append(Route(path, render))
         routes.append(
@@ -307,4 +368,8 @@ def mount_app(app, *, start=None):
         hosted = NotebookAssets(Hosted(child, lambda _, values=values: values))
         routes.append(Mount(path, app=ViewLinks(hosted, views)))
     routes.append(Mount("/", app=NotebookAssets(Hosted(ordinary, describe_path))))
-    return Starlette(routes=routes, lifespan=lifespan)
+    return Starlette(
+        routes=routes,
+        lifespan=lifespan,
+        exception_handlers={PublicationUnavailable: unavailable},
+    )

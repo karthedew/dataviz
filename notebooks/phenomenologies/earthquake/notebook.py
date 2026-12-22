@@ -78,7 +78,7 @@ def _(ci, end, events, shown, start):
         color="#61dfb6",
         symbol="ring",
         coverage=[(start, end)],
-        source="USGS · Offline sample",
+        source=shown.source,
         description=shown.description,
     )
     earth = ci.ui.atlas(
@@ -172,7 +172,7 @@ def _(
         gap=0.75,
     )
     _source = mo.md(
-        f"**USGS · Offline sample.** {shown.description} Counts describe the selected interval; the first and last UTC days can be incomplete."
+        f"**{shown.source}.** {shown.description} Counts describe the selected interval. The first and last UTC days can be incomplete."
     )
     observations_view = ci.ui.study(
         "Earthquakes",
@@ -212,7 +212,7 @@ def _(choices, ci, frequency, mo, rate, shown, strong, summary):
             share=choices,
         ),
         subtitle="The same filtered observations, summarized",
-        source="USGS · Offline sample",
+        source=shown.source,
         accent="#61dfb6",
         icon="activity",
     )
@@ -232,7 +232,7 @@ def _(catalog, choices, ci, events, mo, shown, strong):
             share=choices,
         ),
         subtitle="Event times, depths and original USGS reports",
-        source="USGS · Offline sample",
+        source=shown.source,
         accent="#61dfb6",
         icon="activity",
     )
@@ -255,7 +255,7 @@ def _(catalog, choices, ci, events, mo, shown, strong):
             share=choices,
         ),
         subtitle="Daily activity, magnitude thresholds and depth",
-        source="USGS · Offline sample",
+        source=shown.source,
         accent="#61dfb6",
         icon="activity",
     )

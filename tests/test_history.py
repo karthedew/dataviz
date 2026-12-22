@@ -16,6 +16,7 @@ from constellation_insights.ui import plots
 @pytest.mark.parametrize(
     "entrypoint",
     (
+        "dataviz.aggregations:compute",
         "constellation_insights.aggregations:compute",
         "constellation_insights.publishing.aggregations:compute",
     ),

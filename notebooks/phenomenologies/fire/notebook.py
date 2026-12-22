@@ -19,9 +19,14 @@ def _():
     import marimo as mo
 
     import constellation_insights as ci
+    from notebooks.phenomenologies.fire import detections as fire
+    from notebooks.shared import publication
 
-    project = ci.project(Path(__file__).resolve().parents[3], fixtures=True)
-    return ci, mo, project
+    project = ci.project(
+        Path(__file__).resolve().parents[3], fixtures=publication.atlas() is None
+    )
+    origin = "Offline sample" if project.fixtures else "Published detections"
+    return ci, fire, mo, origin, project
 
 
 @app.cell
@@ -33,8 +38,8 @@ def _(ci, project):
 
 
 @app.cell
-def _(ci, controls, project, spec):
-    page = project.page(spec.id, state=ci.state(controls))
+def _(ci, controls, fire, project):
+    page = fire.load(project, ci.state(controls))
     return (page,)
 
 
@@ -46,7 +51,7 @@ def _(page):
 
 
 @app.cell
-def _(detections):
+def _(detections, origin):
     anomalies = detections.rows.copy()
     # FIRMS samples do not expose a provider ID. The observation's platform,
     # acquisition time and exact coordinates identify it across windows and sorting.
@@ -68,10 +73,10 @@ def _(detections):
         row.label.partition(" · ")[0].removeprefix(f"{row.platform} ")
         for row in anomalies.itertuples()
     ]
-    anomalies["Confidence"] = anomalies.label.str.partition(" · ")[2].str.removesuffix(
-        " confidence"
+    anomalies["Confidence"] = anomalies.label.map(
+        lambda label: label.partition(" · ")[2].removesuffix(" confidence")
     )
-    anomalies["Source"] = "NASA FIRMS · Offline sample"
+    anomalies["Source"] = f"NASA FIRMS · {origin}"
     return (anomalies,)
 
 
@@ -88,7 +93,7 @@ def _(anomaly):
 
 
 @app.cell
-def _(anomalies, ci, detections, spec):
+def _(anomalies, ci, detections, origin, spec):
     # The globe uses the same selected detections as the metrics and histogram.
     detection_layer = ci.ui.points(
         anomalies,
@@ -99,7 +104,7 @@ def _(anomalies, ci, detections, spec):
         unit=detections.units["frp"],
         label="label",
         color=spec.accent,
-        source="Offline sample",
+        source=origin,
         description=detections.description,
     )
     fire_map = ci.ui.atlas(
@@ -137,7 +142,7 @@ def _(anomalies, anomaly, ci):
 
 
 @app.cell
-def _(anomaly, anomaly_details, ci, detections, fire_map, mo, spec, view):
+def _(anomaly, anomaly_details, ci, detections, fire_map, mo, origin, spec, view):
     _metrics = mo.Html(
         '<div class="ci-study-metrics">'
         + "".join(mo.as_html(metric).text for metric in vars(view.metrics).values())
@@ -165,7 +170,7 @@ def _(anomaly, anomaly_details, ci, detections, fire_map, mo, spec, view):
         _workspace,
         subtitle=spec.summary,
         source=(
-            f"Offline sample · {detections.start:%d %b %Y %H:%M} – "
+            f"{origin} · {detections.start:%d %b %Y %H:%M} – "
             f"{detections.end:%d %b %Y %H:%M} UTC"
         ),
         accent=spec.accent,

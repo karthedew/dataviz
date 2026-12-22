@@ -232,11 +232,14 @@ def materialize(session, hashes: dict, algorithms: list[Algorithm]) -> bool:
             # Some snapshots lack the optional high-cadence flashes or volcanic data.
             continue
         entry = algorithm.catalog_entry(hashes)
-        current[algorithm.key] = entry
         if old.get(algorithm.key) == entry:
+            current[algorithm.key] = entry
             continue
         try:
             result = _compute(algorithm, session.store)
+            if entry["kind"] == "storms" and not result.sizes["obs"]:
+                continue
+            current[algorithm.key] = entry
             result = result.drop_encoding().assign_attrs(product=entry)
             result.to_zarr(
                 session.store,

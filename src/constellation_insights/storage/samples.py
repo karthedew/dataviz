@@ -6,6 +6,10 @@ from datetime import UTC, datetime
 import numpy as np
 import xarray as xr
 
+# Before live publication and example data were separated, four static practice
+# cases were also included in the weekly storm group.
+PRACTICE_STORMS = frozenset({"cochabamba", "chaco", "parana", "amazonas"})
+
 
 def utc(value: str) -> datetime:
     """Normalize an offset-qualified source timestamp to a naive UTC datetime."""
@@ -154,9 +158,18 @@ def volcano_reports(doc: dict) -> xr.Dataset:
         data_vars={
             field: (
                 "report",
-                np.asarray([r.get(field, "") for r in reports], dtype="T"),
+                np.asarray([r.get(field) or "" for r in reports], dtype="T"),
             )
-            for field in ("title", "summary", "url", "type", "notice_id", "scope")
+            for field in (
+                "title",
+                "summary",
+                "url",
+                "type",
+                "notice_id",
+                "scope",
+                "alert",
+                "color",
+            )
         },
         coords={
             "time": ("report", np.array(times, dtype="datetime64[us]")),

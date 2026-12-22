@@ -115,6 +115,7 @@ ATTEMPTS = Dataset(
     frame="space",
     key=("run",),
     primary="bytes",
+    keep=lake.KEEP_HISTORY,
     sampling={"design": "complete"},
     license="Written by this installation",
     platforms={"Orbital": "Orbital"},
@@ -326,14 +327,26 @@ def status() -> list[dict]:
     ]
 
 
-def gc(now: datetime | None = None) -> dict[str, dict]:
-    """Drop expired rows and old versions of every repository in the lake."""
-    now = now or datetime.now(UTC)
-    declarations, _ = load(ROOT)
+def gc(now: datetime | None = None, *, dry_run: bool = False) -> dict[str, dict]:
+    """Preview or apply archive and atlas retention at a common UTC cutoff."""
+    from ..publishing.jobs import maintain_atlas
+
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    declarations, errors = load(ROOT)
+    if errors:
+        return {"declarations": {"error": "\n".join(map(str, errors))}}
     owners = {s.id: s.datasets for s in declarations.sources.values()}
     owners["_runs"] = {"attempts": ATTEMPTS}
     root = lake.Lake().path
     if root is None:
+        if not declarations.datasets or any(
+            d.keep != lake.KEEP_HISTORY for d in declarations.datasets.values()
+        ):
+            return {
+                "declarations": {
+                    "error": "Remote maintenance requires 365d for each source dataset"
+                }
+            }
         owners["_state"] = {}
         owners |= {f"derived.{name}": {} for name in declarations.products}
     else:
@@ -341,12 +354,18 @@ def gc(now: datetime | None = None) -> dict[str, dict]:
     results = {}
     for owner, decls in owners.items():
         try:
-            results[owner] = lake.maintain(owner, decls, now)
+            results[owner] = lake.maintain(owner, decls, now, dry_run=dry_run)
         except Exception as exc:  # the others still need their space back
             log.exception("%s could not be cleaned", owner)
             results[owner] = {"error": f"{type(exc).__name__}: {exc}"}
-    with _state() as state:
-        state["cleaned"] = str(now.date())
+    try:
+        results["_atlas"] = maintain_atlas(now, dry_run=dry_run)
+    except Exception as exc:
+        log.exception("Atlas maintenance failed")
+        results["_atlas"] = {"error": f"{type(exc).__name__}: {exc}"}
+    if not dry_run:
+        with _state() as state:
+            state["cleaned"] = str(now.date())
     return results
 
 

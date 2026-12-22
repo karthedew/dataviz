@@ -1,0 +1,35 @@
+# Helm values for an isolated Huron authorization trial. Use a separate
+# metastore and bucket. Set the two issuer URLs to the trial company realm.
+image:
+  repository: lakehouse/polaris
+  tag: huron-0111822d0
+  pullPolicy: Never
+authentication:
+  type: mixed
+oidc:
+  authServeUrl: https://keycloak.example.invalid/realms/company
+  client:
+    id: ci-tools
+  principalMapper:
+    nameClaimPath: sub
+advancedConfig:
+  quarkus.http.access-log.enabled: false
+  quarkus.oidc.token.issuer: https://keycloak.example.invalid/realms/company
+  quarkus.oidc.token.audience: ci-tools
+  polaris.authorization.type: huron
+  polaris.authentication.credential-mode: external
+features:
+  ENFORCE_CATALOG_CONFIG_AUTHORIZATION: true
+  ENABLE_ICECHUNK_REPOSITORIES: true
+  SUPPORTED_CATALOG_STORAGE_TYPES: [S3]
+  SKIP_CREDENTIAL_SUBSCOPING_INDIRECTION: false
+  STORAGE_CREDENTIAL_DURATION_SECONDS: 12
+  STORAGE_CREDENTIAL_CACHE_DURATION_SECONDS: 0
+  INCLUDE_PRINCIPAL_NAME_IN_SUBSCOPED_CREDENTIAL: true
+extraEnv:
+  - name: POLARIS_HURON_DECISION_URL
+    valueFrom:
+      secretKeyRef: {name: huron-decisions, key: url}
+  - name: POLARIS_HURON_DECISION_SECRET
+    valueFrom:
+      secretKeyRef: {name: huron-decisions, key: secret}

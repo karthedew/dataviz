@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Operate this workstation's existing Datalake Compose project and Kind cluster.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+site="$HOME/repo/huron/.local/datalake"
+lake="$HOME/repo/lakehouse"
+huron="$(realpath ../huron)"
+export CI_DEPLOY="$PWD/deploy" CI_PRIVATE="$PWD/.local/catalog"
+export CI_CATALOG="$CI_PRIVATE/catalog.json"
+export CI_READER_ENV="${CI_READER_ENV:-$lake/k8s/.env.reader}"
+if [[ -s "$CI_PRIVATE/reader.env" && -s "$CI_PRIVATE/ownership.json" ]]; then
+    export CI_READER_ENV="$CI_PRIVATE/reader.env"
+fi
+export CI_HURON_REV="$(git -C "$huron" rev-parse --short=12 HEAD)"
+python=.venv/bin/python
+huron_python="${HURON_PYTHON:-$HOME/repo/huron/.venv/bin/python}"
+kube=(kubectl --kubeconfig "$lake/k8s/kubeconfig" --context kind-lakehouse --request-timeout=15s)
+base=(docker compose -p datalake-local -f "$site/compose.yaml")
+release=("${base[@]}" -f deploy/huron.yaml)
+dashboard=(docker compose -p constellation-insights -f deploy/compose.yaml)
+stop() { echo "$*" >&2; exit 1; }
+probe() { curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:$1" >/dev/null; }
+local_context() {
+    [[ "$(git branch --show-current)" == develop ]] || stop "Select Dataviz develop"
+    local endpoint server
+    endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+    [[ "$endpoint" == unix://* && "${DOCKER_HOST:-$endpoint}" == "$endpoint" ]] || stop "Select local Docker"
+    server=$("${kube[@]}" config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+    [[ "$server" =~ ^https://127\.0\.0\.1:[0-9]+$ ]] || stop "Expected the local Kind cluster"
+    docker version --format '{{.Server.Version}}' >/dev/null || stop "Cannot reach local Docker. Check the daemon and socket access."
+}
+local_site() {
+    docker ps --format '{{.Names}}' | grep -Fx lakehouse-control-plane >/dev/null || stop "Lakehouse node unavailable. Run deploy/stack start."
+    [[ $("${kube[@]}" -n lakehouse get svc web -o jsonpath='{.spec.selector.app}') == datalake-proxy ]] || stop "Unexpected Huron web service"
+}
+settings() {
+    export HURON_API_URL=http://127.0.0.1:8083 HURON_ISSUER=http://127.0.0.1:8081/realms/company HURON_CLIENT_ID=huron-cli
+    PYTHONPATH="$huron/src" "$huron_python" -B -m scripts.catalog.huron \
+        "$CI_PRIVATE/inventory.json" "$CI_PRIVATE/target.json" "$@"
+}
+capture() {
+    local file="$1"
+    shift
+    "$@" > "$file.next"
+    jq -e . "$file.next" >/dev/null
+    mv "$file.next" "$file"
+}
+reader() {
+    # This overlay is for the single-catalog site. Preserve other deployments.
+    [[ -s "$CI_PRIVATE/metadata.env" ]] || stop "Missing the metadata-only principal"
+    if grep -Eq '^polaris_readers:|^HURON_POLARIS_READERS=' "$site/huron.yaml" "$site/private/api.env"; then
+        stop "Merge existing Huron readers before using a single-reader overlay"
+    fi
+    CI_READERS=$(jq -ce '.polaris_readers | select(length == 1 and .[0].endpoint == "http://127.0.0.1:8181")' "$CI_PRIVATE/applied.json")
+    export CI_READERS
+    release+=(-f deploy/metadata.yaml)
+}
+check_web() {
+    probe 8083/healthz
+    probe 8083/readyz
+    probe 3000/healthz
+    probe 8182/q/health/ready
+    probe 9100/health
+}
+case "${1:-}" in
+    start)
+        [[ $# == 1 || ( $# == 2 && "$2" == --existing-reader ) ]] || stop "Usage: deploy/stack start [--existing-reader]"
+        local_context
+        source deploy/start.sh
+        start_services "${2:-}"
+        exit
+        ;;
+    build|preflight|drain|upgrade|inventory|preview|apply|metadata|verify|install|poll|publish|switch|check|resume|status|rollout) ;;
+    *) stop "Usage: deploy/stack {start|rollout|preflight|build|drain|upgrade|inventory|preview|apply|metadata|verify|install|poll|publish|switch|check|resume|status}" ;;
+esac
+local_context
+local_site
+mkdir -p "$CI_PRIVATE"
+case "$1" in
+    rollout)
+        [[ $# == 1 ]] || stop "Usage: deploy/stack rollout"
+        source deploy/rollout.sh
+        rollout
+        ;;
+    preflight)
+        "${base[@]}" ps
+        "${release[@]}" config --quiet
+        "${kube[@]}" -n airflow get deployment airflow-scheduler
+        "${kube[@]}" -n lakehouse get pods
+        "$python" deploy/endpoints.py
+        check_web
+        deploy/airflow.sh status
+        ;;
+    build)
+        revision=$(git -C "$huron" rev-parse HEAD)
+        docker build --label "org.opencontainers.image.revision=$revision" -f "$huron/Containerfile" -t "datalake-local-api:$CI_HURON_REV" "$huron"
+        docker build --label "org.opencontainers.image.revision=$revision" --build-context "docs=$huron/docs" -f "$huron/web/Containerfile" -t "datalake-local-web:$CI_HURON_REV" "$huron/web"
+        docker build -f deploy/Containerfile -t constellation-insights:develop .
+        docker pull nginx:1.28-alpine
+        ;;
+    upgrade)
+        deploy/airflow.sh drained
+        backup=$(mktemp -d "$CI_PRIVATE/site.XXXXXXXX")
+        "${base[@]}" ps -q | xargs -r docker inspect --format '{{.Name}} {{.Image}} {{range .Mounts}}{{.Name}} {{.Source}} {{end}}' > "$backup/images"
+        cp -a "$site"/{huron.yaml,compose.yaml,private} "$backup/"
+        (cd "$HOME/repo/huron" && "$huron_python" -B "$huron/deploy/polaris/rehearse.py")
+        if [[ -e "$CI_PRIVATE/applied.json" ]]; then reader; fi
+        "${release[@]}" config --quiet
+        "${base[@]}" stop web api
+        if ! "${release[@]}" run --rm --no-deps migrate; then
+            "${base[@]}" start api web
+            stop "Migration failed. Inspect the migration output before retrying."
+        fi
+        "${release[@]}" up -d --no-deps --wait api web
+        check_web
+        ;;
+    inventory)
+        export POLARIS_URL=http://127.0.0.1:8181 S3_ENDPOINT=http://127.0.0.1:9100 CONSTELLATION_INSIGHTS_STORAGE=polaris
+        options=()
+        if [[ -s "$CI_PRIVATE/ownership.json" ]]; then
+            [[ "$CI_READER_ENV" == "$CI_PRIVATE/reader.env" ]] || stop "Complete the datalake migration first"
+            options+=(--organization)
+        fi
+        unset CONSTELLATION_INSIGHTS_CATALOG CONSTELLATION_INSIGHTS_AUTH CONSTELLATION_INSIGHTS_DISCOVERY_MAP
+        unset POLARIS_CLIENT_ID POLARIS_CLIENT_SECRET POLARIS_REALM CATALOG NAMESPACE S3_BUCKET
+        capture "$CI_PRIVATE/inventory.json" uv run --locked --env-file "$CI_READER_ENV" python -m scripts.catalog.inventory "${options[@]}"
+        jq '{publication,repositories,empty_repositories}' "$CI_PRIVATE/inventory.json"
+        ;;
+    preview)
+        capture "$CI_PRIVATE/grants.json" settings --grants
+        capture "$CI_PRIVATE/preview.json" settings
+        jq .changes "$CI_PRIVATE/preview.json"
+        ;;
+    apply)
+        capture "$CI_PRIVATE/review.json" settings
+        cmp "$CI_PRIVATE/preview.json" "$CI_PRIVATE/review.json" || stop "Preview changed. Recheck it first"
+        capture "$CI_PRIVATE/applied.json" settings --apply
+        jq '{binding,binding_fingerprint}' "$CI_PRIVATE/applied.json"
+        ;;
+    metadata)
+        reader
+        "${release[@]}" up -d --no-deps polaris-metadata
+        "${release[@]}" up -d --no-deps --wait api
+        check_web
+        ;;
+    verify)
+        capture "$CI_PRIVATE/verified.json" settings --verify
+        capture "$CI_CATALOG" "$python" -c 'import json, sys
+from constellation_insights.storage.huron import deployment_route
+print(json.dumps(deployment_route(sys.argv[1])))' "$CI_PRIVATE/verified.json"
+        # Only routing fields are mounted. The parent directory stays private.
+        chmod 644 "$CI_CATALOG"
+        ;;
+    switch)
+        "${dashboard[@]}" config --quiet
+        "${dashboard[@]}" run --rm --no-deps dataviz python -m deploy.verify
+        "$python" deploy/endpoints.py --stop
+        "${dashboard[@]}" up -d --no-deps --force-recreate --wait dataviz
+        deploy/stack check
+        ;;
+    check)
+        check_web
+        "$python" -m deploy.verify --http
+        deploy/airflow.sh status
+        ;;
+    resume)
+        "$python" -m deploy.verify --http
+        deploy/airflow.sh resume
+        ;;
+    drain|install|poll|publish|status)
+        umask 022
+        deploy/airflow.sh "$1"
+        ;;
+esac

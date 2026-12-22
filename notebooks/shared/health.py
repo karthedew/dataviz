@@ -1,8 +1,4 @@
-"""Readings and positions for the State of Health notebooks, from the project's files.
-
-Nothing here can open the lakehouse. A missing file means there are no readings, which
-the notebooks show as such.
-"""
+"""State of Health readings and modelled positions on the same publication."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -13,6 +9,7 @@ import marimo as mo
 import pandas as pd
 
 import constellation_insights as ci
+from notebooks.shared import publication
 from notebooks.shared.window import interval as interval  # noqa: PLC0414
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,13 +26,20 @@ def readings(root, satellite_id, start, end) -> pd.DataFrame:
     """Recorded housekeeping and calibration readings, oldest first."""
     file = root / "data/operations.json"
     records = []
-    if file.is_file():
+    if (atlas := publication.atlas()) is not None:
+        operations = atlas.operations()
+        if operations is not None:
+            records = operations.isel(
+                obs=operations.body == satellite_id
+            ).to_dataframe()
+    elif file.is_file():
         document = json.loads(file.read_bytes())
         records = [r for r in document["records"] if r["body"] == satellite_id]
     # A reading about the whole satellite names no instrument.
     rows = pd.DataFrame(records).reindex(columns=READINGS)
     rows["time"] = pd.to_datetime(rows["time"], utc=True, format="ISO8601")
     rows["instrument"] = rows["instrument"].fillna("")
+    rows["text"] = rows["text"].replace("", None)
     return _within(rows, start, end)
 
 
@@ -43,7 +47,14 @@ def track(root, satellite_id, start, end) -> pd.DataFrame:
     """Positions modelled from orbital elements with SGP4. They are not telemetry."""
     file = root / "data/orbits.json"
     positions, times = [], []
-    if file.is_file():
+    if (atlas := publication.atlas()) is not None:
+        orbits = atlas.read("orbits")
+        if satellite_id in orbits.satellite.values:
+            rows = orbits.sel(satellite=satellite_id).to_dataframe().reset_index()
+            rows = rows.rename(columns={"alt": "altitude_km"})
+            rows["time"] = pd.to_datetime(rows.time, utc=True)
+            return _within(rows[TRACK], start, end)
+    elif file.is_file():
         document = json.loads(file.read_bytes())
         first = datetime.fromisoformat(document["start"]).astimezone(UTC)
         step = timedelta(seconds=document["step_seconds"])

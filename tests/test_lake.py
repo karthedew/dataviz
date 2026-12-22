@@ -657,17 +657,54 @@ def test_expired_partitions_are_dropped_and_their_bytes_come_back(home):
     assert events().sizes["obs"] == 0
 
 
-def test_one_snapshot_a_day_is_tagged_for_two_weeks(home):
+def test_only_generated_daily_tags_older_than_one_year_expire(home):
     store(many(1))
-    maintain(0)
-    maintain(0)
-    maintain(1)
-    tags = repository(home).list_tags()
-    assert len(tags) == 2 and all(t.startswith("daily-") for t in tags)
-    # Day 0 is now past two weeks, day 1 is not yet.
-    maintain(15)
-    assert len(repository(home).list_tags()) == 2
+    repo = repository(home)
+    snapshot = repo.lookup_branch("main")
+    for tag in (
+        "daily-2025-12-15",
+        "daily-2025-12-16",
+        "daily-2024-12-01-copy",
+        "copy",
+    ):
+        repo.create_tag(tag, snapshot)
+    now = datetime(2026, 12, 16, tzinfo=UTC)
+    for _ in range(2):
+        lake.maintain("usgs_quakes", {"events": QUAKES}, now)
+    assert repo.list_tags() == {
+        "daily-2025-12-16",
+        "daily-2024-12-01-copy",
+        "copy",
+        "daily-2026-12-16",
+    }
     assert events().sizes["obs"] == 1
+
+
+@pytest.mark.parametrize("partition", ["month", "day"])
+def test_rolling_window_trims_a_mixed_partition_without_losing_the_cutoff(
+    home, partition
+):
+    now = datetime(2026, 12, 16, 12, tzinfo=UTC)
+    decl = changed(QUAKES, partition=partition, keep=timedelta(days=365))
+    rows = quakes(
+        ("old", "2025-11-30T00:00:00", NOON, 1.0),
+        ("before", "2025-12-16T11:59:59.999999", NOON, 2.0),
+        ("edge", "2025-12-16T12:00:00", NOON, 3.0),
+        ("after", "2025-12-16T12:00:00.000001", NOON, 4.0),
+    )
+    snapshot = store(rows, decl).snapshot
+    repo = repository(home)
+    preview = lake.maintain("usgs_quakes", {"events": decl}, now, dry_run=True)
+    assert repo.lookup_branch("main") == snapshot and not repo.list_tags()
+    assert len(preview["dropped"]) == 1
+    assert list(preview["trimmed_rows"].values()) == [1]
+    assert events().sizes["obs"] == 4
+    report = lake.maintain("usgs_quakes", {"events": decl}, now)
+    assert report.items() >= preview.items()
+    assert events().id.values.tolist() == ["edge", "after"]
+    assert lake.Lake().info("usgs_quakes/events").rows == 2
+    again = lake.maintain("usgs_quakes", {"events": decl}, now)
+    assert not again["dropped"] and not again["trimmed_rows"]
 
 
 def test_replaced_repository_files_do_not_pile_up(home):

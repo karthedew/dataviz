@@ -1,0 +1,12 @@
+# Overlay on the existing datalake-local site. Leave the database, identity
+# provider and network container in place.
+services:
+  migrate:
+    image: datalake-local-api:${CI_HURON_REV:?Missing Huron revision}
+  api:
+    image: datalake-local-api:${CI_HURON_REV:?Missing Huron revision}
+    environment:
+      HURON_POLARIS_ENABLED: "true"
+      HURON_POLARIS_PROVISIONING_ENABLED: "false"
+  web:
+    image: datalake-local-web:${CI_HURON_REV:?Missing Huron revision}

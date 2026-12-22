@@ -1,14 +1,21 @@
-"""The repository's optional globe shell, backed by the bundled sample week."""
+"""Resolve publication history once per dashboard and pin the globe and frames."""
 
+import os
+from dataclasses import dataclass, replace
+from datetime import timedelta
 from functools import cache, lru_cache
 from threading import Lock
+from time import monotonic
+from urllib.parse import urlencode
+
+from ..config.time_range import Calendar, stamp
+from ..storage.mode import enabled
 
 _lock = Lock()
 
 
 @cache
 def _sample():
-    # Only the atlas adapter needs a store. All dates use one fixed publication.
     import icechunk as ic
 
     from ..storage.store import Atlas, ingest
@@ -17,28 +24,124 @@ def _sample():
     return Atlas(repo, snapshot=ingest(repo))
 
 
+@dataclass(frozen=True)
+class Selection:
+    """Only snapshot IDs and UTC bounds cross into the notebook process."""
+
+    cuts: tuple[tuple[str, str], ...]
+    following: bool
+
+    def query(self, state, interval):
+        fields = {k: v for k, v in state.values if k != "window"}
+        if interval:
+            fields.update(zip(("from", "to"), map(stamp, interval)))
+        params = {"ci_" + k: v for k, v in fields.items()}
+        params["_ci_snapshot"] = ",".join(pin for _, pin in self.cuts)
+        return "?" + urlencode(params)
+
+
+class Publications:
+    """One read-only repository per application, with immutable per-request pins."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.latest = None
+        self.pinned = os.getenv("CONSTELLATION_INSIGHTS_SNAPSHOT")
+        self.checked = 0
+
+    def current(self):
+        from ..storage.history import publications, utc
+        from ..storage.store import Atlas
+
+        with self.lock:
+            now = monotonic()
+            if self.latest and now - self.checked < 10:
+                return self.latest
+            reader = Atlas()
+            if reader.publication.get("live") is not True:
+                raise LookupError("Waiting for the first live Airflow publication")
+            if not self.latest or reader.snapshot != self.latest.snapshot:
+                cuts = publications(reader, pinned=bool(self.pinned))
+                end = utc(reader.publication["end"])
+                start = max(
+                    min(map(utc, cuts)) - timedelta(days=7), end - timedelta(days=365)
+                )
+                self.latest = reader
+                self.bounds = Calendar(start, end)
+                self.cuts = cuts
+            self.checked = now
+            return self.latest
+
+    def resolve(self, app, params, preferences):
+        from ..storage.history import slices, utc
+
+        try:
+            self.current()
+        except ValueError as exc:
+            raise LookupError("Invalid publication or reader configuration") from exc
+        with self.lock:
+            latest, bounds, cuts = self.latest, self.bounds, self.cuts
+        choices = tuple(
+            replace(c, calendar=bounds) if c.calendar else c for c in app.choices
+        )
+        app = replace(app, choices=choices)
+        state = app.state(params, preferences)
+        values = dict(state.values)
+        following = not self.pinned and "from" not in values
+        pins = ((latest.publication["end"], latest.snapshot),)
+        if "from" in values:
+            start, end = bounds.interval(values)
+            if start < utc(latest.publication["end"]) - timedelta(days=7):
+                parts = slices(cuts, start, end)
+                ids = {pin for _, _, pin in parts}
+                # A range can end in a gap. Preserve an upper bound so a
+                # pinned read reports partial coverage rather than rejecting it.
+                if parts[-1][1] < end:
+                    ids.add(latest.snapshot)
+                pins = tuple(
+                    sorted((date, pin) for date, pin in cuts.items() if pin in ids)
+                )
+        return app, state, Selection(pins, following)
+
+
 @lru_cache(maxsize=5)
-def _document(satellites, layers, interval):
+def _document(satellites, layers, interval, selection=None):
     from ..storage.history import RangeAtlas, publications
+    from ..storage.store import Atlas, repository
     from ..ui.plots import overview
 
-    sample = _sample()
-    if interval:
-        sample = RangeAtlas(sample.repo, publications(sample, pinned=True), *interval)
+    if selection:
+        repo = repository()
+        cuts = dict(selection.cuts)
+        reader = (
+            RangeAtlas(repo, cuts, *interval)
+            if interval
+            else Atlas(repo, snapshot=selection.cuts[-1][1])
+        )
+    else:
+        reader = _sample()
+        if interval:
+            reader = RangeAtlas(
+                reader.repo, publications(reader, pinned=True), *interval
+            )
     slot = "<!--notebook-directory-->"
-    figure = overview(sample, satellites=satellites, layers=layers)
-    document = figure.document(assets_url="/assets", notebook_shell=slot)
+    figure = overview(reader, satellites=satellites, layers=layers)
+    document = figure.document(
+        assets_url="/assets",
+        notebook_shell=slot,
+        snapshot_url="/api/snapshot" if selection and selection.following else None,
+    )
     return document.split(slot, 1)
 
 
 def warm(app):
-    """Publish the bundled sample before the first visitor asks for the atlas."""
-    with _lock:
-        _sample()
+    """Warm the offline cache only. Never ingest examples on a live server."""
+    if not enabled():
+        with _lock:
+            _sample()
 
 
-def render_atlas(app, directory, interval):
-    # Cache bounded, immutable map data only. Insert navigation per request.
+def render_atlas(app, directory, interval, selection=None):
     with _lock:
-        start, end = _document(app.satellites, app.layers, interval)
+        start, end = _document(app.satellites, app.layers, interval, selection)
     return start + directory + end

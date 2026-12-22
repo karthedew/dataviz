@@ -1,10 +1,11 @@
-"""Resolve the application's shared UTC range for bundled notebook studies."""
+"""Resolve the application's shared UTC range for notebook studies."""
 
 import tomllib
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from constellation_insights.config.time_range import Calendar
+from constellation_insights.config.time_range import Calendar, state_interval
+from constellation_insights.storage.mode import enabled
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,4 +18,11 @@ def interval(state, root=ROOT) -> tuple[datetime, datetime]:
     values = dict(state)
     if not values.keys() & {"window", "from", "to"}:
         values["window"] = window["default"]
+    if enabled():
+        if bounds := state_interval(values):
+            return bounds
+        from notebooks.shared.publication import atlas
+
+        end = datetime.fromisoformat(atlas().publication["end"])
+        calendar = Calendar(end - timedelta(days=7), end)
     return calendar.interval(values)

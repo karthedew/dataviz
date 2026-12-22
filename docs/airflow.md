@@ -2,13 +2,15 @@
 
 ## Connect from the host
 
-For the sibling `lakehouse` kind deployment, use the **reader** principal with the host routes. Run from the Constellation Insights checkout:
+Use the **reader** principal with the host routes. Set `LAKEHOUSE_ROOT` to the
+checkout that supplies the running kind cluster's configuration and DAG mount.
+Run from Constellation Insights.
 
 ```sh
+export LAKEHOUSE_ROOT="${LAKEHOUSE_ROOT:-$HOME/repo/lakehouse}"
 export POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100
-uv run --locked --env-file ../lakehouse/k8s/.env.reader constellation-insights serve
-# Or open an individual notebook:
-uv run --locked --env-file ../lakehouse/k8s/.env.reader marimo edit notebooks/analysis.py
+export CONSTELLATION_INSIGHTS_STORAGE=polaris
+uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" ci app --port 8766
 ```
 
 `POLARIS_URL` or a MarimoHub `lakehouse.env` in `MARIMOHUB_WORKSPACE_DIR` selects Polaris. Set `CONSTELLATION_INSIGHTS_STORAGE=local` for offline samples, local tests or the local collector. The Airflow tasks set `CONSTELLATION_INSIGHTS_STORAGE=polaris` explicitly. A missing publication, permissions error or storage outage never initializes a remote repository with the example data.
@@ -17,18 +19,72 @@ The [client](../src/constellation_insights/storage/polaris.py) uses the lakehous
 
 ## Deploy or update the jobs
 
-The lakehouse Airflow 3 scheduler already has the writer settings, `uv` and a read-only DAG mount. From this checkout:
+In [Airflow](http://localhost:8080/), record the existing schedules and pause
+only the six Constellation DAGs in the table below. Wait for active jobs to
+finish. Leave other DAGs and pools running. Confirm the scheduler
+uses the intended read-only mount and keep a copy of its previous
+`constellation/` bundle outside the DAG directory. The Airflow 3 scheduler
+uses LocalExecutor. Check the installed CLI, the writer pool and the task
+runtime first. The scheduler receives its scoped Polaris writer settings
+from the `airflow-polaris` Secret.
 
 ```sh
-export KUBECONFIG=../lakehouse/k8s/kubeconfig
-kubectl -n airflow exec deploy/airflow-scheduler -c scheduler -- \
-  airflow pools set constellation_writer 1 'Serialize Constellation Insights Icechunk writers'
-uv run --locked python scripts/install_dags.py ../lakehouse/dags
+export KUBECONFIG="$LAKEHOUSE_ROOT/k8s/kubeconfig"
+kubectl --context kind-lakehouse -n airflow exec deploy/airflow-scheduler -c scheduler -- sh -ec '
+  airflow version
+  airflow pools list
+  uv --version
+  test -r /opt/airflow/dags
+  test -w "$HOME"
+  test -n "$POLARIS_URL"
+  test -n "$S3_ENDPOINT"
+  test -n "$CATALOG"
+  test -n "$NAMESPACE"
+'
+```
+
+If the dedicated pool is missing or has the wrong size, set it to one slot
+with `airflow pools set constellation_writer 1 'Serialize Constellation Insights Icechunk writers'`
+in that scheduler container. After confirming the mount, install the bundle
+from the host.
+
+```sh
+uv run --locked python scripts/install_dags.py "$LAKEHOUSE_ROOT/dags"
 ```
 
 Use your mounted DAG directory if different. The installer replaces only its generated `constellation/` bundle. Rerun after code or source declaration changes, between jobs. The DAG processor can take five minutes to discover new files. Alternatively deploy [the DAG file](../dags/constellation.py) with a complete checkout at `CONSTELLATION_INSIGHTS_ROOT` on every worker. Workers need a writable home cache and temporary directory, and access to the providers, Polaris, RustFS and Python packages. `uv` runs the locked Python 3.14 project separately from Airflow and caches source adapter environments.
 
-In [Airflow](http://localhost:8080/), enable the `constellation` DAGs. For a fresh installation run **poll** first, optionally **seed** for missing history, then **publish**. A failed validation leaves the previous publication available. Keep all writers to one installation in the **same one-slot pool**, including historical jobs. Pause writers and wait for active tasks to finish before running a standalone writer against that namespace. The poll task collects up to four sources concurrently; local file locks only coordinate local installations.
+Check that all six DAGs load without import errors. Run the following in the
+scheduler before resuming writes. Use the same project cache and writer
+identity as the DAG tasks. The validation and plan commands work offline.
+
+```sh
+kubectl --context kind-lakehouse -n airflow exec deploy/airflow-scheduler -c scheduler -- sh -ec '
+  cd /opt/airflow/dags/constellation
+  unset VIRTUAL_ENV
+  export UV_PROJECT_ENVIRONMENT="$HOME/.cache/constellation/venv"
+  export CONSTELLATION_INSIGHTS_STORAGE=polaris CONSTELLATION_INSIGHTS_WORKLOAD=writer
+  uv run --locked --no-dev constellation-insights validate
+  uv run --locked --no-dev constellation-insights pipeline plan
+  uv run --locked --no-dev constellation-insights pipeline status
+  uv run --locked --no-dev constellation-insights pipeline gc --dry-run
+'
+```
+
+Confirm the expected sources, namespace and retention preview. Enable **poll**
+and check the latest attempt for each source. Only run **seed** if the archive
+lacks a required part of the week. Check `constellation-insights publish --dry-run`
+in the same environment, then run **publish**. Verify the reader sees the
+returned snapshot ID, UTC cutoff and available groups. Resume automatic polling,
+publication, repair and maintenance. Leave seed and backfill for manual triggers.
+If the new bundle fails, pause and drain the jobs before restoring its predecessor.
+Keep maintenance paused on older code with a different retention policy.
+
+Use the same one-slot writer pool for all six DAGs. Tasks set
+`CONSTELLATION_INSIGHTS_WORKLOAD=writer`. The poll task runs up to four sources
+concurrently. Pause writers and drain active tasks before any independent
+write to the same namespace. A failed validation leaves the last publication
+available.
 
 | DAG | UTC schedule | What runs |
 | --- | --- | --- |
@@ -37,7 +93,30 @@ In [Airflow](http://localhost:8080/), enable the `constellation` DAGs. For a fre
 | `constellation_repair` | 00:17, 06:17, 12:17, 18:17 | Re-query the six-hour interval ending 24 hours before the scheduled hour, mapped across dated sources. |
 | `constellation_backfill` | Manual | One mapped task per day (or partial day), up to 31 days per trigger. |
 | `constellation_seed` | Manual | Collect thinned samples for gaps in the most recent week, in separate import datasets. |
-| `constellation_maintenance` | Daily at 04:43 | Tag daily snapshots and reclaim superseded versions. No collected row is dropped: every source has `keep = "forever"`. |
+| `constellation_maintenance` | Daily at 04:43 | Preview and apply the rolling 365-day policy, tag daily snapshots and reclaim superseded versions. |
+
+## Retention and publication history
+
+Every maintenance run previews the changes across the archive and atlas before
+applying them. A failed preview stops the task. Trigger maintenance with
+`{"dry_run": true}` to preview only. The report lists expired partitions, row
+counts for mixed partitions, dated tags, replay branches and the threshold for
+snapshot expiry. The preview uses read-only access and leaves polling state
+unchanged.
+
+* All source datasets and collection attempts keep 365 days. A row exactly at
+  the UTC cutoff stays. EarthScope stations expire by closure date, so stations
+  still operating remain available regardless of when they opened.
+* Maintenance removes generated `daily-YYYY-MM-DD` and `atlas-day-YYYY-MM-DD`
+  tags and `week-YYYY-MM-DDTHHZ` branches older than the cutoff. Main, custom
+  tags and custom branches stay. Superseded untagged snapshots have a 48-hour
+  grace period. Retained snapshots can keep older bytes on disk.
+* New weekly snapshots record the input Icechunk revisions in
+  `Atlas().publication["source_snapshots"]`. Pin an input with a custom tag
+  when it must remain readable beyond expiry. Older publications may lack this
+  field. The live publisher uses observed GLM windows only. A week with no
+  qualifying storm omits the optional storm group and model. Offline teaching
+  cases remain available in explicit sample imports.
 
 ## Repair and backfill
 
@@ -73,7 +152,7 @@ To repeat the **Analysis → Icechunk read performance** comparison from the hos
 
 ```sh
 POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100 \
-  uv run --locked --env-file ../lakehouse/k8s/.env.reader python -m constellation_insights.publishing.benchmark
+  uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" python -m constellation_insights.publishing.benchmark
 CONSTELLATION_INSIGHTS_STORAGE=local uv run --locked python -m constellation_insights.publishing.benchmark
 ```
 

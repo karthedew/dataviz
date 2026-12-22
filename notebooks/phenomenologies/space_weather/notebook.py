@@ -120,8 +120,8 @@ def _(activity, ci, flare, flares, mo, shown, solar, span, week):
         "Space weather",
         ci.ui.workspace(
             areas={
-                "forecast": ci.ui.region(solar.forecast(week), framed=False),
-                "geomagnetic": solar.geomagnetic(week),
+                "forecast": ci.ui.region(solar.forecast(shown), framed=False),
+                "geomagnetic": solar.geomagnetic(shown),
                 "main": ci.ui.region(
                     _disk, framed=False, min_height=880, compact_min_height=620
                 ),

@@ -1,4 +1,4 @@
-"""Named Lightning models over the continuous GOES-19 study hour.
+"""Named Lightning models over continuous GLM study windows.
 
 A model is a complete pair: which flashes are active, and which flashes the storm
 detector clusters. Each one is relative to Baseline, so the result never depends on
@@ -9,14 +9,16 @@ import hashlib
 import json
 import runpy
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 import xarray as xr
 
-from constellation_insights.storage.samples import storm_observations
+from constellation_insights.storage.samples import PRACTICE_STORMS, storm_observations
+from notebooks.shared import publication
 
 DETECTOR = "algorithms/storm_detection"
 TIME = "datetime64[ns, UTC]"
@@ -49,6 +51,8 @@ class Source:
     windows: tuple[tuple[datetime, datetime], ...]
     title: str
     agency: str
+    offline: bool = True
+    baseline: xr.Dataset | None = None
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,14 @@ class Result:
     cutoff: float | None
     event_run: str  # source revision, detector input and radius
     covered: bool  # False: the range holds no study window, which differs from zero
+
+    @property
+    def origin(self):
+        return (
+            "Published clusters"
+            if "product" in self.clusters.attrs
+            else "Notebook calculation"
+        )
 
     @property
     def version(self):
@@ -77,35 +89,88 @@ def _utc(text):
 
 
 def load(root) -> Source:
-    """The bundled study hour. Each flash keeps its row in the file as its ID."""
-    raw = (root / "data/storms.json").read_bytes()
-    document = json.loads(raw)
-    data = storm_observations(document)
+    """Use full-cadence cases only. The sampled Overview cannot establish membership."""
+    atlas = publication.atlas()
+    baseline = None
+    if atlas is None:
+        raw = (root / "data/storms.json").read_bytes()
+        data = storm_observations(json.loads(raw))
+        revision = hashlib.sha256(raw).hexdigest()[:12]
+    else:
+        data = atlas.storms()
+        revision = atlas.snapshot if not atlas.period else _digest(atlas.period)
+        if data is None:
+            data = atlas.study("lightning").isel(obs=slice(0, 0))
+            data = data.assign_coords(storm=("obs", [])).assign_attrs(storms=[])
+        elif not atlas.period:
+            baseline = _published(root, atlas)
     data = data.assign_coords(flash_id=("obs", range(data.sizes["obs"])))
+    if atlas is not None:
+        cases = [s for s in data.attrs["storms"] if s["id"] not in PRACTICE_STORMS]
+        data = data.isel(obs=data.storm.isin([s["id"] for s in cases])).assign_attrs(
+            storms=cases
+        )
     # Regions observed at the same time share one window.
     windows = tuple(
-        sorted({(_utc(s["start"]), _utc(s["end"])) for s in document["storms"]})
+        sorted({(_utc(s["start"]), _utc(s["end"])) for s in data.attrs["storms"]})
     )
     return Source(
         data,
-        hashlib.sha256(raw).hexdigest()[:12],
+        revision,
         windows,
-        document["title"],
-        document["agency"],
+        data.attrs["title"],
+        data.attrs["agency"],
+        atlas is None,
+        baseline,
     )
+
+
+def _published(root, atlas):
+    """Only reuse results of the declared detector on the same input group."""
+    folder = root / DETECTOR
+    spec = tomllib.loads((folder / "algorithm.toml").read_text())
+    spec["code_hash"] = hashlib.sha256((folder / "compute.py").read_bytes()).hexdigest()
+    for product in atlas.products("lightning"):
+        if all(
+            product[key] == spec[key]
+            for key in ("id", "version", "parameters", "inputs", "code_hash")
+        ):
+            return atlas.derived(product["key"])
+    return None
 
 
 def within(source, start, end) -> Source:
     """Flashes from ``start`` up to ``end``, with the study windows clipped to it."""
     flashes = source.flashes
-    naive = [t.astimezone(UTC).replace(tzinfo=None) for t in (start, end)]
+    naive = [
+        np.datetime64(t.astimezone(UTC).replace(tzinfo=None)) for t in (start, end)
+    ]
     keep = (flashes.time >= naive[0]) & (flashes.time < naive[1])
     windows = tuple(
         (max(a, start), min(b, end)) for a, b in source.windows if a < end and b > start
     )
-    return Source(
-        flashes.isel(obs=keep), source.revision, windows, source.title, source.agency
-    )
+    cases = [
+        case
+        for case in flashes.attrs["storms"]
+        if _utc(case["start"]) < end and _utc(case["end"]) > start
+    ]
+    selected = flashes.isel(obs=keep).assign_attrs(storms=cases)
+    clusters = source.baseline
+    if clusters is not None:
+        # A partial case changes the input and can split an event. Recompute for
+        # that range, while complete cases retain their published memberships.
+        if not cases or any(
+            _utc(c["start"]) < start or _utc(c["end"]) > end for c in cases
+        ):
+            clusters = None
+        else:
+            ids = {case["id"] for case in cases}
+            catalog = [s for s in clusters.attrs["storms"] if s["source_region"] in ids]
+            clusters = clusters.isel(obs=clusters.source_region.isin(list(ids)))
+            clusters = clusters.assign_coords(
+                flash_id=clusters.source_obs
+            ).assign_attrs(storms=catalog)
+    return replace(source, flashes=selected, windows=windows, baseline=clusters)
 
 
 def detector(root):
@@ -134,6 +199,22 @@ def screen(flashes, cutoff):
     return flashes if cutoff is None else flashes.isel(obs=flashes.value >= cutoff)
 
 
+def minute_counts(flashes, windows):
+    """Zero displayed flashes is meaningful only for observed minutes."""
+    observed = pd.DatetimeIndex([], tz="UTC", name="time")
+    for start, end in windows:
+        minutes = pd.date_range(
+            pd.Timestamp(start).floor("min"),
+            end,
+            freq="min",
+            inclusive="left",
+            name="time",
+        )
+        observed = observed.union(minutes)
+    counts = flashes.groupby(flashes.time.dt.floor("min")).size()
+    return counts.reindex(observed, fill_value=0).rename("flashes").reset_index()
+
+
 def resolve(source, model, detect) -> Result:
     """Both outputs of a model. ``detect(cutoff, radius_km)`` runs the detector on
     the flashes at or above ``cutoff`` (None for all). Pass a cached one, so that a
@@ -142,7 +223,15 @@ def resolve(source, model, detect) -> Result:
     cutoff = threshold(flashes, model.quantile)
     active = screen(flashes, cutoff)
     given = cutoff if model.detect_on == "active" else None
-    clusters = detect(given, model.radius_km)
+    if (
+        source.baseline is not None
+        and model.detect_on == "source"
+        and model.radius_km
+        == source.baseline.attrs["product"]["parameters"]["radius_km"]
+    ):
+        clusters = source.baseline
+    else:
+        clusters = detect(given, model.radius_km)
     # The detector's own index counts rows of its input. Join on the snapshot's ID.
     members = pd.DataFrame(
         {

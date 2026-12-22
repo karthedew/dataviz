@@ -580,10 +580,7 @@ def storms():
     return doc, data, counts
 
 
-SAVED = ["cochabamba", "chaco", "parana", "amazonas"]
-
-
-def test_recent_storms_lead_and_the_saved_ones_stay(put):
+def test_recent_storms_do_not_include_the_teaching_cases(put):
     newest = "2026-12-17T14:45"
     for platform in ("GOES-18", "GOES-19"):
         files(put, platform, "2026-12-17T13:45", 60)
@@ -595,8 +592,7 @@ def test_recent_storms_lead_and_the_saved_ones_stay(put):
     lightning(put, "GOES-19", newest, 30, -60, 99)
     lightning(put, "GOES-19", newest, 40, -60, 500, quality=3)
     doc, data, counts = storms()
-    assert list(counts)[2:] == SAVED
-    (first, n), (second, m) = list(counts.items())[:2]
+    (first, n), (second, m) = counts.items()
     assert (first, n) == ("20261217T1445-S124W1001", 300)
     assert (second, m) == ("20261217T1445-N100W600", 150)
     assert set(data.platform.values[data.storm.values == first]) == {"GOES-18"}
@@ -606,9 +602,7 @@ def test_recent_storms_lead_and_the_saved_ones_stay(put):
         "2026-12-17T14:45:00Z",
         "2026-12-17T15:00:00Z",
     )
-    saved = json.loads((REPO / "data/storms.json").read_text())
-    assert doc["records"][: len(saved["records"])] == saved["records"]
-    assert doc["storms"][2:] == saved["storms"]
+    assert len(doc["records"]) == n + m
     assert doc["agency"] == "NOAA GOES-18 and GOES-19"
 
 
@@ -619,7 +613,7 @@ def test_a_faulty_pixel_is_no_storm(put):
         lightning(put, "GOES-19", window, 21.3, -28.7, 500, width=0.001)
     lightning(put, "GOES-19", "2026-12-17T14:45", -30, -60, 150)
     doc, _, counts = storms()
-    assert list(counts)[1:] == SAVED
+    assert len(counts) == 1
     assert doc["storms"][0]["title"] == "Near 30.0° S 60.0° W"
     assert "21.3° N 28.7° W (GOES-19) are left out" in doc["description"]
 
@@ -648,13 +642,13 @@ def test_a_storm_across_the_date_line_is_one_storm(put):
 
 
 def test_storms_that_do_not_fit_the_page_are_named(put, monkeypatch):
-    monkeypatch.setattr(weekly_events, "MOST_ROWS", 4246 + 350)
+    monkeypatch.setattr(weekly_events, "MOST_ROWS", 350)
     files(put, "GOES-19", "2026-12-17T14:45", 45)
     for lat, count in ((0, 400), (10, 200), (20, 120)):
         lightning(put, "GOES-19", "2026-12-17T14:45", lat, -60, count)
     doc, data, counts = storms()
     assert list(counts.values())[:2] == [200, 120]
-    assert data.sizes["obs"] <= 4246 + 350
+    assert data.sizes["obs"] <= 350
     assert "1 of the strongest did not fit" in doc["description"]
 
 
@@ -670,7 +664,7 @@ def test_the_cluster_algorithm_still_runs(put):
         {"flashes": data}, {"radius_km": 25, "max_gap_seconds": 120, "min_flashes": 100}
     )
     regions = {cluster["source_region"] for cluster in result.attrs["storms"]}
-    assert regions >= {"20261217T1445-N100W600", "cochabamba"}
+    assert regions == {"20261217T1445-N100W600"}
 
 
 # An empty lake
@@ -689,6 +683,4 @@ def test_nothing_collected_is_said_and_not_invented(monkeypatch, tmp_path):
     for layer in (events["fire"], events["earthquake"]):
         assert layer["records"] == []
         assert "It has no data from 10 December" in layer["description"]
-    doc, _, counts = storms()
-    assert list(counts) == SAVED
-    assert "No recent flashes were collected" in doc["description"]
+    assert weekly_events.storms(Lake(), START, END) is None

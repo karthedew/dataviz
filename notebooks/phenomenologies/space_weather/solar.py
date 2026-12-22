@@ -1,6 +1,6 @@
-"""Flares, sunspot groups and X-ray flux from the project's bundled files.
+"""Flares, sunspot groups and X-ray flux from one publication.
 
-Nothing here can open the lakehouse. A flare's sunspot group is the report its own
+A flare's sunspot group is the report its own
 record names. It is never guessed from a time or a distance on the disk.
 """
 
@@ -8,12 +8,13 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 
 from constellation_insights.science import solar as solar_models
+from notebooks.shared import publication
 from notebooks.shared.window import interval as interval  # noqa: PLC0414
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,10 +43,12 @@ class Sample:
     flux: pd.DataFrame  # GOES XRS 0.1-0.8 nm, time and value in µW/m²
     instrument: str  # the satellite and instrument that measured the flux
     revision: str  # changes whenever the flare catalog changes
-    forecast: dict  # issue-dated NOAA forecast, independent of observation filters
-    kp: dict  # measured Kp and both published forecast products
+    forecast: dict  # issue-dated NOAA forecast
+    kp: dict | None  # measured Kp and both published forecast products
     start: datetime
     end: datetime
+    coverage: list | None = None
+    wind: dict | None = None
 
 
 def _times(rows, *columns):
@@ -55,7 +58,9 @@ def _times(rows, *columns):
 
 
 def load(root=ROOT) -> Sample:
-    """The bundled week of flares, sunspot reports and X-ray flux."""
+    """A publication can hold XRS flux even when no flare catalog is available."""
+    if (atlas := publication.atlas()) is not None:
+        return _published(atlas)
     raw = (root / "data/solar_events.json").read_bytes()
     document = json.loads(raw)
     # Use the same validated products as the original dashboard. Only the seven
@@ -88,16 +93,86 @@ def load(root=ROOT) -> Sample:
     )
 
 
+def _published(atlas):
+    data = atlas.solar() or {}
+    catalog = solar_models.disk_model(data) if data else {}
+    if data:
+        flares = data["flares"].to_dataframe().reset_index(drop=True).replace("", None)
+        regions = (
+            data["regions"].to_dataframe().reset_index(drop=True).replace("", None)
+        )
+        start, end = (pd.Timestamp(catalog[k]) for k in ("start", "end"))
+        coverage = catalog.get(
+            "coverage", [[int(start.timestamp() * 1000), int(end.timestamp() * 1000)]]
+        )
+    else:
+        # There is still a replay clock and a flux trace. Preserve an empty
+        # schema for the linked catalog and mark coverage unknown throughout.
+        flares = pd.DataFrame(
+            columns=[
+                "id",
+                "start",
+                "peak",
+                "end",
+                "class",
+                "observatory",
+                "region",
+                "region_time",
+                "position_source",
+                "location",
+                "lat",
+                "lon",
+            ]
+        )
+        regions = pd.DataFrame(columns=["id", "time"])
+        end = pd.Timestamp(atlas.publication["end"])
+        start, coverage = end - timedelta(days=7), []
+    _times(flares, "start", "peak", "end", "region_time")
+    _times(regions, "time")
+    xrs = atlas.study("space_weather").to_dataframe().reset_index(drop=True)
+    return Sample(
+        flares.sort_values("peak", ascending=False, ignore_index=True),
+        regions,
+        _times(xrs[["time", "value"]].copy(), "time"),
+        ", ".join(sorted(xrs.label.unique())) or "GOES XRS",
+        atlas.snapshot,
+        catalog.get("forecast", {}),
+        solar_models.kp_model(data) if "kp" in data else None,
+        start.to_pydatetime(),
+        end.to_pydatetime(),
+        coverage,
+        atlas.solar_wind(),
+    )
+
+
 def within(sample, start, end) -> Sample:
     """Flares that peak in the range, and the flux measured in it.
 
     Sunspot reports stay whole, because a flare can name the report of the next day.
     """
     peak, time = sample.flares["peak"], sample.flux["time"]
+    kp, bulletin = sample.kp, sample.forecast
+    # A weekly publication holds its latest bulletins only. Earlier cutoffs
+    # can show completed Kp intervals, but cannot recreate the forecast then.
+    if sample.coverage is not None and end < sample.end:
+        bulletin = {}
+        if kp is not None:
+            kp = {
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "observed": [
+                    row
+                    for row in kp["observed"]
+                    if start <= pd.Timestamp(row["time"]) <= end - timedelta(hours=3)
+                ],
+                "days": [],
+            }
     return replace(
         sample,
         flares=sample.flares[(peak >= start) & (peak < end)].reset_index(drop=True),
         flux=sample.flux[(time >= start) & (time < end)].reset_index(drop=True),
+        forecast=bulletin,
+        kp=kp,
         start=start,
         end=end,
     )

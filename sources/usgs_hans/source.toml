@@ -25,7 +25,7 @@ frame = "earth"
 key = ["notice", "vnum"]
 primary = "alert"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1d"
 sampling = { design = "complete", note = "Publications, not eruptions. A notice has one row for each volcano it covers, so count distinct notices." }
 
@@ -54,7 +54,7 @@ frame = "earth"
 key = ["vnum"]
 primary = "elevation"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "1d"
 sampling = { design = "complete", note = "The time is the last day the volcano was in the USGS list." }
 

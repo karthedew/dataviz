@@ -322,11 +322,17 @@ def test_instrument_schema_errors_identify_the_field(root, field, value, problem
     ), errors
 
 
-def test_no_collected_row_is_ever_dropped():
-    """Retention deletes rows for good, so no source may set a limit."""
-    decls, _ = load(FIXTURES.parents[1])
+def test_every_archive_dataset_has_one_year_of_history():
+    decls, problems = load(FIXTURES.parents[1])
+    assert not problems
     assert decls.datasets
-    assert not [d.id for d in decls.datasets.values() if d.keep is not None]
+    assert all(d.keep == timedelta(days=365) for d in decls.datasets.values())
+    assert decls.datasets["earthscope_iu/stations"].keep_from == "end"
+
+
+def test_retention_by_end_requires_an_end_column(root):
+    errors = edit(root, SOURCE, ('keep = "90d"', 'keep = "90d"\nkeep_from = "end"'))
+    assert any(key.endswith("keep_from") and "end column" in why for key, why in errors)
 
 
 def test_platform_keeps_the_explicit_soh_notebook_and_defaults_to_none(root):

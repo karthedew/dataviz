@@ -288,7 +288,30 @@ class ProductLayer:
     def _outlines(self, start, end):
         # An event keeps its identity, count and shape when the chosen range cuts
         # through it, so read the publication instead of the rows in the range.
-        atlas = self.atlas.parts[-1][2] if self.atlas.period else self.atlas
+        if not self.atlas.period:
+            return self._events(self.atlas, start, end, end)
+        rows, windows, source = {}, set(), None
+        for left, right, atlas in self.atlas.parts:
+            begin = max(start, round(left.timestamp() * 1000))
+            stop = min(self.atlas.period["end"], round(right.timestamp() * 1000))
+            if begin >= stop:
+                continue
+            result = self._events(atlas, begin, min(end, stop - 1), stop)
+            if result:
+                source, events, coverage = result
+                rows.update((row["key"], row) for row in events)
+                windows.update(map(tuple, coverage))
+        if source:
+            return (
+                source,
+                sorted(rows.values(), key=lambda row: row["time"]),
+                [list(pair) for pair in sorted(windows)],
+            )
+        return None
+
+    def _events(self, atlas, start, end, stop):
+        from ..storage.samples import PRACTICE_STORMS
+
         name, version = self.layer.product.source.removeprefix("derived/").split("@")
         try:
             data = atlas.derived(name, version=version)
@@ -296,13 +319,16 @@ class ProductLayer:
             return None
         run = data.attrs["product"]
         # A result covers exactly the windows that its input covered.
-        stop = self.atlas.period["end"] if self.atlas.period else end
+        excluded = PRACTICE_STORMS if atlas.publication.get("live") else ()
         windows = {
             (max(start, _ms(case["start"])), min(stop, _ms(case["end"])))
             for case in atlas.read(run["inputs"]["flashes"]).attrs["storms"]
+            if case["id"] not in excluded
         }
         rows = []
         for event in data.attrs["storms"]:
+            if event["source_region"] in excluded:
+                continue
             first, last = _ms(event["first_flash"]), _ms(event["last_flash"])
             if first > end or last < start:
                 continue

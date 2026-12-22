@@ -290,7 +290,10 @@ def add_pipeline(commands):
         "--end", type=moment, required=True, help="UTC, exclusive for dated requests"
     )
     repair.add_argument("--hours", type=int, default=24, help="Hours to recheck (1–24)")
-    tasks.add_parser("gc", help="Drop expired rows and old versions")
+    gc = tasks.add_parser("gc", help="Drop expired rows and old versions")
+    gc.add_argument(
+        "--dry-run", action="store_true", help="Preview retention without writing"
+    )
     week = tasks.add_parser(
         "seed",
         help="Fill the past week with thinned samples, after the first start or a gap",
@@ -324,7 +327,11 @@ def run_pipeline(args, parser):
             raise SystemExit(1)
         return
     if args.task not in ("run", "backfill", "repair"):
-        report = getattr(pipeline, args.task)()
+        report = (
+            pipeline.gc(dry_run=args.dry_run)
+            if args.task == "gc"
+            else getattr(pipeline, args.task)()
+        )
         print(json.dumps(report, indent=1))
         if args.task == "gc" and any("error" in item for item in report.values()):
             raise SystemExit(1)

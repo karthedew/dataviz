@@ -44,7 +44,7 @@ title = "Thermal detections"
 frame = "earth"
 key = ["platform", "time", "lat", "lon"]
 primary = "frp"
-keep = "forever"
+keep = "365d"
 cadence = "12h"
 sampling = { design = "detections_only", note = "Cloud and swath gaps are not recorded. A hot spot can be a volcano or a gas flare." }
 where = [
@@ -83,7 +83,7 @@ frame = "earth"
 key = ["platform", "time", "lat", "lon"]
 primary = "frp"
 partition = "month"
-keep = "forever"
+keep = "365d"
 origin = "import"
 sampling = { design = "block_max", note = "The strongest NOAA-20 detection in each 5 degree cell every 6 hours." }
 
@@ -104,7 +104,7 @@ frame = "earth"
 key = ["platform", "time", "lat", "lon"]
 primary = "frp"
 partition = "month"
-keep = "forever"
+keep = "365d"
 origin = "import"
 sampling = { design = "detections_only", note = "Every NOAA-20 detection near the volcanoes. Cloud and swath gaps are not recorded." }
 

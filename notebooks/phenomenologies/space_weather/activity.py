@@ -34,7 +34,11 @@ def view(shown, root=ROOT):
     Disk location filters and X-ray selection do not change the flare catalog totals.
     Wind gaps remain null; an absent instrument reading is never interpolated.
     """
-    coverage, measurements = _sources(root)
+    if getattr(shown, "coverage", None) is None:
+        bounds, measurements = _sources(root)
+        coverage = [bounds]
+    else:
+        coverage, measurements = shown.coverage, shown.wind
     events = {
         "start": shown.start.isoformat(),
         "end": shown.end.isoformat(),
@@ -43,7 +47,7 @@ def view(shown, root=ROOT):
                 orient="records", date_format="iso"
             )
         ),
-        "coverage": [coverage],
+        "coverage": coverage,
     }
     period = {
         "start": int(shown.start.timestamp() * 1000),

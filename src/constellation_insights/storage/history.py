@@ -6,6 +6,7 @@ import numpy as np
 import xarray as xr
 
 from ..publishing import aggregations
+from ..science import solar
 from .store import Atlas, weeks
 
 WEEK = timedelta(days=7)
@@ -96,8 +97,9 @@ class RangeAtlas(Atlas):
         if group.startswith("derived/"):
             product = next(p for p in self.products() if p["group"] == group)
             # Immutable publications retain the entrypoint recorded before the
-            # package migration. Both identifiers mean the same built-in bins.
+            # package migrations. All identifiers mean the same built-in bins.
             if product["entrypoint"] in {
+                "dataviz.aggregations:compute",
                 "constellation_insights.aggregations:compute",
                 "constellation_insights.publishing.aggregations:compute",
             }:
@@ -140,6 +142,16 @@ class RangeAtlas(Atlas):
             for piece in pieces:
                 if "text" not in piece:
                     piece["text"] = ("obs", np.full(piece.sizes["obs"], "", dtype="T"))
+        if group == "volcanology/reports":
+            # Older snapshots omitted both status fields. An explicit empty
+            # string keeps their values unknown when joining string arrays.
+            for piece in pieces:
+                for field in ("alert", "color"):
+                    if field not in piece:
+                        piece[field] = (
+                            "report",
+                            np.full(piece.sizes["report"], "", dtype="T"),
+                        )
         data = xr.concat(pieces, dim=dim, combine_attrs="override").sortby(axis)
         data.attrs = dict(pieces[-1].attrs)
         if group in ("solar/flares", "solar/regions", "volcanology/reports"):
@@ -215,10 +227,12 @@ class RangeAtlas(Atlas):
         data = super().storms()
         return data if data is not None and data.sizes["obs"] else None
 
+    def _has(self, group):
+        # Optional feeds may be absent from the most recent publication.
+        return any(group in atlas._root for _, _, atlas in reversed(self.parts))
+
     def operations(self):
-        # A later publication may have no operational feed while an earlier
-        # portion of this selected range still has recorded engineering data.
-        if not any("operations" in atlas._root for _, _, atlas in self.parts):
+        if not self._has("operations"):
             return None
         return self.read("operations")
 
@@ -233,10 +247,29 @@ class RangeAtlas(Atlas):
         _align_observations(pieces)
         return xr.concat(pieces, dim="obs").sortby("time")
 
+    def solar_wind(self):
+        if len(self.parts) == 1:
+            return super().solar_wind()
+        return {
+            name: self.read(f"observations/{name}")
+            for name in ("solar_wind", "imf_bz")
+            if self._has(f"observations/{name}")
+        }
+
     def solar(self):
         data = super().solar()
         if not data:
-            return data
+            if not self._has("solar/flares"):
+                return None
+            # Keep previously observed events without carrying an older
+            # publication's forecast forward past its cutoff.
+            data = {
+                "flares": self.read("solar/flares"),
+                "regions": self.read("solar/regions"),
+                "forecast": solar.dataset("solar/forecast", {"rows": []}),
+            }
+        if "kp" not in data and self._has("solar/kp"):
+            data["kp"] = self.read("solar/kp")
         # Forecasts are as-issued products, not observations. Do not show a
         # bulletin from after a historical cutoff as if it were known then.
         forecast = data["forecast"]

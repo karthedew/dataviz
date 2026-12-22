@@ -27,17 +27,23 @@ def _():
 
 
 @app.cell
-def _(ci):
-    controls = ci.ui.controls()
+def _(ci, mo, regional):
+    week = regional.load()
+    # All Studio views render this cell even when there is no summit to select.
+    controls = (
+        ci.ui.controls()
+        if week is not None
+        else mo.md("No volcano catalog in this publication.")
+    )
     controls
-    return (controls,)
+    return controls, week
 
 
 @app.cell
-def _(ci, mo, regional):
-    week = regional.load()
+def _(ci, mo, week):
+    mo.stop(week is None)
     _ids = [site["id"] for site in week.sites]
-    _chosen = ci.ui.shared("volcano", "kilauea", _ids)
+    _chosen = ci.ui.shared("volcano", "kilauea" if "kilauea" in _ids else _ids[0], _ids)
     volcano = mo.ui.dropdown(
         {site["name"]: site["id"] for site in week.sites},
         value=next(site["name"] for site in week.sites if site["id"] == _chosen),
@@ -48,7 +54,7 @@ def _(ci, mo, regional):
         value=int(ci.ui.shared("radius", "25", ["5", "10", "25", "50"])),
         label="Radius (km)",
     )
-    return radius, volcano, week
+    return radius, volcano
 
 
 @app.cell
@@ -78,7 +84,7 @@ def _(notice, reading):
 
 @app.cell
 def _(ci, local, notice, reading):
-    _coverage = [local.coverage] if local.coverage else []
+    _coverage = list(local.coverage or ())
     _thermal = ci.ui.points(
         local.thermal,
         id="thermal",
@@ -88,7 +94,7 @@ def _(ci, local, notice, reading):
         unit="MW",
         label="Title",
         color="#ff985d",
-        source="NASA FIRMS · Offline sample",
+        source=f"NASA FIRMS · {local.origin}",
     )
     _seismic = ci.ui.points(
         local.earthquakes,
@@ -100,7 +106,7 @@ def _(ci, local, notice, reading):
         label="Title",
         color="#61dfb6",
         symbol="ring",
-        source="USGS · Offline sample",
+        source=f"USGS · {local.origin}",
     )
     _notices = ci.ui.points(
         local.reports,
@@ -110,7 +116,7 @@ def _(ci, local, notice, reading):
         label="Title",
         color="#e2c28d",
         coverage=_coverage,
-        source="USGS Volcano Hazards Program · Offline sample",
+        source=f"USGS Volcano Hazards Program · {local.origin}",
     )
     _map = ci.ui.atlas(
         "tiles",
@@ -249,7 +255,7 @@ def _(
             share=choices,
         ),
         subtitle="Thermal detections, earthquakes and observatory notices near a summit",
-        source=f"Offline sample · {local.start:%d %b %Y %H:%M} – {local.end:%d %b %Y %H:%M} UTC",
+        source=f"{local.origin} · {local.start:%d %b %Y %H:%M} – {local.end:%d %b %Y %H:%M} UTC",
         accent="#e2c28d",
         icon="mountain",
     )
@@ -276,7 +282,7 @@ def _(
             share=choices,
         ),
         subtitle="Regional observations and published updates",
-        source="Offline sample · NASA FIRMS and USGS",
+        source=f"{local.origin} · NASA FIRMS and USGS",
         accent="#e2c28d",
         icon="mountain",
     )
@@ -297,7 +303,7 @@ def _(choices, ci, inputs, local, regional, sources, summary):
             share=choices,
         ),
         subtitle="Observatory notices ordered by publication time",
-        source="USGS Volcano Hazards Program · Offline sample",
+        source=f"USGS Volcano Hazards Program · {local.origin}",
         accent="#e2c28d",
         icon="mountain",
     )

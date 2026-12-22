@@ -1,0 +1,12 @@
+services:
+  polaris-metadata:
+    image: nginx:1.28-alpine
+    network_mode: service:net
+    command: [nginx, -g, "daemon off;"]
+    restart: unless-stopped
+    volumes:
+      - ${CI_DEPLOY}/metadata.conf:/etc/nginx/nginx.conf:ro
+  api:
+    env_file: ${CI_PRIVATE}/metadata.env
+    environment:
+      HURON_POLARIS_READERS: ${CI_READERS:?Missing Huron reader settings}

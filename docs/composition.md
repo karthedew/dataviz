@@ -1,10 +1,10 @@
 # Compose a notebook application
 
 Start with the [directory layout](../IMPLEMENTATION_PLAN.md#target-shape). An ordinary
-contribution needs a Marimo notebook and a menu entry in the root TOML file. Fire also
-uses the [optional science reader](../src/constellation_insights/science/). The other
-studies read bundled files in their own Python modules, without opening the lakehouse.
-All six original phenomenologies are registered under `notebooks/phenomenologies/`.
+contribution needs a Marimo notebook and a menu entry in the root TOML file.
+All six phenomenologies live under `notebooks/phenomenologies/`. Each study has
+Python helpers beside its notebook that prepare observations, events and models for
+its views. Fire also uses the [science reader](../src/constellation_insights/science/).
 
 | Study | Restored exploration |
 | --- | --- |
@@ -15,19 +15,28 @@ All six original phenomenologies are registered under `notebooks/phenomenologies
 | Space Weather | Forecast, Kp, animated solar disk, flare and sunspot details, solar activity |
 | Volcanology | Summit and radius selection, nearby thermal and seismic observations, dated USGS notices |
 
-The additional studies retain Observations, Briefing and Bulletin Studio projects.
-They resolve the shared calendar through `notebooks.shared.window.interval`, which
-also supplies the configured default when the notebook runs outside the application.
-Their data helpers stay beside the notebook; shared styling, layout and linked
-selection come from `ci.ui`.
+The studies resolve the shared calendar through `notebooks.shared.window.interval`,
+which also supplies the configured default outside the application.
+Shared styling, layout and linked selection come from `ci.ui`.
 Weather's freezing filter, Earthquake's magnitude filter, and Volcanology's summit
 and radius choices persist in the URL across views through `workspace(share=...)`.
 
-Run from the repository root with Python 3.14.
+## Choose a data source
+
+For **published data**, [connect as a lakehouse reader](airflow.md#connect-from-the-host)
+and start `ci app` from this repository. Polaris resolves the Icechunk repository.
+Each page load pins the Overview and notebook to the same snapshot or set of
+historical snapshots. Presets follow the latest published cutoff. A custom UTC
+range can span up to 30 days of retained history. Use `/api/snapshot` to see the
+current publication. A missing publication or an unreadable catalog is an error.
+Missing observations stay missing.
+
+For the **offline walkthrough**, run from the repository root with Python 3.14.
+The sample files provide one fixed week. All counts and dates below refer to it.
 
 ```sh
 uv run --locked constellation-insights app --check
-uv run --locked constellation-insights app
+CONSTELLATION_INSIGHTS_STORAGE=local uv run --locked constellation-insights app
 ```
 
 Open [the globe](http://127.0.0.1:8766/). Explore satellites and ground stations in
@@ -47,8 +56,7 @@ drawn behind it stay local to each Earth view.
 To verify a custom selection, choose December 11, 2026 and set **From** to 10:01
 and **To** to 16:02 UTC. Apply the range. The Overview shows 187 flashes and 159 fire
 detections, and Fire shows the same 159. The calendar also offers 6 hours, 24 hours,
-3 days and 7 days ending at the sample cutoff. Live polling and publication history
-belong to the weekly server. The composed demo has only one bundled week.
+3 days and 7 days ending at the sample cutoff.
 
 ## Develop a notebook
 
@@ -77,6 +85,26 @@ Changing a dropdown reruns cells that read `ci.state(controls)`. Select **Custom
 use the UTC start and end fields in the editor. Replace the last cell, `observations_view`,
 with your analysis. In the hosted app, the shell draws the controls and the same code reads
 the shared URL state. No editor-only code needs removing before review.
+
+For a study that uses the Overview data, resolve the range and read the selected
+publication in the notebook's own helper. For example, Weather can use the same
+observations as the globe.
+
+```python
+from notebooks.shared import publication, window
+
+start, end = window.interval(ci.state(controls))
+reader = publication.selected(start, end)
+if reader is not None:
+    reports = reader.study("weather").to_dataframe()
+```
+
+The [shared reader](../notebooks/shared/publication.py) returns `None` in local
+mode, where the study can choose its own examples. Use `publication.atlas()` when
+the full pinned week matters, for example to retain storm membership or look up a
+sunspot report outside the selected interval. A selection across several weeks
+returns the combined history within the requested bounds. Keep the interpretation
+of these products in the study helper.
 
 To see the draft inside the full menu, use a second terminal.
 
@@ -132,9 +160,10 @@ This checkout uses `shell = "atlas"` under `[app]`. It reserves `/p/overview/` f
 the globe and uses the registered pages for the toolbar directory. Add
 `toolbar_icon = "satellite"` to a page entry to give it a direct shortcut beside the
 directory. Use an icon from the [bundled set](../src/constellation_insights/assets/vendor/icons.json).
-The first request loads the repository's sample files in memory. The server caches up
-to five rendered globe intervals and renders each browser's choices separately.
-The globe requires the sample catalog in this checkout. It uses the [shared place
+The server caches up to five rendered globe intervals, keyed by the publication
+selection and UTC range. It renders each browser's choices separately.
+The offline globe loads the repository's sample catalog in memory.
+The globe uses the [shared place
 index](../scripts/geography/README.md) and can serve [seasonal basemaps](../scripts/imagery/NASA.md)
 and [regional imagery](../src/constellation_insights/assets/tiles.md#offline-regional-imagery).
 Notebook authors can use any data source.
@@ -486,9 +515,12 @@ areas: `ci.ui.space_weather_forecast(kp, forecast)` draws seven daily cards,
 `ci.ui.solar_activity(events, wind)` draws the class, daily activity, wind/Bz and
 cumulative flare plots. These reuse the original chart renderers inside the shared
 workspace runtime; they do not embed the old dashboard or create another application.
-The Kp model comes from `solar.kp_model`. Forecast issue dates remain independent of
-the selected observation interval. Activity events carry actual catalog coverage;
-wind and Bz use independent UTC bins with missing values preserved as gaps. Each
+The Kp model comes from `solar.kp_model`. A live selection ending at a weekly
+publication cutoff can show its issued forecasts. Earlier cutoffs and multiweek
+history show only completed three-hour Kp measurements in the selection. The
+offline example keeps the same issued forecasts as the observation range changes.
+Activity events carry actual catalog coverage.
+Wind and Bz use independent UTC bins with missing values preserved as gaps. Each
 report's controls are scoped to its own component, so several reports can coexist.
 
 - Selecting a record highlights it in every linked output and moves the time cursor to it.
@@ -719,7 +751,7 @@ The `time_range` control supports two mutually exclusive forms of `ci.state()`.
 
 | Selection | Notebook values | Meaning |
 | --- | --- | --- |
-| Preset | `{"window": "6h"}` | Last six hours ending at the configured cutoff. The sample reader uses the matching cutoff in `data/preview.toml`. |
+| Preset | `{"window": "6h"}` | Last six hours ending at the publication cutoff or the fixed sample cutoff in `data/preview.toml`. Hosted live notebooks receive the resolved UTC bounds. |
 | Custom | `{"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"}` | Include the start and exclude the end. Both timestamps are UTC and precise to a minute. |
 
 The app rejects missing endpoints, reversed intervals, mixed preset and custom values,
@@ -776,8 +808,9 @@ application's window.
   because its origin is opaque. The notebook editor can.
 - In Studio views, Marimo can apply two quick changes of a native widget, such as a slider,
   in the wrong order. This is upstream behaviour.
-- Without `data/operations.json`, as in the bundled sample, State of Health telemetry is
-  unavailable. Only the modelled track values are real. Suomi NPP has no track.
+- State of Health reads recorded telemetry from the publication's `operations`
+  group when available. The offline example lacks `data/operations.json` and
+  displays modelled tracks only. Suomi NPP has no track in the example.
 - The project asks Marimo to run a notebook when it opens. If your own Marimo configuration
   sets `auto_instantiate = false`, the editor that `ci dev` opens waits for a click on **Run**.
 - The application relies on Marimo internals: the text input's shadow root, the session

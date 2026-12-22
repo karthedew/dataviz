@@ -26,7 +26,7 @@ key = ["id"]
 version = "updated"
 primary = "magnitude"
 partition = "month"
-keep = "forever"
+keep = "365d"
 sampling = { design = "complete", note = "Outside the United States events below about M4.5 are often missing. Networks use different magnitude scales, and an event the USGS withdraws after more than a week stays here." }
 unlisted = "remove"
 where = [["properties.type", "==", "earthquake"], ["properties.mag", ">=", 2.5]]

@@ -29,7 +29,7 @@ frame = "space"
 key = ["time"]
 primary = "kp"
 partition = "month"
-keep = "forever"
+keep = "365d"
 cadence = "3h"
 sampling = { design = "complete", note = "NOAA estimated planetary index at the start of each three-hour UTC interval. Recent values are provisional." }
 where = [["Kp", ">=", 0], ["Kp", "<=", 9]]
@@ -47,7 +47,7 @@ frame = "space"
 key = ["time", "day"]
 primary = "kp"
 partition = "month"
-keep = "forever"
+keep = "365d"
 sampling = { design = "complete", note = "Forecast maximum Kp for each UTC date. Time is the bulletin issue time." }
 
 [dataset.columns]

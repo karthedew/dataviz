@@ -1,0 +1,35 @@
+FROM python:3.14-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /usr/local/bin/uv
+WORKDIR /app
+ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY src ./src
+RUN uv sync --locked --no-dev --no-editable
+
+FROM python:3.14-slim
+WORKDIR /app
+COPY --from=build /app/.venv /app/.venv
+COPY constellation-insights.toml pyproject.toml ./
+COPY algorithms ./algorithms
+COPY constellations ./constellations
+COPY data ./data
+COPY notebooks ./notebooks
+COPY phenomenologies ./phenomenologies
+COPY sources ./sources
+COPY deploy/verify.py ./deploy/verify.py
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/home/atlas
+ENV PYTHONPYCACHEPREFIX=/home/atlas/.cache/marimo
+# Studio needs writable coordination files even when opening a read-only view.
+RUN set -e; useradd --create-home --user-group --uid 10001 atlas; \
+    for views in notebooks/phenomenologies/*/views; do \
+        test -d "$views"; \
+        install -d -o atlas -g atlas -m 0700 "$views/.locks" "$views/.owners"; \
+    done
+USER 10001
+RUN set -e; ci app --check; \
+    for views in notebooks/phenomenologies/*/views; do \
+        test -w "$views/.locks" && test -w "$views/.owners" || exit 1; \
+    done
+EXPOSE 8766
+CMD ["ci", "app", "--host", "0.0.0.0", "--port", "8766"]

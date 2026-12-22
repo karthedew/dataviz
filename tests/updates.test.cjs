@@ -32,7 +32,7 @@ function dashboard(search = "") {
   const context = vm.createContext({ window, document, initial, URLSearchParams });
   for (const name of ["time-picker.js", "updates.js"])
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", name), "utf8"), context);
-  return { ui, document, events };
+  return { ui, document, events, initial };
 }
 
 test("Live uses the chosen polling interval and rejects unbounded timer values", () => {
@@ -57,10 +57,11 @@ test("idle dashboards follow changed snapshots and recover after a missed poll",
   assert.equal(ui.reloads, 1);
 });
 
-for (const activity of ["playback", "pointerdown", "keydown", "wheel", "input"]) {
+for (const activity of ["notebook", "playback", "pointerdown", "keydown", "wheel", "input"]) {
   test("preserves " + activity + " until the user accepts new data", async () => {
-    const { ui, events } = dashboard();
-    if (activity === "playback") ui.playing = true;
+    const { ui, events, initial } = dashboard();
+    if (activity === "notebook") initial.application = {active: () => "weather"};
+    else if (activity === "playback") ui.playing = true;
     else events[activity]();
     ui.snapshot = "next";
     await ui.tick();

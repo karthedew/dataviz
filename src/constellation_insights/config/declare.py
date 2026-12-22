@@ -116,6 +116,7 @@ class Dataset:
     version: str | None = None
     partition: str = "day"
     keep: timedelta | None = None  # None keeps everything
+    keep_from: str = "time"  # An open operating period has no end to expire.
     cadence: timedelta | None = None
     sampling: dict = field(default_factory=dict)
     origin: str | None = None
@@ -974,7 +975,15 @@ def _dataset(doc, table, at, id, base, owner):
         at,
         (
             *("id", "title", "shape", "grid", "frame", "key", "version", "primary"),
-            *("partition", "keep", "cadence", "sampling", "origin", "health"),
+            *(
+                "partition",
+                "keep",
+                "keep_from",
+                "cadence",
+                "sampling",
+                "origin",
+                "health",
+            ),
             *("where", "unlisted", "columns"),
         ),
     )
@@ -1017,6 +1026,9 @@ def _dataset(doc, table, at, id, base, owner):
         get(sampling, under, "note", _text, None)
         needs_ledger = _REQUIRED if design == "windows" else None
         get(sampling, under, "ledger", _identifier, needs_ledger)
+    keep_from = get(table, at, "keep_from", _one_of("time", "end"), "time")
+    if keep_from == "end" and "end" not in columns:
+        doc.fail(f"{at}keep_from", "requires an end column")
     return Dataset(
         id=id,
         title=get(table, at, "title", _text),
@@ -1029,6 +1041,7 @@ def _dataset(doc, table, at, id, base, owner):
         columns=columns,
         partition=get(table, at, "partition", _one_of("day", "month"), "day"),
         keep=get(table, at, "keep", _keep),
+        keep_from=keep_from,
         cadence=get(table, at, "cadence", duration, None),
         sampling=sampling,
         origin=get(table, at, "origin", _one_of("import"), None),

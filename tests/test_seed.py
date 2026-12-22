@@ -112,7 +112,8 @@ def test_a_folder_without_a_file_fills_the_rest(tmp_path, monkeypatch, capsys):
         cli.main()
     assert stop.value.code == 1
     results = json.loads(capsys.readouterr().out)
-    assert results["noaa_glm/storm_cases"] == {"missing": "storms.json"}
+    assert "noaa_glm/storm_cases" not in results
+    assert results["nasa_firms/summit_pixels"] == {"missing": "volcano_events.json"}
     assert results["iem_metar/reports_3h"]["added"] == 7696
 
 
@@ -134,4 +135,4 @@ def test_one_failing_collector_does_not_cost_the_others(tmp_path, monkeypatch):
     names = [name for name, _ in ran]
     assert names == ["refresh.py"] * 4 + ["volcanoes.py", "volcano_events.py"]
     assert all(END.isoformat() in args for _, args in ran[:5])
-    assert (tmp_path / "storms.json").is_file()
+    assert not (tmp_path / "storms.json").exists()

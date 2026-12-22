@@ -2,8 +2,11 @@
 
 ## Open the study
 
-Run `uv run ci app` from the repository root and choose **Phenomenologies → Lightning**,
-or open [/p/lightning/](http://127.0.0.1:8766/p/lightning/). The study is one Marimo
+For published observations, [connect as a reader](airflow.md#connect-from-the-host)
+and start `ci app`. For the fixed example, run
+`CONSTELLATION_INSIGHTS_STORAGE=local uv run ci app` from the repository root.
+Choose **Phenomenologies → Lightning** or open
+[/p/lightning/](http://127.0.0.1:8766/p/lightning/). The study is one Marimo
 notebook with four [Studio views](composition.md#studio-views).
 
 | View | Address | What it shows |
@@ -28,10 +31,23 @@ uv run --locked marimo run notebooks/examples/lightning_models.py
 
 ## The models
 
-Both layers use the same [continuous hour of GOES-19 flashes](../scripts/observations/STORMS.md),
-15 Dec 2026 07:00–08:00 UTC, and the existing [cluster detector](../algorithms/storm_detection/compute.py).
-Each model is relative to Baseline, so the result does not depend on the model chosen before.
-With the default 24-hour range:
+The publisher selects regions with uninterrupted GOES GLM observations.
+The live study reads these windows from the pinned Icechunk `storms` group.
+It skips the four practice cases present in older publications. If there is no
+overlap with the selected range, the study says `No coverage in this time range`.
+An observed window can also have zero qualifying clusters.
+
+Baseline and Bright flashes can use **Published clusters** when the selection
+contains whole study windows from one publication and its stored detector version,
+code, inputs and parameters match the [cluster detector](../algorithms/storm_detection/compute.py).
+Each published membership refers to its original flash. A partial window, a
+selection spanning multiple publications, missing results or a different detector
+input or radius leads to a **Notebook calculation**. These comparisons stay in
+the notebook and leave published products unchanged.
+
+Each model is relative to Baseline, so the result does not depend on the previous
+model. The **offline example** uses a [continuous hour of GOES-19 flashes](../scripts/observations/STORMS.md)
+on 15 Dec 2026, 07:00–08:00 UTC. The default 24-hour range includes that hour.
 
 | Model | Active measurements | Detector input | Events | Visible members / total |
 | --- | ---: | --- | ---: | ---: |
@@ -78,10 +94,10 @@ This is the layout cell of [notebook.py](../notebooks/phenomenologies/lightning/
 The other cells build each output. The map is a [`ci.ui.atlas`](composition.md#earth-views)
 view with two layers, `flashes` and `storms`. The `ci.ui.study` frame restores the science
 heading, spacing and panel style around the workspace. **Display filters** holds the
-Flashes and Energy controls; **About these observations** holds the sampling explanation.
-Measurements replays the observed hour within the chosen application range. The default
-rate is 60 simulated seconds per real second, so the whole hour takes one minute. An
-Overview cursor outside that observed hour cannot restore an empty part of the day.
+Flashes and Energy controls. **About these observations** holds the sampling explanation.
+Measurements replays the span of observed windows within the chosen application
+range. The rate chart leaves gaps between windows. At 60 simulated seconds per
+real second, the offline hour takes one minute to replay.
 
 **Events** lists all qualifying clusters in a single Marimo table. Search for a region
 or open a column’s **⋯** menu and choose **Filter**. For example, filtering **Members**
@@ -167,7 +183,7 @@ span = ci.ui.interval("span")
   chart. This opens Events, fits the map to that cluster, and replays only its displayed
   members over its own interval. Python measures its members, and the answer shows
   `Updating` until it matches the latest choice. Selecting a cluster never selects a flash.
-- **Return to Measurements** to replay all displayed flashes over the observed hour.
+- **Return to Measurements** to replay all displayed flashes across the study windows.
   The selected cluster stays available. Picking another cluster opens Events again.
 - **Select the same record again** to clear it.
 - **Brush** a span on the energy timeline to preview it. **Filter** keeps only the flash

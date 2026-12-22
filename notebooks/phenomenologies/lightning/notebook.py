@@ -42,13 +42,18 @@ def _():
 
 
 @app.cell
-def _(mo):
-    about = mo.md("""
-    **A continuous study hour.** Every good-quality GOES-19 GLM flash from
-    15 Dec 2026, 07:00–08:00 UTC, in four South American regions, so the detector
-    can tell which flashes belong together. The weekly flash sample on the Overview
-    is a different, intermittent sample and cannot establish storm membership.
-    """)
+def _(mo, source):
+    _coverage = (
+        "Every good-quality GOES-19 GLM flash from 15 Dec 2026, 07:00–08:00 UTC, "
+        "in four South American regions."
+        if source.offline
+        else "The publisher selects regions from recent uninterrupted stretches of GLM observations. "
+        "Only flashes inside these windows enter the comparison."
+    )
+    about = mo.md(
+        f"**Continuous study windows.** {_coverage} The weekly flash sample on the Overview "
+        "is a different, intermittent sample and cannot establish storm membership."
+    )
     about
     return (about,)
 
@@ -261,7 +266,7 @@ def _(chosen_storm, ci, end, events, flashes, math, result, source, start, tabs)
             _key = None
         _flashes, _events = flashes, events
         _window = (
-            (source.windows[0][0], source.windows[-1][1])
+            (source.windows[0][0], max(stop for _, stop in source.windows))
             if source.windows
             else (start, end)
         )
@@ -282,7 +287,7 @@ def _(chosen_storm, ci, end, events, flashes, math, result, source, start, tabs)
             label="Cluster", key="flash_id", symbol="flash", color="#b29aff",
             time_scale=_scale,
             coverage=list(source.windows), source=source.agency,
-            description="GLM flash centroids in the continuous study hour.",
+            description="GLM flash centroids in continuous study windows.",
         )  # fmt: skip
         _storm_layer = ci.ui.outlines(
             _events, id="storms", title="Storm cells", value="members",
@@ -306,21 +311,15 @@ def _(chosen_storm, ci, end, events, flashes, math, result, source, start, tabs)
 
 
 @app.cell
-def _(ci, flash, flashes, span, storm):
-    _per_minute = (
-        flashes.set_index("time")
-        .resample("1min")
-        .size()
-        .rename("flashes")
-        .reset_index()
-    )
+def _(ci, flash, flashes, models, source, span, storm):
+    _per_minute = models.minute_counts(flashes, source.windows)
     timeline = ci.ui.time_series(
         flashes, time="time", value="Energy (fJ)", label="Flash energy", unit="fJ",
-        marker=storm.field("first_flash"), brush=span,
+        marker=storm.field("first_flash"), brush=span, tolerance="1min",
     )  # fmt: skip
     per_minute = ci.ui.time_series(
         _per_minute, time="time", value="flashes", label="Flashes per minute",
-        marker=storm.field("first_flash"),
+        marker=storm.field("first_flash"), tolerance="1min",
     )  # fmt: skip
     histogram = ci.ui.hist(
         flashes, id="energy", title="Flash energy (fJ, log)", x="Energy (fJ)",
@@ -339,8 +338,12 @@ def _(mo, result, source):
         """The numbers that describe this model's result."""
         if not result.covered:
             return mo.md(
-                "**No coverage in this time range.** The continuous study hour is "
-                "15 Dec 2026, 07:00–08:00 UTC. Choose a range that includes it."
+                "**No coverage in this time range.** "
+                + (
+                    "The continuous study hour is 15 Dec 2026, 07:00–08:00 UTC."
+                    if source.offline
+                    else "No continuous GLM study window was published for this interval."
+                )
             )
         _n, _m = source.flashes.sizes["obs"], result.active.sizes["obs"]
         _visible = int(result.events.visible.sum())
@@ -361,7 +364,7 @@ def _(mo, result, source):
             else f"Flashes at or above {result.cutoff:,.3f} fJ are active."
         )
         _input = "the active flashes" if _m.detect_on == "active" else "every flash"
-        return f"{_screen} The detector clusters {_input} within {_m.radius_km} km."
+        return f"**{result.origin}.** {_screen} The detector clusters {_input} within {_m.radius_km} km."
 
     return headline, method
 
@@ -583,6 +586,7 @@ def _(
     def _row(r):
         row = {
             "Model": r.model.title,
+            "Clusters": r.origin if r.covered else "No coverage",
             "Active": r.active.sizes["obs"],
             "Detector input": f"{r.model.detect_on.title()} flashes",
             "Radius (km)": r.model.radius_km,
@@ -734,8 +738,8 @@ def _(
     of zero.
 
     **Source.** {source.agency} GLM flash centroids with radiant energy at the
-    sensor, from the bundled study hour. It is continuous, unlike the weekly
-    intermittent flash sample on the Overview.
+    sensor, from {"the bundled study hour" if source.offline else "published study windows"}.
+    The Overview shows an intermittent sample.
 
     **Revision.** Source {source.revision}, detector run {result.event_run},
     model {result.version}. Range {start:%d %b %Y %H:%M} – {end:%d %b %Y %H:%M} UTC.
