@@ -14,33 +14,40 @@ side_sensor = true
 
 # https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system/jpss-satellite-and-instruments
 [instruments.VIIRS]
+slug = "viirs"
 name = "Visible Infrared Imaging Radiometer Suite"
 description = "Clouds, fires and ice"
 
 [instruments.ATMS]
+slug = "atms"
 name = "Advanced Technology Microwave Sounder"
 description = "Air temperature and moisture by altitude"
 
 [instruments.CrIS]
+slug = "cris"
 name = "Cross-track Infrared Sounder"
 description = "Air temperature and moisture in fine layers"
 
 [instruments.OMPS]
+slug = "omps"
 name = "Ozone Mapping and Profiler Suite"
 description = "Ozone amount and its height"
 
 [satellites.43013]
+soh_notebook = "notebooks/soh/noaa_20/notebook.py"
 name = "NOAA-20"
 related_notebooks = ["weather", "fire", "volcanology"]
 summary = "NOAA-20 scans Earth from a polar orbit. Its infrared images reveal heat from wildfires, lava flows and other sources."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system"
 
 [satellites.54234]
+soh_notebook = "notebooks/soh/noaa_21/notebook.py"
 name = "NOAA-21"
 summary = "NOAA-21 flies about half an orbit ahead of NOAA-20. Their successive passes help forecasters follow changes in storms and wildfires."
 url = "https://www.nesdis.noaa.gov/news/noaa-21-operational"
 
 [satellites.37849]
+soh_notebook = "notebooks/soh/suomi_npp/notebook.py"
 name = "Suomi NPP"
 aliases = ["SNPP"]
 feed = "CATNR=37849"

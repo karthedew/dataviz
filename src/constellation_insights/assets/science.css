@@ -1,0 +1,834 @@
+/* Weekly studies and storm playback share the same frame and typography. */
+#atlas.science {
+  --page: clamp(16px, 2vw, 30px);
+  --gap: clamp(12px, 1.25vw, 20px);
+  --inset: clamp(15px, 1.45vw, 24px);
+  --rail: clamp(268px, 25vw, 350px);
+  padding-bottom: var(--gap);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.science .panel {
+  border-color: #ffffff12;
+  box-shadow: none;
+}
+.science :is(.dashboard-core, .study-charts, .study-heading, #storm-player) {
+  margin-inline: var(--page);
+  gap: var(--gap);
+}
+.study-heading,
+.study-title,
+.study-modes,
+.dashboard-core,
+.study-charts h3,
+.storm-location,
+.science .chart-key,
+.science .chart-key span {
+  display: flex;
+  align-items: center;
+}
+.study-heading {
+  flex: none;
+  padding-block: clamp(13px, 2.3vh, 24px);
+}
+.study-title {
+  gap: 10px;
+}
+.study-title svg,
+.study-charts h3 svg,
+.science .chart-key svg,
+.storm-location svg {
+  color: var(--gold);
+}
+.study-title h1 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.study-heading .provider,
+.study-heading .date-range {
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.study-heading .provider {
+  margin-left: 6px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.study-heading .date-range {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.study-modes {
+  padding: 3px;
+  background: var(--panel);
+  border-radius: 9px;
+}
+.study-modes a {
+  padding: 7px 14px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 540;
+  white-space: nowrap;
+  border-radius: 6px;
+  justify-content: center;
+}
+.study-modes .current {
+  color: var(--gold);
+  background: #35302a;
+}
+.study-modes a:hover {
+  color: var(--fg);
+}
+.study-heading #analyze {
+  flex: none;
+  justify-self: end;
+  padding: 8px 12px;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--gold);
+  border: 1px solid #e2c28d55;
+  border-radius: 8px;
+}
+.study-heading #analyze:hover,
+.study-heading #analyze:focus-visible {
+  background: #35302a;
+  border-color: var(--gold);
+}
+.dashboard-core {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  align-items: stretch;
+}
+.science #scene {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(ellipse, #16181f, #05060a 78%);
+}
+.science #scene > :is(.modes, #open),
+.storm-location {
+  top: 14px;
+}
+.science #scene > #open,
+.storm-location {
+  left: 14px;
+}
+.science #scene > :is(.modes, .tools) {
+  right: 14px;
+}
+.science #tiles {
+  --tile-credit-left: 10px;
+  --tile-credit-right: 10px;
+  --tile-credit-bottom: 8px;
+}
+.science #panel,
+.storm-controls {
+  position: static;
+  flex: 0 0 var(--rail);
+  width: var(--rail);
+  max-height: none;
+  overflow: auto;
+  scrollbar-color: #ffffff32 transparent;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Observation summary */
+.science #panel .panel-heading {
+  padding: 8px 10px 6px var(--inset);
+}
+.science #panel .study {
+  padding: 0 var(--inset) 14px;
+}
+.science #panel h2 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.science .measures,
+.flash-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.science .measures {
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.science .measures button {
+  display: block;
+  text-align: left;
+}
+.science .measures small,
+.flash-stats small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.science .measures strong,
+.flash-stats strong {
+  display: block;
+  font-size: clamp(18px, 1.48vw, 23px);
+  font-weight: 520;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+.science .measures em {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--dim);
+  letter-spacing: 0;
+}
+.science .measures button:hover :is(small, strong),
+.science .measures svg,
+.science .study a,
+.science .filter output {
+  color: var(--gold);
+}
+.science .filter {
+  padding-block: 12px;
+}
+.science .filter input {
+  margin-block: 10px;
+}
+.science .ranked h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 4px;
+}
+.science .ranked button {
+  width: 100%;
+  padding: 5px 0;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #d5d5d9;
+}
+.science .ranked button:hover {
+  color: var(--gold);
+}
+.science .ranked button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.science .ranked b {
+  font-weight: 520;
+}
+.science .ranked small {
+  display: block;
+  font-size: 11px;
+  font-weight: 420;
+}
+.science .study .study-link {
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 8px 10px;
+  color: var(--fg);
+}
+.science .study a:last-child {
+  margin-top: 10px;
+}
+
+/* Paired weekly charts */
+.study-charts {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  flex: none;
+  height: clamp(135px, 21dvh, 240px);
+  margin-top: var(--gap);
+}
+.study-charts .panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px var(--inset);
+}
+.study-charts h3 {
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.study-charts small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 450;
+}
+.study-charts .chart-area {
+  flex: 1;
+  min-height: 0;
+  padding: 0 3px 18px 47px;
+}
+.study-charts .chart output {
+  background: var(--popover);
+  max-width: 100%;
+  width: max-content;
+  font-size: 11px;
+}
+
+/* Lightning study */
+.lightning-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 var(--inset) 12px;
+  padding: 4px;
+  background: #080a1080;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.lightning-tab {
+  flex: 1;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.lightning-tab.active { color: var(--gold); background: #35302a; }
+.lightning-tab:hover { color: var(--fg); }
+.lightning-notebook .measurement-label { margin: 0 0 12px; color: var(--dim); font-size: 12px; }
+#atlas.lightning-notebook #panel.storm-controls { display: block; padding: 0; }
+.lightning-notebook .storm-body { display: flex; flex-direction: column; gap: 18px; padding: 0 var(--inset) 18px; }
+.lightning-notebook .storm-body > h3 { margin: 0; font-size: 14px; }
+#atlas.lightning-notebook #scene #open { left: auto; right: 14px; top: 14px; }
+#atlas.lightning-notebook #scene:has(#open:not([hidden])) :is(.modes, #settings-toggle) { right: 68px; }
+@media (max-width: 800px) {
+  #atlas.lightning-notebook .dashboard-core { flex-direction: row; min-height: 355px; }
+  #atlas.lightning-notebook #scene #open { right: 10px; top: 12px; }
+  #atlas.lightning-notebook #scene:has(#open:not([hidden])) :is(.modes, #settings-toggle) { right: 62px; }
+  #atlas.lightning-notebook #panel.storm-controls { width: min(300px, 95%); }
+  #atlas.lightning-notebook .storm-controls :is(.ranked, .note) { display: block; }
+  #atlas.lightning-notebook .storm-controls .tail-choices { display: block; align-self: stretch; }
+  #atlas.lightning-notebook .storm-controls .tabs { margin-top: 8px; }
+  #atlas.lightning-notebook .storm-controls .tabs button { flex: 1; }
+}
+.storm-location {
+  position: absolute;
+  pointer-events: none;
+  gap: 7px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 520;
+}
+.storm-controls {
+  display: flex;
+  flex-direction: column;
+  padding: var(--inset);
+  gap: clamp(12px, 2.6vh, 28px);
+}
+.storm-picker label,
+.tail-choices > div:first-child {
+  font-weight: 560;
+  font-size: 13px;
+}
+.storm-picker select {
+  width: 100%;
+  margin-top: 7px;
+  padding: 9px 10px;
+  font-size: 13px;
+  background: #1b1d22;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.storm-picker {
+  min-width: 0;
+}
+.storm-picker #storm-source + label {
+  display: block;
+  margin-top: 12px;
+}
+.storm-location {
+  max-width: calc(100% - 86px);
+}
+.storm-location span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flash-stats {
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 4px;
+}
+.flash-stats div:last-child {
+  justify-self: end;
+}
+.flash-stats #mapped {
+  color: var(--gold);
+}
+.storm-controls .tabs {
+  margin: 7px 0;
+}
+.storm-controls .age {
+  display: flex;
+  gap: 10px;
+  color: var(--dim);
+  align-items: center;
+  font-size: 11px;
+}
+.storm-controls .age div {
+  flex: 1;
+  height: 4px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #fffef3, #ffe489 12%, #f7ab66 40%, #ed838e 70%, #ccaff782);
+}
+.storm-controls .ranked {
+  padding-top: var(--inset);
+  border-top: 1px solid var(--line);
+}
+.science #latest button {
+  padding-block: 7px;
+  font-size: 13px;
+}
+.storm-controls .note {
+  margin: auto 0 0;
+  font-size: 12px;
+}
+
+/* The hit area spans the histogram. The thumb is drawn at the tail's right edge. */
+.science #storm-player {
+  --surface: #101216;
+  --plot-height: clamp(52px, 8.3vh, 100px);
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-top: var(--gap);
+  padding: 16px var(--inset);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.science .player-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.science .player-buttons .stamp {
+  margin-right: 12px;
+  padding-left: var(--gap);
+}
+.science .minute-chart {
+  flex: 1;
+  min-width: 0;
+}
+.science .chart-key {
+  justify-content: space-between;
+  margin-bottom: 9px;
+  font-size: 12px;
+  font-weight: 510;
+}
+.science .chart-key span {
+  gap: 8px;
+}
+.science #high-rate {
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 430;
+}
+.science .scrub {
+  position: relative;
+  padding: 0;
+}
+.science #activity {
+  height: var(--plot-height);
+  position: relative;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  background: linear-gradient(to right, #cead7d var(--progress), #51555e var(--progress));
+}
+/* Each span exposes a slice of one continuous gradient across the chart. */
+.science #activity span {
+  flex: 1;
+  position: relative;
+  border-inline: 1px solid var(--surface);
+}
+.science #activity span::before {
+  content: "";
+  position: absolute;
+  inset: auto -1px 100%;
+  height: var(--plot-height);
+  background: var(--surface);
+}
+.science #tail-range {
+  position: absolute;
+  top: 0;
+  height: var(--plot-height);
+  background: #ffdc9221;
+  box-shadow: inset 1px 0 #f7d69399;
+  pointer-events: none;
+}
+.science #tail-range::before,
+.science #tail-range::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  background: #fff3d9;
+}
+.science #tail-range::before {
+  right: -1px;
+  bottom: -2px;
+  width: 2px;
+}
+.science #tail-range::after {
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.science #time {
+  position: absolute;
+  inset: 0 auto 0 -7px;
+  height: 100%;
+  width: calc(100% + 14px);
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.science #time::-moz-range-thumb {
+  width: 14px;
+  border: 0;
+}
+.science .scrub:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 5px;
+}
+.science #minutes {
+  pointer-events: none;
+}
+
+/* Compact desktop and notebook panes */
+@media (max-height: 790px) {
+  #atlas.science {
+    --inset: 14px;
+    --gap: 12px;
+  }
+  .study-heading {
+    padding-block: 11px;
+  }
+  .science #panel .panel-heading {
+    padding-block: 3px;
+  }
+  .science .measures {
+    gap: 6px;
+    padding-block: 7px;
+  }
+  .science .measures strong {
+    font-size: 18px;
+  }
+  .science .filter {
+    padding-block: 7px;
+  }
+  .science .ranked button {
+    line-height: 1.3;
+    padding-block: 3px;
+  }
+  .science .study .study-link {
+    margin-top: 7px;
+    padding-block: 6px;
+  }
+  .storm-controls {
+    gap: 13px;
+  }
+  .storm-controls .ranked {
+    padding-top: 10px;
+  }
+  .storm-controls .note {
+    font-size: 11px;
+  }
+  .science #storm-player,
+  .study-charts .panel {
+    padding-block: 11px;
+  }
+}
+@media (max-width: 1000px) {
+  .study-modes a {
+    padding: 6px 10px;
+  }
+  .study-title {
+    gap: 7px;
+  }
+  .study-heading .provider {
+    margin-left: 4px;
+    padding-left: 11px;
+  }
+  .study-charts {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .study-charts h3 {
+    font-size: 12px;
+  }
+  .study-charts small {
+    font-size: 10px;
+  }
+  .science .player-buttons .stamp {
+    margin-right: 2px;
+  }
+}
+
+/* Weekly controls open over the map. Storm controls stay in the document flow. */
+@media (max-width: 900px) {
+  .science .study-heading:has(#analyze) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .study-heading:has(#analyze) .study-title {
+    grid-column: 1;
+  }
+  .study-heading:has(#analyze) .date-range {
+    grid-row: 2;
+    margin-left: 0;
+  }
+  .study-heading #analyze {
+    grid-area: 1 / 2;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 800px) {
+  #atlas.science {
+    --page: 12px;
+    --gap: 10px;
+    --inset: 13px;
+  }
+  .science .study-heading {
+    padding-block: 12px;
+  }
+  .study-heading .provider,
+  .study-heading .date-range,
+  .study-modes a {
+    font-size: 11px;
+  }
+  .study-modes a {
+    padding: 6px 8px;
+  }
+  .science #panel {
+    position: absolute;
+    inset: 6px 6px auto auto;
+    width: min(300px, 95%);
+    max-height: calc(100% - 12px);
+    background: var(--popover);
+    box-shadow: 0 6px 20px #0006;
+  }
+  .science #scene > :is(.modes, #open),
+  .storm-location {
+    top: 10px;
+  }
+  .science #scene > #open,
+  .storm-location {
+    left: 10px;
+  }
+  .science #scene > :is(.modes, .tools) {
+    right: 10px;
+  }
+  .science #scene #tiles:not([hidden]) ~ .tools {
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+  }
+  .science #tiles:not([hidden]) ~ .tools .panel {
+    display: grid;
+  }
+  .science #tiles:not([hidden]) ~ .tools .icon + .icon {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .science .caption {
+    bottom: 16px;
+    max-width: calc(100% - 175px);
+  }
+  .storm .dashboard-core {
+    flex-direction: column;
+    min-height: 355px;
+  }
+  .storm-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 22px;
+    row-gap: 8px;
+    width: 100%;
+    flex: none;
+    padding: 12px 16px;
+  }
+  .storm-picker {
+    grid-column: 1;
+  }
+  .storm-controls .tail-choices {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .storm-controls :is(.ranked, .note) {
+    display: none;
+  }
+  .storm-picker select {
+    padding: 6px 8px;
+    margin-top: 4px;
+  }
+  .study-charts .chart-area {
+    padding-left: 42px;
+  }
+  .science .player-buttons {
+    flex-direction: column-reverse;
+  }
+  .science .player-buttons .stamp {
+    padding: 0;
+  }
+  .science #storm-player {
+    gap: 20px;
+  }
+}
+@media (max-width: 675px) {
+  .storm-picker #storm-source + label {
+    margin-top: 0;
+  }
+  .storm .dashboard-core:has(#storm-source) {
+    min-height: 460px;
+  }
+  .science .study-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 8px;
+  }
+  .study-title {
+    grid-column: 1 / -1;
+  }
+  .study-heading .date-range {
+    margin-left: 0;
+  }
+  .science .study-heading #info {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .science.embedded .study-title {
+    grid-column: 1;
+  }
+  .study-charts {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: clamp(230px, 31dvh, 330px);
+  }
+  .study-charts .panel {
+    padding-block: 9px;
+  }
+  .study-charts h3 {
+    margin-bottom: 4px;
+  }
+  .storm .dashboard-core {
+    min-height: 405px;
+  }
+  .storm-controls {
+    grid-template-columns: 1fr;
+    padding: 10px 13px;
+  }
+  .storm-picker,
+  .storm-controls .tail-choices {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    grid-column: auto;
+    grid-row: auto;
+    gap: 4px 8px;
+  }
+  .storm-picker label,
+  .tail-choices > div:first-child {
+    font-size: 12px;
+  }
+  .storm-picker select,
+  .storm-controls .tabs {
+    margin: 0;
+  }
+  .storm-controls .tabs button {
+    height: 27px;
+  }
+  .storm-controls .age {
+    grid-column: 2;
+    font-size: 10px;
+  }
+  .storm-controls .flash-stats {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 2px;
+  }
+  .storm-controls .flash-stats strong {
+    font-size: 17px;
+  }
+  .science #storm-player {
+    --plot-height: clamp(42px, 6.2vh, 65px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding-block: 10px;
+  }
+  .science .player-buttons {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .science .player-buttons .playback {
+    gap: 6px;
+  }
+  .science #minutes {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 530px) {
+  .study-heading:has(#analyze) .study-modes,
+  .study-heading:has(#analyze) .date-range {
+    grid-column: 1 / -1;
+  }
+  .study-heading:has(#analyze) .study-modes a {
+    flex: 1;
+  }
+  .study-heading .study-title {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 1px;
+  }
+  .study-heading .provider {
+    grid-column: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 370px) {
+  .science .study-modes {
+    grid-column: 1 / -1;
+  }
+  .study-modes a {
+    flex: 1;
+  }
+  .study-title h1 {
+    font-size: 20px;
+  }
+  .study-heading .provider {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .science.solar-system .study-title .provider {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .science.solar-disk .study-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .solar-disk .study-modes a { flex: 1; }
+}

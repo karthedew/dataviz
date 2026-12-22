@@ -6,7 +6,12 @@ import shutil
 import icechunk as ic
 import pytest
 
-from dataviz.store import SAMPLES, Atlas, ingest, storm_observations
+from constellation_insights.storage.store import (
+    SAMPLES,
+    Atlas,
+    ingest,
+    storm_observations,
+)
 
 
 @pytest.fixture

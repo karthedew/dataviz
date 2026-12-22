@@ -6,7 +6,7 @@ const test = require("node:test");
 
 const context = vm.createContext({ icon: () => "" });
 for (const file of ["replay.js", "terrain.js", "volcanology.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), context);
 }
 const { localActivity, volcanoFrame, volcanoHours, trackTarget, volcanoTerrainLink } = context;
 const hour = 3600000;

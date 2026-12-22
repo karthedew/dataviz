@@ -17,15 +17,15 @@ app = marimo.App(
 
 @app.cell
 def _():
-    from dataviz import plots
-    from dataviz.live import watch_snapshots
+    from constellation_insights.storage.live import watch_snapshots
+    from constellation_insights.ui import plots
 
     return watch_snapshots, plots
 
 
 @app.cell
 def _(watch_snapshots):
-    read_snapshot, refresh = watch_snapshots()
+    read_snapshot, refresh = watch_snapshots(ranges=True)
     refresh
     return read_snapshot, refresh
 

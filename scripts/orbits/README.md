@@ -1,7 +1,7 @@
 # Seven-day satellite replay
 
 The notebooks can read [the saved tracks](../../data/orbits.json) offline.
-Run `uv run --locked dataviz refresh` to publish an aligned week. To replace only the saved orbit file, run `uv run scripts/orbits/refresh.py`.
+Run `uv run --locked constellation-insights refresh` to publish an aligned week. To replace only the saved orbit file, run `uv run scripts/orbits/refresh.py`.
 This downloads the [weather](https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=json),
 [Earth resources](https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=json)
 and [SDO](https://celestrak.org/NORAD/elements/gp.php?CATNR=36395&FORMAT=json)
@@ -17,7 +17,7 @@ with the same arguments to use cached packages.
 
 Add a [constellation package](../../constellations/README.md). Each member uses
 its own NORAD number unless the package specifies a shared CelesTrak group.
-Run `uv run --locked dataviz validate` and then a fresh download.
+Run `uv run --locked constellation-insights validate` and then a fresh download.
 The script rejects missing IDs, duplicate group assignments, propagation errors
 and samples more than ten days from the element epoch before replacing the file.
 

@@ -13,3 +13,10 @@ instruments = ["VIIRS", "SEIS"]
 name = "Volcano notices"
 group = "volcanology/reports"
 tag = "volcano"
+
+[products.notices]
+title = "Volcano notices"
+source = "volcanology/reports"
+geometry = "points"
+# The feed lists every event, so an empty window means zero.
+complete = true

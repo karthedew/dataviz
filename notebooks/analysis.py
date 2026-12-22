@@ -11,10 +11,12 @@ def _():
     import numpy as np
     import pandas as pd
 
-    from dataviz import analysis, archive, plots, volcanology
-    from dataviz.catalog import STUDIES
-    from dataviz.lake import Lake
-    from dataviz.store import Atlas
+    from constellation_insights.config.catalog import STUDIES
+    from constellation_insights.science import analysis, volcanology
+    from constellation_insights.storage import archive
+    from constellation_insights.storage.lake import Lake
+    from constellation_insights.storage.store import Atlas
+    from constellation_insights.ui import plots
 
     return (
         Atlas,
@@ -69,7 +71,7 @@ def _(mo, params):
 
 @app.cell
 def _(Atlas, ic, mo, params, version):
-    from dataviz import history as _history
+    from constellation_insights.storage import history as _history
 
     try:
         atlas = Atlas(snapshot=version.value.strip() or None)
@@ -588,7 +590,9 @@ def _(
             *_flags,
         ]
     )
-    editor_link = analysis.editor_url(_os.environ.get("DATAVIZ_EDITOR_PORT"), _settings)
+    editor_link = analysis.editor_url(
+        _os.environ.get("CONSTELLATION_INSIGHTS_EDITOR_PORT"), _settings
+    )
     _help = mo.accordion(
         {
             "Start a separate editor from the terminal": mo.md(f"""
@@ -867,7 +871,7 @@ def _(
 
 @app.cell(hide_code=True)
 def _(atlas, mo):
-    from dataviz import polaris as _polaris
+    from constellation_insights.storage import polaris as _polaris
 
     _backend = "Polaris · RustFS" if _polaris.enabled() else "Local filesystem"
     benchmark_reads = mo.ui.run_button(label="Compare serial and parallel reads")
@@ -888,7 +892,7 @@ def _(atlas, mo):
 @app.cell(hide_code=True)
 def _(atlas, benchmark_reads, mo):
     mo.stop(not benchmark_reads.value)
-    from dataviz.benchmark import measure as _measure
+    from constellation_insights.publishing.benchmark import measure as _measure
 
     read_timings = _measure(atlas)
     mo.md(
@@ -923,7 +927,7 @@ def _(Lake, archive, mo):
     local pipeline from the project folder, then reload this page.
 
     ```sh
-    uv run --locked dataviz pipeline run
+    uv run --locked constellation-insights pipeline run
     ```
     """),
                     kind="warn",

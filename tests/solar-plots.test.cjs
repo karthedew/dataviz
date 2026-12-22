@@ -15,7 +15,7 @@ const context = vm.createContext({
     return mode === "date" ? iso.slice(0, 10) : iso.slice(11, 16);
   },
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/solar-plots.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/solar-plots.js"), "utf8"), context);
 const { solarPlots, solarFlareCounts } = context;
 
 test("Kp retains the outlook alongside overlapping forecast intervals, including zeroes", () => {

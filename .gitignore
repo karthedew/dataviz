@@ -14,3 +14,9 @@ wheels/
 __marimo__/
 .pytest_cache/
 .ruff_cache/
+
+# Generated imagery, including archives built with a custom --output directory
+*.mbtiles
+*.mbtiles-journal
+*.mbtiles-wal
+*.mbtiles-shm

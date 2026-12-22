@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Highest power of a single sampled VIIRS pixel every six hours. Detected heat sources can include wildfires, volcanoes and industrial activity. Detections arrive up to about three hours late, so the last interval can be incomplete."
 kind = "series"
 pages = ["fire"]
-entrypoint = "dataviz.aggregations:compute"
+entrypoint = "constellation_insights.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/fire"

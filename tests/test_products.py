@@ -10,10 +10,11 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import jobs, plots
-from dataviz.catalog import PAGES, ROOT
-from dataviz.products import _validate_series, load_algorithms
-from dataviz.store import SAMPLES, Atlas, ingest, repository
+from constellation_insights.config.catalog import PAGES, ROOT
+from constellation_insights.publishing import jobs
+from constellation_insights.publishing.products import _validate_series, load_algorithms
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest, repository
+from constellation_insights.ui import plots
 
 
 @pytest.fixture(scope="module")
@@ -97,12 +98,14 @@ hours = {hours}
 closed = "left"
 statistic = "max"
 """)
-    (folder / "compute.py").write_text("from dataviz.aggregations import compute\n")
+    (folder / "compute.py").write_text(
+        "from constellation_insights.publishing.aggregations import compute\n"
+    )
     return manifest
 
 
 def test_versions_retry_dry_run_and_failed_code_are_isolated(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path / "store"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path / "store"))
     repo = repository()
     root = tmp_path / "algorithms"
     package(root, "1.2.0")

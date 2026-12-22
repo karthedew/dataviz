@@ -57,7 +57,7 @@ uv run scripts/observations/refresh.py --end "$end"
 uv run scripts/orbits/refresh.py --end "$end"
 uv run scripts/observations/volcanoes.py --end "$end"
 uv run scripts/observations/volcano_events.py
-uv run dataviz ingest
+uv run constellation-insights ingest
 ```
 
 **The cutoff cannot backfill rolling feeds.** The NASA FIRMS, USGS and NOAA X-ray
@@ -70,5 +70,5 @@ as JSON before replacing files under `data/`. Only the ingest command publishes 
 to Icechunk. To preview selected feeds without changing the project data, use
 
 ```sh
-uv run scripts/observations/refresh.py --only weather stations --output /tmp/dataviz-preview
+uv run scripts/observations/refresh.py --only weather stations --output /tmp/constellation-insights-preview
 ```

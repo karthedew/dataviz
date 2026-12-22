@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Power of all nominal and high-confidence VIIRS detections of NOAA-20, added up per hour. The satellite sees another part of Earth every hour and clouds hide fires, so the total follows the orbit and is not the fire power of the whole Earth. Volcanoes and gas flares are included. Hours without a detection stay blank, and so do the newest hours, for which detections may still arrive."
 kind = "series"
 pages = ["fire"]
-entrypoint = "dataviz.aggregations:compute"
+entrypoint = "constellation_insights.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/thermal_power"

@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from dataviz import lake
-from dataviz.contract import ContractError, build, check
-from dataviz.declare import Column, Dataset, Grid
+from constellation_insights.config.declare import Column, Dataset, Grid
+from constellation_insights.storage import lake
+from constellation_insights.storage.contract import ContractError, build, check
 
 QUAKES = Dataset(
     id="usgs_quakes/events",
@@ -74,7 +74,7 @@ NOON = "2026-12-16T12:00:00"
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     return tmp_path / "lake"
 
 

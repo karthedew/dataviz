@@ -1,0 +1,29 @@
+/* A notebook's Earth view has no page header. Its frame sets the size. */
+#atlas.notebook-view { height:100dvh; min-height:0; }
+/* Without the projection switch, Settings moves to the top edge. */
+#atlas.notebook-view #settings-toggle { top:12px; }
+#atlas.notebook-view #tiles { --tile-credit-left:12px; }
+.map-coverage {
+  position:absolute; z-index:5; top:12px; left:50%; transform:translateX(-50%);
+  padding:7px 12px; border:1px solid var(--line); border-radius:8px;
+  background:#101218e8; color:#f3d9a6; font-size:13px; pointer-events:none;
+}
+.flash-legend {
+  position:absolute; z-index:5; bottom:34px; left:12px; width:240px; max-width:calc(100% - 72px);
+  padding:9px 11px; border:1px solid var(--line); border-radius:8px;
+  background:#101218e8; color:#eef0f6; font-size:11px; pointer-events:none;
+}
+.flash-legend strong,.flash-legend small { display:block; font-size:inherit; font-weight:400; }
+.flash-legend small { color:#bdbdc6; margin-top:3px; }
+.flash-scale { height:6px; margin-top:6px; border-radius:2px; }
+.flash-ticks { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; }
+/* Keep the legend above replay controls and leave the map credits visible.
+   These breakpoints follow the timeline's two-row and compact layouts. */
+#atlas.time-open .flash-legend { bottom:124px; }
+@container map (max-width:790px) {
+  .flash-legend { bottom:76px; }
+  #atlas.time-open .flash-legend { bottom:168px; }
+}
+@container map (max-width:500px) {
+  #atlas.time-open .flash-legend { bottom:152px; }
+}

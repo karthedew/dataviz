@@ -9,9 +9,10 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from dataviz import fetch, lake, pipeline
-from dataviz.contract import build
-from dataviz.declare import load
+from constellation_insights.collection import fetch, pipeline
+from constellation_insights.config.declare import load
+from constellation_insights.storage import lake
+from constellation_insights.storage.contract import build
 
 ELEMENTS = Path(__file__).with_name("payloads") / "adapters/celestrak.json"
 NOW = datetime(2026, 12, 17, 5, 45, tzinfo=UTC)
@@ -23,7 +24,7 @@ def feed(monkeypatch, tmp_path):
     feed = Feed()
     monkeypatch.setattr(fetch, "HTTPSConnection", feed.connect)
     monkeypatch.setattr(pipeline, "find_spec", lambda _: None)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     elements = json.loads(ELEMENTS.read_bytes())
 
     def answer(handler):

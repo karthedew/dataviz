@@ -4,9 +4,9 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const ui = vm.createContext({ URLSearchParams, esc: String, icon: () => "" });
+const ui = vm.createContext({ URLSearchParams, esc: String, icon: () => "", number:String, dateLabel:String });
 for (const file of ["products.js", "storms.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), ui);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), ui);
 }
 
 test("series preserve zeroes and break the line at empty intervals", () => {
@@ -48,4 +48,19 @@ test("cluster IDs resolve within the selected version and empty catalogs stay hi
   assert.equal(ui.stormSelection(sources, "flashes@2.0.0", "same").choice.version, "2.0.0");
   assert.equal(ui.stormSelection(sources, "flashes@1.0.0", "missing").choice.id, "first");
   assert.equal(ui.stormSelection(sources, "removed", "same").source.spec, original);
+});
+
+test("cluster replay links open Events inside lightning Observations", () => {
+  const choice = {id:"west", title:"Western cluster", start:"2026-12-11T00:00Z", end:"2026-12-11T00:10Z",
+    rows:[{time:Date.parse("2026-12-11T00:01Z")}]};
+  const product = {key:"flashes@2.0.0", storms:{choices:[choice], source:{agency:"NOAA"}}};
+  let destination;
+  ui.productStormList(product, (kind, text, cls, search) => {
+    destination = {kind, params:new URLSearchParams(search)};
+    return "";
+  });
+  assert.equal(destination.kind, "lightning");
+  assert.deepEqual(Object.fromEntries(destination.params), {
+    view:"observations", tab:"events", product:"flashes@2.0.0", storm:"west",
+  });
 });

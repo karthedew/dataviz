@@ -4,15 +4,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from dataviz import jobs, live
-from dataviz.registry import load_registry
-from dataviz.store import SAMPLES, Atlas, repository
+from constellation_insights.config.registry import load_registry
+from constellation_insights.publishing import jobs
+from constellation_insights.storage import live
+from constellation_insights.storage.store import SAMPLES, Atlas, repository
 
 
 def test_refresh_dry_run_retry_and_failed_batches(tmp_path, monkeypatch):
     path = tmp_path / "store"
-    monkeypatch.setenv("DATAVIZ_STORE", str(path))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(path))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     registry = tmp_path / "registry"
     group = registry / "example"
     group.mkdir(parents=True)
@@ -72,8 +73,8 @@ def test_cutoff_requires_whole_utc_hours():
 
 
 def test_marimo_invalidates_once_per_publication(monkeypatch, tmp_path):
-    monkeypatch.setenv("DATAVIZ_STORE", str(tmp_path / "store"))
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path / "store"))
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     updates = []
     monkeypatch.setattr(live.mo, "running_in_notebook", lambda: True)
     monkeypatch.setattr(
@@ -92,5 +93,5 @@ def test_marimo_invalidates_once_per_publication(monkeypatch, tmp_path):
     timer["on_change"](2)
     timer["on_change"](3)
     assert [atlas.snapshot for atlas in updates] == [new]
-    monkeypatch.setenv("DATAVIZ_SNAPSHOT", read().snapshot)
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_SNAPSHOT", read().snapshot)
     assert live.watch_snapshots()[0] is Atlas

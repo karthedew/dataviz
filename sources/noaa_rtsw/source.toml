@@ -28,7 +28,7 @@ title = "Solar wind speed, density and temperature"
 frame = "space"
 key = ["platform", "time"]
 primary = "speed"
-keep = "365d"
+keep = "forever"
 cadence = "1m"
 health = "operator"
 sampling = { design = "complete", note = "Measured near the L1 point, 1.5 million km sunward of Earth. Nonzero flags mark doubtful values." }
@@ -65,7 +65,7 @@ title = "Interplanetary magnetic field"
 frame = "space"
 key = ["platform", "time"]
 primary = "bz_gsm"
-keep = "365d"
+keep = "forever"
 cadence = "1m"
 health = "operator"
 sampling = { design = "complete", note = "Measured near the L1 point, 1.5 million km sunward of Earth. Nonzero flags mark doubtful values." }

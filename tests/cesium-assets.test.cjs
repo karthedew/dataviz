@@ -12,8 +12,13 @@ test("the standalone globe has its workers and can interpolate across IAU chunks
   });
   frame.global = frame.self = frame;
   for (const script of ["cesium.js", "cesium-assets.js"]) {
-    const source = fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/vendor", script), "utf8");
+    const source = fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/vendor", script), "utf8");
     assert.ok(!source.toLowerCase().includes("</script"));
+    if (script === "cesium.js") {
+      // Chromium refuses a second worker blob import in a file:// export.
+      assert.ok(source.includes('${CESIUM_WORKERS}'));
+      assert.ok(!source.includes('importScripts('));
+    }
     vm.runInContext(source, frame, { filename: script });
   }
   const workers = vm.runInNewContext(frame.CESIUM_WORKERS + "; CesiumWorkers");

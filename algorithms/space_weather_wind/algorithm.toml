@@ -4,7 +4,7 @@ version = "1.1.0"
 description = "Hourly median speed of the solar wind near the L1 point, 1.5 million km sunward of Earth. The readings come from the craft NOAA had in use at the time. The same wind reaches Earth about an hour later, sooner when it is fast, so this is not the speed at Earth. Hours with less than half of their readings stay blank."
 kind = "series"
 pages = ["space_weather"]
-entrypoint = "dataviz.aggregations:compute"
+entrypoint = "constellation_insights.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/solar_wind"

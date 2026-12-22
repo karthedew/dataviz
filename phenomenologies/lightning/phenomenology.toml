@@ -1,0 +1,38 @@
+title = "Lightning"
+icon = "zap"
+accent = "#b29aff"
+order = 20
+summary = "Flash energy across sampled flashes."
+window = "24h"
+windows = ["6h", "24h", "3d", "7d"]
+caveats = ["Counts describe the selected sample only."]
+
+[reads]
+flashes = "phenomenologies/lightning/merged/flashes"
+
+[[metric]]
+id = "count"
+label = "Sampled flashes"
+stat = "count"
+
+[[metric]]
+id = "median"
+label = "Median"
+stat = "median"
+field = "energy"
+unit = "fJ"
+
+[[metric]]
+id = "peak"
+label = "Highest"
+stat = "max"
+field = "energy"
+unit = "fJ"
+
+[[panel]]
+id = "distribution"
+kind = "hist"
+title = "Flash energy (fJ)"
+x = "energy"
+bin = 0.25
+xscale = "log"

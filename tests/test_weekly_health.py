@@ -13,13 +13,15 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from dataviz import fetch, lake, pipeline, validate
-from dataviz.contract import build
-from dataviz.declare import load
-from dataviz.lake import Lake
-from dataviz.registry import load_registry
-from dataviz.store import SAMPLES, Atlas, ingest, repository
-from dataviz.weekly_health import operations
+from constellation_insights.collection import fetch, pipeline
+from constellation_insights.config import validate
+from constellation_insights.config.declare import load
+from constellation_insights.config.registry import load_registry
+from constellation_insights.publishing.weekly_health import operations
+from constellation_insights.storage import lake
+from constellation_insights.storage.contract import build
+from constellation_insights.storage.lake import Lake
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest, repository
 
 PAYLOADS = Path(__file__).parent / "payloads/adapters"
 END = datetime(2026, 12, 17, 13, tzinfo=UTC)
@@ -29,7 +31,7 @@ ID = "noaa_goes_housekeeping"
 
 @pytest.fixture(autouse=True)
 def empty_lake(monkeypatch, tmp_path):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
 
 
 @pytest.fixture

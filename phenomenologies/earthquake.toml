@@ -14,3 +14,10 @@ instruments = ["SEIS"]
 name = "Earthquakes"
 group = "observations/earthquake"
 tag = "url"
+
+[products.epicenters]
+title = "Earthquake epicenters"
+source = "observations/earthquake"
+geometry = "points"
+# The feed lists every event, so an empty window means zero.
+complete = true

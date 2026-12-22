@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const context = vm.createContext({});
-const file = path.join(__dirname, "../src/dataviz/assets/solar-motion.js");
+const file = path.join(__dirname, "../src/constellation_insights/assets/solar-motion.js");
 vm.runInContext(fs.readFileSync(file, "utf8"), context);
 const { solarSynodicRate, solarRegionTracks, solarRegionAt, solarFlareAt } = context;
 const day = 86_400_000;

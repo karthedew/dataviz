@@ -8,15 +8,21 @@ from dataclasses import replace
 import icechunk as ic
 import pytest
 
-from dataviz import plots, store
-from dataviz.catalog import PAGES, STUDIES, load_phenomenologies, routes
-from dataviz.registry import load_registry
-from dataviz.store import SAMPLES, Atlas, ingest
+from constellation_insights.config.catalog import (
+    PAGES,
+    STUDIES,
+    load_phenomenologies,
+    routes,
+)
+from constellation_insights.config.registry import load_registry
+from constellation_insights.storage import store
+from constellation_insights.storage.store import SAMPLES, Atlas, ingest
+from constellation_insights.ui import plots
 
 
 @pytest.fixture
 def repo(monkeypatch):
-    monkeypatch.delenv("DATAVIZ_SNAPSHOT", raising=False)
+    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
     return ic.Repository.create(ic.in_memory_storage())
 
 
@@ -113,9 +119,7 @@ def test_new_study_uses_the_shared_notebook_and_tagged_events(
     _, cells = app.run(defs={"atlas": atlas, "study_key": "local"})
     assert set(cells["sources"]) == set(spec.sources)
     assert cells["observations"].sizes["obs"] == 8
-    assert all(
-        key in cells for key in ("observations_view", "presentation", "bulletin")
-    )
+    assert all(key in cells for key in ("observations_view", "briefing", "bulletin"))
 
 
 def test_engineering_readbacks_are_pinned_and_validated(tmp_path, repo):

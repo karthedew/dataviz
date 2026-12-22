@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const context = vm.createContext({ number: String, dateLabel: String });
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/story.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/story.js"), "utf8"), context);
 const { storyScope, storyAxes } = context;
 
 test("map and comparison use the original indices and peak within a group", () => {

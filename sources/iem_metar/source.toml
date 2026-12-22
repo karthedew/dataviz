@@ -23,7 +23,7 @@ title = "Routine airport reports"
 frame = "earth"
 key = ["station", "time"]
 primary = "temperature"
-keep = "365d"
+keep = "forever"
 cadence = "1h"
 sampling = { design = "complete", note = "140 fixed airports, not a global sample. Some report every half hour, some every three hours." }
 # Outside this range a temperature is a typing error in the report.

@@ -14,7 +14,7 @@ snapshot and reproduces the current controls.
 
 To keep one editor available for repeated investigations, start it in one
 terminal and the dashboard server in another, both from the same checkout.
-Use the same `DATAVIZ_STORE` in both processes if you changed the default.
+Use the same `CONSTELLATION_INSIGHTS_STORE` in both processes if you changed the default.
 
 ```sh
 MARIMO_STUDIO_EDIT_ROOT=marimo uv run --locked marimo edit --headless \
@@ -22,7 +22,7 @@ MARIMO_STUDIO_EDIT_ROOT=marimo uv run --locked marimo edit --headless \
 ```
 
 ```sh
-DATAVIZ_EDITOR_PORT=8776 uv run --locked dataviz serve --port 8775
+CONSTELLATION_INSIGHTS_EDITOR_PORT=8776 uv run --locked constellation-insights serve --port 8775
 ```
 
 Open the editor's private launch link from the first terminal once to sign in.
@@ -84,11 +84,10 @@ operational telemetry.
 ## Query the full archive
 
 The pages and the cells above read one weekly snapshot. **Full archive**, at the
-end of the notebook, reads everything `dataviz pipeline run` has collected from
-all constellations and ground networks, for up to seven days at a time. Some
-datasets drop their oldest rows: `keep` in `sources/*/source.toml` says after how
-long. Without collected data it
-shows how to start the pipeline, and the rest of the notebook works as before.
+end of the notebook, reads everything `constellation-insights pipeline run` has collected from
+all constellations and ground networks, for up to seven days at a time. Collected
+rows are never dropped. Without collected data it shows how to start the pipeline,
+and the rest of the notebook works as before.
 
 1. Choose one or more datasets. **What the datasets cover** lists the agency,
    first and last row, number of rows, satellites, main measurement and sampling
@@ -114,8 +113,8 @@ place to start your own. **Code for this query** repeats the query in any notebo
 or script of the project:
 
 ```python
-from dataviz import archive
-from dataviz.lake import Lake
+from constellation_insights.storage import archive
+from constellation_insights.storage.lake import Lake
 
 lake = Lake()
 flashes = archive.load(
@@ -130,6 +129,6 @@ flashes = archive.load(
 
 `archive.catalog(lake)` lists what is stored, and `archive.estimate` takes the same
 arguments as `archive.load`. Only the days or months that a window touches are
-read. [Polaris](airflow.md) uses the same credentials as the weekly view. The local archive is in `.local/lake`. Set the same `DATAVIZ_LAKE` for the
+read. [Polaris](airflow.md) uses the same credentials as the weekly view. The local archive is in `.local/lake`. Set the same `CONSTELLATION_INSIGHTS_LAKE` for the
 pipeline, the editor and the server if you keep it elsewhere. All of these
 functions only read.

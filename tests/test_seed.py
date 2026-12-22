@@ -7,16 +7,17 @@ from datetime import datetime, timedelta
 import numpy as np
 import pytest
 
-from dataviz import cli, seed
-from dataviz.lake import Lake
-from dataviz.store import SAMPLES
+from constellation_insights.cli import legacy as cli
+from constellation_insights.collection import seed
+from constellation_insights.storage.lake import Lake
+from constellation_insights.storage.store import SAMPLES
 
 END = datetime.fromisoformat("2026-12-16T04:00:00Z")
 
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
 
 
 def document(name):
@@ -99,7 +100,13 @@ def test_a_week_after_a_long_pause_is_stored_whole(tmp_path):
 
 def test_a_folder_without_a_file_fills_the_rest(tmp_path, monkeypatch, capsys):
     shutil.copytree(SAMPLES / "samples", tmp_path / "week/samples")
-    command = ["dataviz", "pipeline", "seed", "--from-dir", str(tmp_path / "week")]
+    command = [
+        "constellation-insights",
+        "pipeline",
+        "seed",
+        "--from-dir",
+        str(tmp_path / "week"),
+    ]
     monkeypatch.setattr("sys.argv", command)
     with pytest.raises(SystemExit) as stop:
         cli.main()

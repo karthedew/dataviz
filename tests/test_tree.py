@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from dataviz.contract import build as stamp
-from dataviz.declare import load
-from dataviz.lake import Lake, write
-from dataviz.tree import build, resolve
+from constellation_insights.config.declare import load
+from constellation_insights.science.tree import build, resolve
+from constellation_insights.storage.contract import build as stamp
+from constellation_insights.storage.lake import Lake, write
 
 ROOT = Path(__file__).parents[1]
 NOW = datetime(2026, 12, 17, 4, tzinfo=UTC)
@@ -233,7 +233,7 @@ def test_every_child_and_root_is_a_node(root):
 
 
 def test_rows_written_to_a_lake_place_the_page(root, tmp_path, monkeypatch):
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     datasets = load(root)[0].sources["noaa_glm"].datasets
     columns = {
         "time": ["2026-12-17T03:00:00Z", "2026-12-17T03:30:00Z"],

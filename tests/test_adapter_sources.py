@@ -15,10 +15,11 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from dataviz import fetch, pipeline, validate
-from dataviz.contract import build
-from dataviz.declare import load
-from dataviz.lake import Lake
+from constellation_insights.collection import fetch, pipeline
+from constellation_insights.config import validate
+from constellation_insights.config.declare import load
+from constellation_insights.storage.contract import build
+from constellation_insights.storage.lake import Lake
 
 PAYLOADS = Path(__file__).parent / "payloads/adapters"
 NOW = datetime(2026, 12, 17, 5, 45, tzinfo=UTC)
@@ -30,7 +31,7 @@ def feed(monkeypatch, tmp_path):
     feed = Feed()
     monkeypatch.setattr(fetch, "HTTPSConnection", feed.connect)
     monkeypatch.setattr(pipeline, "find_spec", lambda _: None)
-    monkeypatch.setenv("DATAVIZ_LAKE", str(tmp_path / "lake"))
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_LAKE", str(tmp_path / "lake"))
     yield feed
     feed.close()
 

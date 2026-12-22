@@ -25,7 +25,7 @@ frame = "space"
 key = ["platform", "product", "object"]
 version = "created"
 primary = "latency_s"
-keep = "90d"
+keep = "forever"
 cadence = "1h"
 health = "self-measured"
 sampling = { design = "complete", note = "The latency covers the satellite, the ground system and the upload. One product stands for each instrument, and a file issued twice is listed twice." }

@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Architecture guide · Constellation Insights</title>
+    <style>
+      :root {
+        --ink: #102b40;
+        --muted: #506675;
+        --teal: #006e68;
+        --mint: #dcf3ed;
+        --blue: #2a578e;
+        --pale: #f3f7f8;
+        --line: #d8e2e7;
+        --nav: 232px;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Arial,
+          sans-serif;
+        margin: 0;
+        color: var(--ink);
+        background: white;
+      }
+      svg {
+        display: block;
+      }
+      a {
+        color: var(--teal);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      button:hover,
+      a:hover {
+        color: var(--teal);
+      }
+      :focus-visible {
+        outline: 3px solid #2589db;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      pre,
+      figure,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.17;
+        font-weight: 650;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 54px);
+        letter-spacing: -0.045em;
+      }
+      h2 {
+        font-size: 25px;
+        letter-spacing: -0.035em;
+      }
+      h3 {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+      }
+      p,
+      li,
+      dd {
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      strong,
+      b {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      code,
+      pre,
+      .kicker,
+      .tag,
+      .num {
+        font-family: var(--mono);
+      }
+      code {
+        font-size: 0.9em;
+        color: #11586a;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        font-size: 13px;
+        background: #0c2438;
+        color: #d9f5f6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 20px;
+        border-radius: 10px;
+        line-height: 1.7;
+      }
+      .icon {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .row,
+      .spread,
+      .btn,
+      .jump,
+      header,
+      .brand,
+      nav a {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .spread {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      .btn,
+      .jump {
+        display: inline-flex;
+        justify-content: center;
+        font-size: 14px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      .btn {
+        border: 1px solid #cbd9de;
+        border-radius: 8px;
+        padding: 10px 14px;
+        background: white;
+      }
+      .btn:hover {
+        background: var(--pale);
+        text-decoration: none;
+      }
+      header {
+        height: 68px;
+        position: sticky;
+        z-index: 5;
+        top: 0;
+        background: white;
+        border-bottom: 1px solid var(--line);
+        padding: 0 3vw;
+        gap: 20px;
+      }
+      .brand {
+        color: var(--ink);
+        font-size: 19px;
+        letter-spacing: -0.55px;
+        font-weight: 700;
+      }
+      .brand:hover {
+        text-decoration: none;
+      }
+      .brand svg {
+        height: 36px;
+        width: 36px;
+      }
+      .divider {
+        height: 21px;
+        width: 1px;
+        background: var(--line);
+      }
+      .end {
+        margin-left: auto;
+      }
+      .tag,
+      .kicker {
+        font-size: 11px;
+        letter-spacing: 0.105em;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--teal);
+      }
+      .tag {
+        background: var(--mint);
+        border-radius: 5px;
+        padding: 4px 8px;
+        white-space: nowrap;
+      }
+      .muted,
+      small {
+        color: var(--muted);
+      }
+      small {
+        font-size: 13px;
+      }
+      #menu {
+        display: none;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: var(--nav) minmax(0, 1fr);
+        max-width: 1660px;
+        margin: auto;
+      }
+      nav {
+        border-right: 1px solid var(--line);
+        padding: 29px 14px 25px;
+        position: sticky;
+        top: 68px;
+        height: calc(100dvh - 68px);
+        overflow-y: auto;
+        background: #f8fafb;
+      }
+      nav .kicker {
+        margin: 4px 13px 10px;
+        color: #597180;
+      }
+      nav a {
+        min-height: 39px;
+        padding: 8px 12px;
+        gap: 11px;
+        margin: 2px 0;
+        font-weight: 500;
+        color: #435b70;
+        font-size: 14px;
+        line-height: 1.35;
+        border-radius: 7px;
+      }
+      nav a[aria-current] {
+        font-weight: 650;
+        color: #00635e;
+        background: var(--mint);
+      }
+      nav a:hover {
+        text-decoration: none;
+        background: #edf3f4;
+      }
+      nav .num {
+        color: #678092;
+        font-size: 12px;
+        width: 18px;
+      }
+      nav .sep {
+        margin: 22px 12px;
+        border-top: 1px solid var(--line);
+      }
+      #book {
+        min-width: 0;
+      }
+      article {
+        margin: auto;
+        max-width: 1250px;
+        padding: clamp(30px, 3vw, 50px) clamp(22px, 4.1vw, 72px) 55px;
+      }
+      .intro .kicker {
+        margin-bottom: 12px;
+      }
+      .intro p {
+        max-width: 780px;
+        font-size: clamp(16px, 1.45vw, 19px);
+        line-height: 1.5;
+        margin-top: 13px;
+        text-wrap: pretty;
+      }
+      section,
+      figure,
+      .box,
+      .summary,
+      details,
+      .tabs,
+      article > pre {
+        margin-top: 24px;
+      }
+      section > p,
+      section > pre,
+      h3 + p,
+      h2 + p {
+        margin-top: 10px;
+      }
+      .box,
+      details {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .summary,
+      .detail,
+      details > div {
+        padding: 20px 24px;
+      }
+      .summary {
+        background: var(--pale);
+        border-radius: 10px;
+      }
+      .summary p + p {
+        margin-top: 10px;
+      }
+      .detail .kicker {
+        margin-bottom: 6px;
+      }
+      .detail p {
+        max-width: 75ch;
+      }
+      .detail .jump {
+        margin-top: 12px;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: 600;
+        padding: 14px 20px;
+      }
+      details[open] summary {
+        border-bottom: 1px solid var(--line);
+      }
+      details + details {
+        margin-top: 10px;
+      }
+      dl {
+        margin-top: 10px;
+      }
+      dl > div {
+        display: grid;
+        grid-template-columns: 24% minmax(0, 1fr);
+        padding: 15px 0;
+        gap: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      dt {
+        font-weight: 650;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 32px;
+        border-top: 1px solid var(--line);
+        padding-top: 20px;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 7px 13px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .tabs button[aria-pressed="true"],
+      .tree button[aria-pressed="true"] {
+        background: var(--mint);
+        color: #005c57;
+        border-color: #8ecac0;
+        font-weight: 650;
+      }
+      .strip {
+        background: var(--pale);
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .trail {
+        border-radius: 15px;
+        overflow: hidden;
+        border: 1px solid #cedde1;
+      }
+      .sky {
+        background:
+          radial-gradient(ellipse at 14% 89%, #17475d, transparent 57%),
+          linear-gradient(112deg, #071e36, #102941 70%, #0a2038);
+        color: white;
+        position: relative;
+        isolation: isolate;
+        padding: 19px 19px 0;
+      }
+      .sky:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image: radial-gradient(#76c5d635 0.7px, transparent 0.9px);
+        background-size: 16px 16px;
+      }
+      .sky .kicker {
+        color: #a8d9e0;
+        margin: 0 6px;
+      }
+      .sky small {
+        color: #bfd7e0;
+      }
+      .stages {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0;
+      }
+      .stage {
+        position: relative;
+        text-align: center;
+        color: white;
+        border-bottom: 4px solid transparent;
+        padding: 0 0 19px;
+        min-width: 0;
+      }
+      .stage:hover {
+        color: #b4f8ee;
+      }
+      .stage[aria-pressed="true"] {
+        border-color: #6ee0c8;
+        color: #94f3dc;
+      }
+      .stage > svg {
+        width: 80%;
+        margin: 0 auto;
+        max-height: 194px;
+      }
+      .stage .link {
+        position: absolute;
+        top: 37%;
+        left: 90%;
+        width: 20%;
+        height: 22px;
+        overflow: visible;
+      }
+      .stage b {
+        font-size: 18px;
+        color: inherit;
+        display: block;
+        letter-spacing: -0.25px;
+        line-height: 1.3;
+      }
+      .stage small {
+        display: block;
+        margin-top: 3px;
+      }
+      .stage:focus-visible {
+        outline-color: white;
+        outline-offset: -4px;
+      }
+      .trail .detail {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: center;
+      }
+      .trail .detail p {
+        margin-top: 6px;
+      }
+      .trail .jump {
+        margin: 0;
+      }
+      .tree,
+      .workbench {
+        display: grid;
+        grid-template-columns: minmax(235px, 30%) minmax(0, 1fr);
+      }
+      .tree aside,
+      .controls {
+        padding: 17px;
+        background: var(--pale);
+      }
+      .tree aside {
+        border-right: 1px solid var(--line);
+      }
+      .tree aside > .row {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .tree .ns {
+        margin: 13px 0 4px;
+        font: 12px/1.45 var(--mono);
+        color: #455a6f;
+        overflow-wrap: anywhere;
+      }
+      .tree button {
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 7px;
+        border-left: 2px solid #bbd0d9;
+        color: #25465b;
+        width: calc(100% - 5px);
+        padding: 6px 10px;
+        margin-left: 5px;
+        font: 13px/1.55 var(--mono);
+      }
+      .model-tag {
+        font: 600 10px/1 var(--mono);
+        margin-left: auto;
+        color: #576e81;
+        text-transform: uppercase;
+      }
+      .tree button:hover {
+        color: var(--teal);
+      }
+      .tree .icon {
+        width: 15px;
+      }
+      .tree h2 {
+        margin: 5px 0 10px;
+      }
+      .path {
+        padding: 10px 13px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        display: block;
+        margin-bottom: 15px;
+        background: #f8fafb;
+      }
+      .tree .detail dl > div {
+        grid-template-columns: 110px 1fr;
+      }
+      .workbench {
+        grid-template-columns: minmax(0, 1fr) 255px;
+      }
+      .plot {
+        background: #0b253a;
+        color: #e9f5fc;
+        min-width: 0;
+        padding: 20px;
+      }
+      .plot .kicker {
+        color: #a0e8de;
+      }
+      .plot svg {
+        width: 100%;
+      }
+      .plot small {
+        color: #c0d9e6;
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .controls label {
+        font-size: 14px;
+        color: #304858;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      select {
+        display: block;
+        border: 1px solid #bdcfd6;
+        border-radius: 6px;
+        background: white;
+        width: 100%;
+        margin-top: 4px;
+        padding: 8px;
+      }
+      input {
+        accent-color: var(--teal);
+      }
+      .controls input {
+        width: 16px;
+        height: 16px;
+        vertical-align: middle;
+      }
+      .footnote {
+        padding: 14px 20px;
+        border-top: 1px solid var(--line);
+      }
+      .footnote p + p {
+        margin-top: 5px;
+      }
+      .diagram {
+        overflow: auto;
+        background: white;
+      }
+      .diagram svg {
+        width: 100%;
+        height: auto;
+        min-width: 710px;
+        max-height: none;
+        margin: auto;
+      }
+      .diagram.zoom svg {
+        min-width: 1250px;
+      }
+      .diagram.zoom {
+        max-height: 75vh;
+      }
+      .diagram + .footnote {
+        font-size: 14px;
+        background: #f7fafb;
+      }
+      .umlTools {
+        margin-top: 20px;
+      }
+      .umlTools .btn {
+        font-size: 13px;
+      }
+      .source {
+        max-height: 450px;
+        overflow: auto;
+      }
+      #shade {
+        display: none;
+      }
+      @media (min-width: 1500px) {
+        :root {
+          --nav: 255px;
+        }
+        nav {
+          padding: 33px 21px;
+        }
+      }
+      @media (max-width: 1100px) {
+        :root {
+          --nav: 212px;
+        }
+        nav {
+          padding: 22px 10px;
+        }
+        article {
+          padding: 32px 26px;
+        }
+        .stage b {
+          font-size: 16px;
+        }
+        .sky {
+          padding: 15px 10px 0;
+        }
+        .stage small {
+          font-size: 12px;
+        }
+        .sky > .spread {
+          padding: 0 8px;
+        }
+      }
+      @media (max-width: 960px) {
+        .shell {
+          display: block;
+        }
+        #menu {
+          display: flex;
+        }
+        nav {
+          position: fixed;
+          left: 0;
+          width: 258px;
+          top: 64px;
+          height: calc(100dvh - 64px);
+          z-index: 4;
+          display: none;
+        }
+        header {
+          height: 64px;
+          gap: 12px;
+        }
+        header .divider,
+        header .muted {
+          display: none;
+        }
+        body.open nav {
+          display: block;
+        }
+        body.open #shade {
+          display: block;
+          position: fixed;
+          inset: 0;
+          z-index: 3;
+          background: #102b4066;
+        }
+        .btn {
+          min-height: 40px;
+        }
+      }
+      @media (max-width: 740px) {
+        .tree,
+        .workbench {
+          grid-template-columns: 1fr;
+        }
+        .tree aside {
+          border-bottom: 1px solid var(--line);
+          border-right: none;
+        }
+        .tree button {
+          display: inline-flex;
+          width: auto;
+          border: 1px solid var(--line);
+          margin: 2px;
+          border-radius: 6px;
+          padding: 10px;
+          background: white;
+        }
+        .tree .detail dl > div,
+        dl > div {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+        .trail .detail {
+          grid-template-columns: 1fr;
+        }
+        .trail .jump {
+          justify-self: start;
+        }
+        header .tag {
+          display: none;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .brand svg {
+          width: 28px;
+        }
+        .detail,
+        .summary,
+        details > div {
+          padding: 17px;
+        }
+        article {
+          padding: 26px 18px;
+        }
+        .stages {
+          display: flex;
+          flex-direction: column;
+        }
+        .stage {
+          display: flex;
+          text-align: left;
+          align-items: center;
+          border: 0;
+          border-left: 3px solid transparent;
+          gap: 7vw;
+          padding: 4px 10px;
+        }
+        .stage[aria-pressed="true"] {
+          background: #ffffff09;
+        }
+        .stage > svg {
+          width: 32%;
+          max-height: 105px;
+        }
+        .stage .link {
+          display: none;
+        }
+        .sky .spread small {
+          display: none;
+        }
+        .stage small {
+          font-size: 13px;
+        }
+        .stage b {
+          font-size: 17px;
+        }
+        .sky {
+          padding: 16px 0 0;
+        }
+        .sky > .spread {
+          margin-bottom: 8px;
+        }
+        .stage > span {
+          flex: 1;
+        }
+        .sky .kicker {
+          font-size: 10px;
+        }
+        .print-label {
+          display: none;
+        }
+        .btn {
+          min-height: 42px;
+        }
+        select {
+          font-size: 16px;
+        }
+        h2 {
+          font-size: 22px;
+        }
+        .plot {
+          padding: 13px;
+        }
+      }
+      @media (max-width: 400px) {
+        .brand {
+          font-size: 14px;
+          gap: 5px;
+        }
+        header {
+          gap: 8px;
+        }
+        #menu,
+        header .btn {
+          padding: 8px;
+        }
+        .sky small {
+          font-size: 12px;
+        }
+        .stage {
+          gap: 5vw;
+        }
+        article {
+          padding: 23px 12px;
+        }
+        .kicker {
+          font-size: 10px;
+        }
+      }
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 12mm;
+        }
+        * {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        header,
+        nav,
+        footer,
+        #shade,
+        .jump,
+        .btn,
+        .umlTools,
+        .source-toggle,
+        .tabs,
+        .tree aside {
+          display: none !important;
+        }
+        .shell,
+        .tree,
+        article[hidden] {
+          display: block !important;
+        }
+        article {
+          padding: 0;
+          break-before: page;
+        }
+        article:first-child {
+          break-before: auto;
+        }
+        body {
+          font-size: 9.75pt;
+          line-height: 1.32;
+        }
+        .sky .spread small {
+          display: none;
+        }
+        .tree h2,
+        .path {
+          margin: 4px 0;
+        }
+        .path,
+        .strip,
+        .footnote {
+          padding: 6px 10px;
+        }
+        h1 {
+          font-size: 24pt;
+        }
+        .intro p {
+          font-size: 11pt;
+          line-height: 1.4;
+          margin-top: 7px;
+        }
+        h2 {
+          font-size: 16pt;
+        }
+        h3 {
+          font-size: 13pt;
+        }
+        .intro .kicker {
+          margin-bottom: 6px;
+        }
+        pre {
+          font-size: 9pt;
+          line-height: 1.3;
+          padding: 9px;
+        }
+        .controls {
+          gap: 6px;
+          padding: 10px;
+        }
+        .plot svg {
+          max-height: 200px;
+        }
+        .controls select {
+          margin: 0;
+          padding: 2px;
+        }
+        .workbench {
+          grid-template-columns: minmax(0, 1fr) 210px;
+        }
+        .plot {
+          padding: 12px;
+        }
+        .kicker {
+          font-size: 10px;
+        }
+        .sky {
+          padding: 10px 10px 0;
+        }
+        .detail p,
+        .detail dl {
+          max-width: none;
+        }
+        .summary p,
+        section p,
+        dl {
+          margin-top: 6px;
+        }
+        section,
+        figure,
+        .summary,
+        .box,
+        .tabs,
+        article > pre {
+          margin-top: 10px;
+        }
+        .diagram svg,
+        .diagram.zoom svg {
+          min-width: 0;
+          max-height: 185mm;
+        }
+        .diagram,
+        .diagram.zoom {
+          overflow: visible;
+          max-height: none;
+        }
+        figure,
+        .box,
+        .summary,
+        pre,
+        dl > div,
+        details {
+          break-inside: avoid;
+        }
+        .box {
+          overflow: visible;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        .detail,
+        .summary {
+          padding: 9px 12px;
+        }
+        dl > div {
+          padding: 4px 0;
+        }
+        .stage > svg {
+          max-height: 120px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button
+        id="menu"
+        class="btn"
+        aria-controls="navigation"
+        aria-expanded="false"
+        aria-label="Sections"
+      >
+        <svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path d="M2 5h20M2 12h20M2 19h20" />
+        </svg>
+      </button>
+      <a href="#overview" class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#102c42" />
+          <g transform="rotate(-38 20 20)" fill="none" stroke="#6be1cf" stroke-width="1.5">
+            <ellipse cx="20" cy="20" rx="17" ry="7" />
+            <circle cx="20" cy="20" r="11.5" stroke="#d3f6fa" stroke-dasharray="51 21" />
+            <circle cx="34" cy="16" r="3.3" stroke="#102c42" fill="#ffca73" />
+          </g>
+          <circle cx="20" cy="20" r="3" fill="white" />
+        </svg>
+        Constellation Insights</a
+      >
+      <span class="divider"></span><span class="muted">Architecture guide</span>
+      <div class="end"></div>
+      <span class="tag">Target design</span>
+      <button id="print" class="btn" aria-label="Print full guide">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M6 8V3h12v5M6 18H3V8h18v10h-3M6 14h12v7H6zM16 11h2" /></svg
+        ><span class="print-label">Print guide</span>
+      </button>
+    </header>
+    <div class="shell">
+      <button id="shade" aria-label="Close navigation"></button>
+      <nav id="navigation" aria-label="Architecture guide"></nav>
+      <main id="book">
+        <noscript
+          >This offline guide needs JavaScript to draw the diagrams and explore the examples.</noscript
+        >
+      </main>
+    </div>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
+      const paths = {
+        overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+        lake: "M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5",
+        pipeline: "M3 3h7v6H3zM14 15h7v6h-7zM10 6h7v6m-3-3 3 3 3-3M6 9v9h5m-3-3 3 3-3 3",
+        notebook: "M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5M11 8h5m-5 4h4",
+        code: "M7 7 2 12l5 5m10-10 5 5-5 5M14 4l-4 16",
+        deploy: "M3 3h18v7H3zM3 14h18v7H3zM6 6.5h1M6 17.5h1",
+        arrow: "M3 12h18m-6-6 6 6-6 6",
+        back: "M21 12H3m6-6-6 6 6 6",
+        down: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+        zoom: "M14 14l7 7M7 10h6m-3-3v6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
+        repo: "M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10",
+      };
+      const icon = (k) =>
+        `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" fill="none"><path d="${paths[k]}"/></svg>`;
+      const jump = (id, title) => `<a class="jump" href="#${id}">${title} ${icon("arrow")}</a>`;
+      const defs = (arr) =>
+        `<dl>${arr.map(([n, d]) => `<div><dt>${n}</dt><dd>${d}</dd></div>`).join("")}</dl>`;
+      const intro = (label, title, lead) =>
+        `<div class="intro"><div class="kicker">${label}</div><h1>${title}</h1><p>${lead}</p></div>`;
+      const tabs = (id, labels) =>
+        `<div class="tabs" id="${id}">${labels.map((s, i) => `<button aria-pressed="${!i}">${s}</button>`).join("")}</div>`;
+      const dlButton = (id, label) => `<button class="btn" id="${id}">${icon("down")} ${label}</button>`;
+
+      // Four vector plates share a scale. The stage text stays in the document for narrow screens.
+      function plate(i) {
+        const satellite = `<defs>
+  <linearGradient id="globe" x2=".1" y2="1"><stop stop-color="#427d95"/><stop offset=".57" stop-color="#163e58"/><stop offset="1" stop-color="#102d44"/></linearGradient>
+  <pattern id="cells" width="11" height="10" patternUnits="userSpaceOnUse"><rect width="11" height="10" fill="#245996"/><path d="M11 0H0V10" fill="none" stroke="#9dd4f4"/></pattern>
+ </defs>
+ <g transform="translate(100 69) rotate(-24)" stroke="#c5e6f5" stroke-linejoin="round">
+  <path d="M-31 0H32" stroke-width="6"/>
+  <path fill="url(#cells)" d="M-92-20h62v40h-62zM30-20h62v40H30z"/>
+  <path d="M-91-20v40m30-40v40m122-40v40" stroke-width="2"/>
+  <path d="M-21-20 8-25 22-14v33L-8 25l-13-9z" fill="#f6cd81"/>
+  <path d="M-21-20-8-9l30-5v33L-8 25V-9" fill="#b57a3e"/><path d="M-8-9l30-5v33L-8 25Z" fill="#efb655"/>
+  <path d="M-15-23v-8h6m12 4v-10" fill="none" stroke-width="2"/><circle cx="3" cy="-38" r="3" fill="white"/>
+  <path d="M-2 13h14v12H-2z" fill="#6c8896"/><path d="M-12 21q16 27 35 0Z" fill="#e9f5fa"/><path d="m2 25 3 13 4-13" fill="none"/>
+ </g>
+ <path d="M117 101 71 151l76-2Z" fill="#74ebd5" opacity=".23"/><path d="M117 101 71 151m46-50 30 48" stroke="#75ddcf" stroke-dasharray="4 4" fill="none"/>
+ <path d="M8 177Q94 99 192 177Q95 194 8 177Z" fill="url(#globe)"/>
+ <path d="M8 177Q94 99 192 177" fill="none" stroke="#84f0e5" stroke-width="2"/>
+ <path d="M44 171Q111 146 166 170M68 149q-8 10-10 30m56-39q20 11 24 39M85 141q11 10 11 38" fill="none" stroke="#78d8d5" opacity=".5"/>
+ <path d="m115 124-12 16h8l-4 13 15-19h-9Z" fill="#ffcf75"/>`;
+        const plates = repeat(
+          3,
+          (j) => `<g transform="translate(100 ${123 - 34 * j}) scale(1 .5) rotate(45) translate(-59 -59)">
+  <path d="M0 118v10h128V0h-10v118Z" fill="#103952" stroke="#80c6df" stroke-width="1.4"/>
+  <rect width="118" height="118" fill="${["#225374", "#246e8a", "#216c71"][j]}" stroke="#bee9ed" stroke-width="1.8"/>
+  ${repeat(5, (n) => `<path d="M${(n + 1) * 19.67} 0v118M0 ${(n + 1) * 19.67}h118" stroke="#84cce1" opacity=".55"/>`)}
+  ${
+    j === 2
+      ? [
+          [0, 1],
+          [2, 4],
+          [3, 3],
+          [3, 4],
+          [4, 2],
+          [4, 3],
+          [4, 4],
+          [5, 2],
+          [0, 2],
+          [1, 1],
+          [1, 2],
+          [3, 2],
+        ]
+          .map(
+            ([x, y], k) =>
+              `<rect x="${x * 19.67 + 1}" y="${y * 19.67 + 1}" width="17.67" height="17.67" fill="${k === 4 ? "#ffce78" : "#7af3cc"}" opacity="${0.5 + 0.45 * Math.cos(k * 3)}"/>`,
+          )
+          .join("")
+      : ""
+  }
+  </g>`,
+        );
+        const groups = `<g transform="translate(100 95) scale(1 .68) rotate(30) translate(-73 -73)">
+ <rect width="146" height="146" fill="#14384f" stroke="#5394ae"/>
+ ${repeat(9, (n) => `<path d="M${(n + 1) * 14.6} 0v146M0 ${(n + 1) * 14.6}h146" fill="none" stroke="#39758d" opacity=".6"/>`)}
+ </g>
+ <path d="M27 82Q16 54 58 35T99 65Q99 105 59 106 33 110 27 82Z" stroke="#7de5d4" fill="#277177" fill-opacity=".43"/>
+ <path d="M98 97Q139 52 171 83T151 139Q113 163 98 138T98 97Z" stroke="#ffbf60" fill="#99623a" fill-opacity=".28"/>
+ <path d="M37 71 74 48 61 92 84 67ZM115 111 138 91 156 113 123 133Z" stroke="#b9f4fa" stroke-opacity=".5" fill="none"/>
+ ${repeat(49, (j) => {
+   const a = j * 2.4,
+     r = Math.sqrt(j % 24) * 6.5;
+   return `<circle cx="${(j < 24 ? 62 : 133) + Math.sin(a) * r}" cy="${(j < 24 ? 70 : 113) + Math.cos(a) * r * 0.92}" r="${1.6 + (j % 4) * 0.48}" fill="${j < 24 ? "#83efdb" : "#ffd080"}"/>`;
+ })}
+ <path d="m73 69-7 11h6l-2 9 10-14h-7l4-6Z" fill="white"/>`;
+        const page = `<g transform="translate(13 35) skewY(-5)">
+  <rect x="4" y="5" width="172" height="132" rx="7" fill="#38647c" stroke="#a6cedf"/>
+  <rect width="172" height="132" rx="6" fill="#edf8fa" stroke="#b7e0ef"/>
+  <path d="M0 20h172V6q0-6-6-6H6Q0 0 0 6Z" fill="#84b2c9"/>
+  ${repeat(3, (n) => `<circle cx="${9 + n * 8}" cy="10" r="2.4" fill="#123651"/>`)}
+  <rect x="9" y="28" width="100" height="53" rx="3" fill="#12344c"/>
+  <path d="m12 67 14-10 18 6 15-15 10 4 15-14 11 5 10-10" fill="none" stroke="#70e5d0" stroke-width="2"/>
+  ${repeat(17, (n) => `<rect x="${9 + n * 6}" y="${119 - ((n * 11) % 27)}" width="4" height="${((n * 11) % 27) + 4}" fill="#307a9e"/>`)}
+  ${repeat(3, (n) => `<path d="M119 ${31 + n * 31}h34" stroke="#234e66" stroke-width="4"/><path d="M119 ${43 + n * 31}h43" stroke="#a0ccd2" stroke-width="7"/><circle cx="${131 + 7 * n}" cy="${43 + n * 31}" r="4" fill="#006e68"/>`)}
+ </g>`;
+        return `<svg viewBox="0 0 200 194" aria-hidden="true">${[satellite, plates, groups, page][i]}</svg>`;
+      }
+      const steps = [
+        [
+          "Observe",
+          "GOES-18 & GOES-19",
+          "A flash enters the record",
+          "The Geostationary Lightning Mapper (GLM) on GOES-19 observes a flash. The collector keeps the spacecraft, granule and native flash ID. We’ll call this observation flash 07.",
+          "pipeline",
+          "Follow collection",
+        ],
+        [
+          "Store",
+          "Icechunk arrays",
+          "One variable carries its coordinates",
+          "The GOES-19 repository keeps the original value. A harmonized array records the energy of flash 07 in femtojoules, alongside its time, position and observation ID.",
+          "lake",
+          "Browse repositories",
+        ],
+        [
+          "Model",
+          "Candidate storms",
+          "Two models can disagree",
+          "Flash 07 passes the quality screen. The cells model assigns it to storm A. The density model assigns it to storm B. Each result has its own repository.",
+          "notebook",
+          "Compare models",
+        ],
+        [
+          "Explore",
+          "Pages & notebooks",
+          "A replay points to a specific result",
+          "Release R8 pins both runs to the same input. A scientist can replay storm A, inspect flash 07 and share a link that opens this selection again.",
+          "replay",
+          "Trace a replay",
+        ],
+      ];
+      function overview() {
+        return (
+          intro(
+            "System overview   /   GOES-R lightning",
+            "From satellite to storm",
+            "How does one flash become evidence for a thunderstorm? Follow GOES observations from two satellites into a notebook where scientists can compare storm models.",
+          ) +
+          `
+ <figure class="trail">
+  <div class="sky"><div class="spread"><span class="kicker">Follow flash 07 · illustrated example</span><small>Select a stage to inspect it</small></div>
+  <div class="stages" id="stages">${steps.map(([title, desc], i) => `<button class="stage" aria-pressed="${!i}">${plate(i)}${i < 3 ? '<svg class="link" viewBox="0 0 50 20" aria-hidden="true" fill="none" stroke="#83c6cc" stroke-width="1.6"><path d="M1 10h47m-7-7 7 7-7 7"/></svg>' : ""}<span><b>${title}</b><small>${desc}</small></span></button>`).join("")}</div></div>
+  <figcaption class="detail" id="stageInfo" aria-live="polite"></figcaption>
+ </figure>
+ <section><div class="spread"><h2>Who owns what?</h2>${jump("system", "System components UML")}</div>
+ ${defs([
+   [
+     "Huron",
+     "Organizes catalogs and namespaces, records permissions and connects each asset to its verified backend. Original file collections can live on an approved filesystem.",
+   ],
+   [
+     "Polaris",
+     "Registers analytical assets and issues temporary, scoped credentials to authorized tools.",
+   ],
+   [
+     "Icechunk & RustFS",
+     "Icechunk commits versioned arrays. RustFS stores their objects in one bucket per organization. Tools use storage directly.",
+   ],
+   [
+     "Constellation Insights",
+     "An Airflow job starts the controller. The controller collects, computes and publishes. Readers open one consistent release across the website, Studio and notebooks.",
+   ],
+ ])}</section>
+ <div class="summary"><div class="kicker">Development baseline · 19 Dec 2026</div><p>The organization is declared and its bucket was verified empty. Live Huron reconciliation, Polaris registration and the notebook facade are planned. The existing weekly application continues until the new workflow passes rehearsal.</p></div>`
+        );
+      }
+      const flashGroups = [
+        [
+          "Original",
+          "<code>original/glm/lcfa/flashes</code><br>Native GLM Level 2 variables, flags and granule indexing. A processed provider product can still be our original.",
+        ],
+        [
+          "Harmonized",
+          "<code>harmonized/glm/flashes</code><br>UTC times, comparable units, stable observation IDs and quality masks.",
+        ],
+        [
+          "Derived",
+          "<code>derived/glm/flash-rate</code><br>Good flashes per observed minute. The denominator excludes missing coverage.",
+        ],
+      ];
+      const catalog = {
+        "noaa/constellation-goes-r": {
+          "goes-19": [
+            "GOES-19",
+            "NOAA publishes GLM-L2-LCFA. The source bucket <code>noaa-goes19</code> supplies the files. This separate destination keeps the entire processing history.",
+            flashGroups,
+          ],
+          "goes-18": [
+            "GOES-18",
+            "A second GOES-R member has the same group layout and its own commit history. The merge pins both satellite snapshots.",
+            flashGroups,
+          ],
+        },
+        "noaa/constellation-jpss": {
+          "noaa-20": [
+            "NOAA-20 · NOAA",
+            "The NOAA delivery inventory records which instrument files arrived. Its provider selects this catalog.",
+            [
+              ["Identity", "NORAD 43013"],
+              ["Product", "File deliveries can include VIIRS, ATMS, CrIS and OMPS."],
+              [
+                "Related product",
+                "Choose NASA’s NOAA-20 repository to see a separate product for this spacecraft.",
+              ],
+            ],
+          ],
+        },
+        "nasa/constellation-jpss": {
+          "noaa-20": [
+            "NOAA-20 · NASA",
+            "NASA publishes FIRMS fire detections from this NOAA satellite. Matching the spacecraft identity connects the products across catalogs.",
+            [
+              ["Identity", "NORAD 43013"],
+              ["Instrument", "VIIRS"],
+              [
+                "Destination",
+                "Use the NASA catalog for the FIRMS feed. Preserve detection time, fire radiative power and the sampling design.",
+              ],
+            ],
+          ],
+        },
+        "phenomenologies/lightning": {
+          merged: [
+            "Merged flashes",
+            "A silver dataset joins both spacecraft. The overlap rule and quality policy are recorded with the result.",
+            [
+              ["flashes", "Stable observation IDs and harmonized measurements."],
+              ["coverage", "Intervals actually observed by each instrument."],
+              ["lineage", "Source revisions, snapshot IDs and merge policy."],
+            ],
+          ],
+          summaries: [
+            "Page summaries",
+            "Gold datasets answer compatible long-window queries for the declared population.",
+            [
+              ["hourly", "Counts and aggregates per cell, satellite and observed hour."],
+              ["classes", "Histogram counts with declared edges. A median can be reported as a range."],
+              ["strongest", "The highest observations for ranked lists."],
+            ],
+          ],
+          "flash-quality": [
+            "Quality transform · optional",
+            "A simple quality mask can run on demand. Materialize this optional model repository when multiple studies need a fixed, independently versioned set of eligible flashes.",
+            [
+              ["Input", "Pin the merged snapshot and record the flag policy."],
+              ["Output", "A mask or transformed values retain a mapping back to original flash IDs."],
+              ["Consumers", "A detector must name the measurement model and version it used."],
+            ],
+          ],
+          "storm-cells": [
+            "Connected cells",
+            "One repository holds the output of this event model family. Adjacent busy cells form candidate storms in both space and time.",
+            modelGroups("cells"),
+          ],
+          "storm-density": [
+            "Density detector",
+            "An independent family can split or join the same flashes differently. It reads the same pinned population for a controlled comparison.",
+            modelGroups("density"),
+          ],
+          tags: [
+            "Reviewed tags",
+            "A scientist can publish a reviewed selection alongside detector results.",
+            [
+              ["Authorship", "Tag files identify the author, input and rationale."],
+              ["Evidence", "Expected count and membership digest support review."],
+              ["Replay", "Resolve the selected members from recorded input revisions."],
+            ],
+          ],
+        },
+        "phenomenologies/operations": {
+          releases: [
+            "Release manifests",
+            "Readers open one manifest for the page or study. It points to the exact snapshots that agree across repositories.",
+            [
+              [
+                "Published",
+                "Per-page input, model and summary pins. Readers need access to both the manifest and referenced data.",
+              ],
+              [
+                "Restricted siblings",
+                "State, runs, quarantine and optional raw responses have separate access controls.",
+              ],
+            ],
+          ],
+        },
+      };
+      function modelGroups(model) {
+        return [
+          [
+            "runs",
+            `Model <code>${model}</code>, version, parameters, code digest and pinned inputs. New runs stay in this repository.`,
+          ],
+          ["events", "Event IDs, clusters and scores."],
+          ["membership", "Each row ties an event and run to one observation ID and revision."],
+        ];
+      }
+      const addresses = Object.entries(catalog).flatMap(([path, items]) =>
+        Object.keys(items).map((key) => [path, key]),
+      );
+      function lake() {
+        return (
+          intro(
+            "Lakehouse   /   Huron & Polaris",
+            "One bucket per organization",
+            "Browse the proposed Icechunk inventory. Choose a repository to see its physical root and the scientific groups inside a snapshot.",
+          ) +
+          `
+ <div class="box tree"><aside><div class="row">${icon("lake")} constellation-insights</div><div id="inventory">
+ ${Object.entries(catalog)
+   .map(
+     ([path, items]) =>
+       `<div class="ns">${path}/</div>${Object.keys(items)
+         .map(
+           (k) =>
+             `<button aria-label="${path}/${k}">${icon("repo")} ${k}${["flash-quality", "storm-cells", "storm-density"].includes(k) ? '<small class="model-tag">Model</small>' : ""}</button>`,
+         )
+         .join("")}`,
+   )
+   .join("")}
+ </div></aside><div class="detail" id="asset" aria-live="polite"></div></div>
+ <section><div class="spread"><h2>Three levels below the bucket</h2>${jump("assets", "Asset hierarchy UML")}</div>
+ ${defs([
+   [
+     "Catalog",
+     "The provider or producer determines the catalog alias. Huron catalog names are globally unique. For example, <code>phenomenologies</code> can resolve to <code>constellation-insights-phenomenologies</code>. Map the native Polaris identity independently.",
+   ],
+   [
+     "Namespace",
+     "One segment names a constellation, network or subject. <code>constellation-goes-r</code> displays as Constellation GOES-R. The NOAA-20 examples show why a satellite can appear under two providers.",
+   ],
+   [
+     "Repository",
+     "A satellite or independent product owns a commit history. Group models in the interface. Give each independently published model family a sibling repository. Versions, runs and events stay inside it.",
+   ],
+ ])}</section>
+ <section><div class="spread"><h2>An ArrayFrame holds one variable</h2>${jump("arrays", "Array classes UML")}</div>
+ <p>One flash corresponds to one observation index. Reading energy can retrieve its coordinates without loading the area and duration arrays. Aligned variables form a dataset.</p>
+ <pre>harmonized/glm/flashes    ·    snapshot S19
+└── energy(obs)           ·    ArrayFrame
+    ├── values            ·    flash energy in fJ
+    ├── coords            ·    time, lat, lon, observation_id
+    ├── attrs             ·    units, fill value, reference frame
+    └── source            ·    granule, flash ID, revision</pre>
+ <p>Preserve dimension order and coordinate bindings on Zarr v3 arrays. Grids can have <code>value(time, lat, lon)</code> and swaths can carry <code>lat(y, x)</code> and <code>lon(y, x)</code>. A real calibration also records coefficients and uncertainty.</p></section>
+ <div class="summary"><strong>Storage boundaries</strong><p>One catalog can describe filesystem collections, Icechunk repositories and optional Iceberg tables. Keep original files on their bound filesystem. Register any SQL index as a sibling asset under a distinct prefix. Keep loose files out of the analytical bucket.</p></div>`
+        );
+      }
+      function selectRepo(i) {
+        const [path, key] = addresses[i],
+          [title, about, groups] = catalog[path][key];
+        $("asset").innerHTML =
+          `<div class="kicker">Icechunk repository</div><h2>${title}</h2><code class="path">s3://constellation-insights/${path}/${key}/</code><p>${about}</p>${defs(groups)}`;
+      }
+
+      const releaseSteps = [
+        [
+          "Collect",
+          "One Airflow DAG ticks every five minutes. The controller reads the declarations and asks what is due. The example GLM feed polls every ten minutes and covers all 60 minutes of each hour.",
+        ],
+        [
+          "Commit",
+          "Decode each granule, route it by platform and commit every destination before advancing the source cursor. A zero-flash file contributes coverage. A missing file leaves a gap.",
+        ],
+        [
+          "Prepare",
+          "Harmonize each platform, pin both snapshots and merge stable keys with coverage and lineage. Compare input groups so a derived write cannot trigger itself.",
+        ],
+        [
+          "Calculate",
+          "Build hourly summaries. Run both detectors against the same eligible observations. Include neighboring intervals for storms spanning midnight. A continuous feed alone cannot join distant bursts.",
+        ],
+        [
+          "Publish",
+          "Check the required model and summary inputs. Publish one manifest of matching snapshots for this page. A shared link identifies a release, interval, selection and run.",
+        ],
+      ];
+      function pipeline() {
+        return (
+          intro(
+            "Data pipeline   /   Write path",
+            "A release that readers can trust",
+            "Repositories commit independently. One small release manifest records which versions belong together, so a notebook can reopen the same observation and its storm assignments.",
+          ) +
+          `
+ <section><div class="spread"><h2>From polling to publication</h2>${jump("publish", "Publication sequence")}</div>
+ ${defs(releaseSteps.map(([n, d], i) => [`<span class="num">0${i + 1}</span>  ${n}`, d]))}</section>
+ <section><h2>What if a detector falls behind?</h2><p>In this example both models are required for the comparison. Change the build outcome to see which release a reader gets. IDs are illustrative.</p>
+ ${tabs("buildChoice", ["All results ready", "Density delayed", "Corrected input"])}
+ <div id="buildResult" class="box" aria-live="polite"></div></section>
+ <section><h2>Recovery and history</h2>${defs([
+   [
+     "Partial delivery",
+     "Retry committed granules by stable identity, finish missing destinations and charge every download attempt to the budget. Reserve live capacity before backfilling.",
+   ],
+   [
+     "Late data",
+     "Record provider time and collection time separately. A correction can move a flash across a day boundary. Recompute both affected partitions and all dependent results.",
+   ],
+   [
+     "Reader protection",
+     "Keep the previous complete release visible during a rebuild. Pin inputs needed for active readers, studies and replays. Expire unreachable data through the native engine.",
+   ],
+ ])}</section>`
+        );
+      }
+      function buildResult(i) {
+        const complete = i === 0,
+          input = i === 2 ? "M44" : "M43";
+        $("buildResult").innerHTML =
+          `<div class="strip spread"><strong>Comparison page · release ${complete ? "R8" : "R7"}</strong><span class="tag">${complete ? "Published" : "Previous release retained"}</span></div>
+ <div class="detail"><pre>Candidate R8  ·  required snapshots
+  merged       ${input}
+  summaries    S21  ←  M43
+  cells        C18  ←  M43
+  density      ${i === 1 ? "pending" : "D09  ←  M43"}
+
+Reader opens   ${complete ? "R8   M43 / S21 / C18 / D09" : "R7   M42 / S20 / C17 / D08"}</pre>
+ <p style="margin-top:12px">${["Both detectors and the summaries reference the same merged revision. The controller can publish R8.", "The cells output is committed. The comparison still needs density. Unrelated pages may publish independently.", "The merged input changed to M44. Rebuild dependent summaries and both models before publishing a comparison. R7 remains reproducible."][i]}</p></div>`;
+      }
+      function notebook() {
+        return (
+          intro(
+            "Science notebooks   /   Read path",
+            "Which flashes belong together?",
+            "Try a proposed lightning notebook using synthetic observations. Two stored runs use the same quality screen. Compare their assignments, then hide low-energy members to inspect the difference.",
+          ) +
+          `
+ <div class="box"><div class="strip spread"><strong>Lightning study</strong><small>Illustrative data · release R8 · 14:00–14:20 UTC</small></div>
+ <div class="workbench"><div class="plot"><div class="spread"><div class="kicker">Flash positions</div><small id="population"></small></div>
+ <div id="marks"></div><small>A ring marks flash 07. Crosses show rejected quality flags when all measurements are visible.</small></div>
+ <aside class="controls"><h3>Models</h3>
+ <label>Measurement model<select id="measurement"><option value="quality">Quality screened</option><option value="all">All observations</option></select></label>
+ <label>Event model<select id="detector"><option value="cells">Connected cells</option><option value="density">Density</option></select></label>
+ <label>Events<select id="chosen"></select></label>
+ <label><input type="checkbox" id="bright"> Show bright flashes only</label>
+ <button class="btn" id="play">Replay members</button></aside></div>
+ <div class="footnote" aria-live="polite" id="memberInfo"></div></div>
+ <section><div class="spread"><h2>Two independent choices</h2>${jump("events", "Event classes UML")}</div>
+ ${defs([
+   [
+     "Measurement model",
+     "A filter or transform returns a mask or arrays mapped to observation IDs. A change to the eligible population needs a compatible run. Shared notebook controls never dispatch model code.",
+   ],
+   [
+     "Event model",
+     "A detector produces candidate events, membership and scores. An event ID is meaningful within its run. Compare assignments by observation ID and revision.",
+   ],
+   [
+     "Display filter",
+     "A visibility change leaves recorded membership intact. Replay follows the exact saved members in time order. Changing the selected model stops playback.",
+   ],
+ ])}</section>
+ <section><div class="spread"><h2>Notebook facade</h2>${jump("replay", "Replay sequence")}</div>
+ <p>The proposed API supplies the application shell. A scientist writes the analysis and chooses the components to display.</p>
+ ${tabs("notebookCode", ["Open a page", "Read one array", "Compare runs"])}<pre id="pyExample" style="margin-top:12px"></pre>
+ <p>Page, map, metrics and right sidebar use one immutable selection. A shared link restores the pinned release, UTC window, models, event, filters and controls after checking access again.</p></section>`
+        );
+      }
+      const notebookExamples = [
+        'page = ci.page("lightning")\npage.show()',
+        'page = ci.page("lightning", window="6h", measurement_model="quality")\nflashes = page.read("flashes")\nenergy = flashes.array("energy").to_xarray()\nenergy.mean(skipna=True)',
+        'page = ci.page("lightning", window="6h", measurement_model="quality")\ncells = page.events("storm", model="cells")\ndensity = page.events("storm", model="density")\npage.show(ci.ui.compare(cells, density, by="observation_id"))',
+      ];
+      // Synthetic flash IDs are ordered by time. IDs 13 and 14 fail the quality mask.
+      const points = [
+        [96, 126],
+        [172, 81],
+        [128, 92],
+        [366, 98],
+        [184, 150],
+        [387, 164],
+        [243, 139],
+        [122, 174],
+        [298, 168],
+        [356, 202],
+        [419, 132],
+        [312, 100],
+        [78, 203],
+        [273, 65],
+      ];
+      const runs = {
+        cells: { id: "C18", A: [1, 2, 3, 5, 7, 8], B: [4, 6, 9, 10, 11, 12] },
+        density: { id: "D09", A: [1, 2, 3, 5, 8], B: [4, 6, 7, 9, 10, 11, 12] },
+      };
+      const brightIDs = [1, 3, 7, 9, 10, 11, 13];
+      let timer = null,
+        frame = 0;
+      function stopPlay() {
+        clearInterval(timer);
+        timer = null;
+        frame = 0;
+        $("play").textContent = "Replay members";
+      }
+      function changeModel() {
+        stopPlay();
+        const ready = $("measurement").value === "quality",
+          run = runs[$("detector").value];
+        $("chosen").innerHTML = ready
+          ? ["A", "B"].map((k) => `<option value="${k}">${run.id} · Storm ${k}</option>`).join("")
+          : "<option>No compatible run</option>";
+        $("chosen").disabled = $("play").disabled = !ready;
+        drawFlashes();
+      }
+      function drawFlashes() {
+        const run = runs[$("detector").value],
+          key = $("chosen").value,
+          ids = run[key] || [],
+          limit = key ? 12 : 14;
+        const shown = (id) => !$("bright").checked || brightIDs.includes(id);
+        const visible = ids.filter(shown),
+          mid = run.A.includes(7) ? "A" : "B";
+        $("population").textContent =
+          points.filter((_, i) => i < limit && shown(i + 1)).length + " of " + limit + " visible";
+        const circles = points
+          .map(([x, y], i) => {
+            const id = i + 1,
+              selected = ids.includes(id),
+              group = run.A.includes(id) ? "A" : "B";
+            if (id > limit || !shown(id)) return "";
+            const color = !key ? "#c3d9ee" : group === "A" ? "#71ead3" : "#ffcb80";
+            const dim = (key && !selected) || (frame && visible.indexOf(id) >= frame);
+            return `<g transform="translate(${x} ${y})" opacity="${dim ? 0.54 : 1}">
+  ${id === 7 ? '<circle r="18" fill="none" stroke="white" stroke-width="1.6"/>' : ""}
+  ${id > 12 ? '<path d="M-7-7 7 7M7-7-7 7" stroke="#bccbd6" stroke-width="3"/>' : group === "B" && key ? `<path d="M0-13 13 0 0 13-13 0Z" fill="${color}"/>` : `<circle r="11" fill="${color}"/>`}
+  ${id <= 12 ? `<text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#0b253a">${id}</text>` : ""}</g>`;
+          })
+          .join("");
+        $("marks").innerHTML =
+          `<svg viewBox="0 0 500 264" role="img" aria-label="Synthetic positions of flashes in observation order">
+ ${repeat(9, (n) => `<path d="M${50 + n * 50} 22V234" stroke="#20415a"/>`)}
+ ${repeat(5, (n) => `<path d="M28 ${28 + n * 50}H472" stroke="#20415a"/>`)}
+ ${key ? `<g font-size="15" font-weight="600"><text x="99" y="48" fill="#71ead3">● Storm A</text><text x="333" y="48" fill="#ffcb80">◆ Storm B</text></g>` : ""}
+ ${circles}</svg>`;
+        $("memberInfo").innerHTML = key
+          ? `<p><strong>${run.id} · Storm ${key} · ${visible.length} of ${ids.length} members visible.</strong> Recorded IDs · ${ids.join(", ")}.</p><p>${frame ? `Replay · ${frame} of ${visible.length} visible members · flash ${visible[frame - 1]}.` : `Flash 07 belongs to Storm ${mid} in this run. The other detector assigns it to Storm ${mid === "A" ? "B" : "A"}.`}</p>`
+          : "<p><strong>A new run is needed.</strong> Both saved models used quality-screened observations. Switch back to Quality screened to see their assignments.</p>";
+      }
+      function replay() {
+        if (timer) {
+          stopPlay();
+          drawFlashes();
+          return;
+        }
+        const ids = runs[$("detector").value][$("chosen").value];
+        const total = ids.filter((id) => !$("bright").checked || brightIDs.includes(id)).length;
+        $("play").textContent = "Stop replay";
+        frame = 1;
+        drawFlashes();
+        timer = setInterval(() => {
+          if (++frame > total) stopPlay();
+          drawFlashes();
+        }, 750);
+      }
+
+      const author = [
+        [
+          "Enable a constellation",
+          "constellation-insights.toml",
+          '[deploy]\norganization = "constellation-insights"\nphenomenologies = ["lightning"]\nconstellations = ["goes-r"]\nhealth = true\n\n[storage]\nbackend = "polaris"\nread_workers = 16',
+          "Omitting a satellite allowlist enables every active family member. The loader resolves contextual dependencies and checks for missing source bindings.",
+        ],
+        [
+          "Add a satellite",
+          "constellations/goes-r/satellites/goes-18.toml",
+          'name = "GOES-18"\nnorad = 51850\n\n[providers.noaa]\nbucket = "noaa-goes18"',
+          "The family supplies the GLM instrument. The source template expands one upstream request per eligible platform. A new transport protocol requires an adapter.",
+        ],
+        [
+          "Filter flashes",
+          "phenomenologies/lightning/models/quality.toml",
+          'title = "Quality screened"\nversion = "1.0.0"\nkind = "measurement"\ninput = "flashes"\nwhere = [["counted", "==", true]]',
+          "Use a declarative mask for this screen. A custom transform(measurements, parameters) returns aligned arrays or a mask and keeps a mapping to input observation IDs.",
+        ],
+        [
+          "Declare a detector",
+          "phenomenologies/lightning/models/cells.toml",
+          'title = "Connected cells"\nversion = "1.0.0"\nkind = "event"\nevent = "storm"\nmeasurement_model = "quality"\noutput = "phenomenologies/lightning/storm-cells"\n\n[detector]\nkind = "cells"\ncell = 0.1\nstep = "20m"\ncore = 10\ngap = "1h"\nmin_rows = 100',
+          "Example parameters require scientific review. The event definition lives in events/storm.toml. A custom detect(measurements, parameters) returns events and membership, with optional clusters or scores.",
+        ],
+        [
+          "Compose a page",
+          "phenomenologies/lightning/phenomenology.toml",
+          '[reads.flashes]\nrows = "phenomenologies/lightning/merged/flashes"\n\n[explorer]\nmeasurements = "flashes"\nmeasurement_default = "quality"\nevents = ["storm"]\nevent_default = "cells"',
+          "This excerpt selects the default sidebar. Add reusable components in page.py with build(page). Keep private calculations in notebook.py. A model declaration can add a sidebar choice without a browser edit.",
+        ],
+      ];
+      const packages = [
+        ["declare", "Compile and validate TOML, product contracts and platform identities.", "—"],
+        ["storage", "Resolve registered targets. Read, slice and commit named arrays.", "declare"],
+        ["collect", "Download, decode and resume feeds. Keep source ledgers.", "declare, storage"],
+        ["derive", "Merge inputs and calculate summaries or other products.", "declare, storage"],
+        ["detect", "Evaluate models, check memberships and build replay data.", "declare, storage"],
+        [
+          "control",
+          "Plan dependencies and execute due tasks with bounded concurrency.",
+          "declare, storage, collect, derive, detect",
+        ],
+        [
+          "ui",
+          "Resolve selections and compose pages, components and Studio views.",
+          "declare, storage, derive, detect",
+        ],
+        [
+          "server",
+          "Handle routes and cache views by authorization, release and selection.",
+          "declare, storage, detect, ui",
+        ],
+      ];
+      function code() {
+        return (
+          intro(
+            "Code & configuration   /   Extension points",
+            "A small edit with a clear effect",
+            "The CLI is constellation-insights. Notebooks import constellation_insights as ci. The proposed loader turns small declarations into one checked dependency graph.",
+          ) +
+          `
+ ${tabs(
+   "author",
+   author.map((a) => a[0]),
+ )}
+ <div class="box" id="authorExample"></div>
+ <p style="margin-top:14px">The proposed <code>constellation-insights plan --explain goes-18</code> shows inherited settings, requests, outputs and affected pages. Planning and validation never provision infrastructure.</p>
+ <section><div class="spread"><h2>Inside the Python package</h2>${jump("packages", "Package dependencies UML")}</div>
+ <p>Each row lists the allowed internal imports. All packages can use <code>config.py</code>. The CLI assembles the application. Server and UI code have no dependency on the workflow controller.</p>
+ ${defs(packages.map(([n, d, deps]) => [`<code>${n}/</code>`, d + `<br><small>Allowed imports · <code>${deps}</code></small>`]))}</section>
+ <div class="summary"><strong>Read policy</strong><p>Fetch exact rows for bounded windows. For longer windows, use matching hourly summaries and compute partial boundary hours from pinned inputs. State when an answer is a range. Limit marks to 5,000 while counting all eligible observations.</p></div>`
+        );
+      }
+      function deploy() {
+        return (
+          intro(
+            "Deployment   /   Operational boundaries",
+            "One image, two workloads",
+            "The controller writes shared results. The site serves released views. Both run the same reviewed code and declarations, with separate identities and permissions.",
+          ) +
+          `
+ <section><div class="spread"><h2>Execution environments</h2>${jump("runtime", "Deployment UML")}</div>${defs(
+   [
+     [
+       "Controller",
+       "A single Airflow DAG starts a short-lived pod every five minutes. Four workers process independent tasks. The controller schedules repairs, maintenance and optional backups.",
+     ],
+     [
+       "Operational site",
+       "The proposed <code>/p/lightning/</code> and replay routes run without a notebook kernel. The server reuses decoded data and coalesces concurrent requests for the same authorized view.",
+     ],
+     [
+       "Studio & marimo",
+       "Studio runs a kernel per reader. Local marimo and MarimoHub open an editable study. Private notebook cells run only in the scientist’s environment.",
+     ],
+     [
+       "Provisioning",
+       "An operator prepares disjoint catalog prefixes and grants for rehearsal. As Huron takes ownership, each operation has one provisioner. Check the original identity, binding revision and remote evidence before any retry.",
+     ],
+   ],
+ )}</section>
+ <div class="summary"><div class="spread"><h3>Who can read an object?</h3>${jump("access", "Access sequence")}</div>
+ <p>Huron checks catalog permissions. Polaris checks the tool identity for credential issuance. RustFS checks those credentials for the actual object operation. The metadata reader, provisioner and writer have distinct privileges. Keep storage credentials out of browser responses.</p></div>
+ <section><h2>Rollout and verification</h2>${defs([
+   [
+     "Phases 0–2",
+     "Start with empty histories and fixtures, validate declarations, verify Huron bindings and round-trip original GLM arrays and gridded data. Use isolated targets.",
+   ],
+   [
+     "Phases 3–5",
+     "Rehearse a full-hour, two-satellite lightning workflow. Test recovery from interrupted writes and late revisions. Compare two models, share an event and reopen the exact membership.",
+   ],
+   [
+     "Phase 6",
+     "Drain six existing DAGs before enabling one controller. Collect current data first and then re-fetch available history. Existing data requires no migration. Disposal is a separate action.",
+   ],
+   [
+     "Phases 7–9",
+     "Check read-only previews, more science pages, browser accessibility, offline exports, MarimoHub and restore procedures. Publish documentation with the release.",
+   ],
+ ])}</section>
+ <p class="summary">The development targets are 750 ms for the default page and 200 ms for a cached filter change. Full-coverage lightning, remote access costs, detector thresholds and the overlap policy still need verification.</p>`
+        );
+      }
+    </script>
+    <!-- The “All UML sources” download reproduces docs/architecture.puml after changes. -->
+    <script id="uml-model">
+      // Shared diagram descriptions drive both the SVG drawings and PlantUML export.
+      // Node tuples give grid position, display title and two lines of notation.
+      // Relations give endpoint IDs, label, UML arrow, multiplicities, optional route.
+      const diagrams = {
+        system: {
+          name: "System components",
+          type: "Component",
+          intro:
+            "The controller owns computation. The application reads and writes arrays through an Icechunk client. Huron and Polaris govern distinct operations.",
+          nodes: {
+            air: [0, "Airflow", "Workflow schedule", "Five-minute tick"],
+            job: [1, "Controller", "Collect · derive · detect", "Publish release pins"],
+            data: [2, "Providers", "NOAA · NASA · others", "Granules and records"],
+            site: [3, "Site & notebooks", "Page facade · Studio", "Selection and replay"],
+            ice: [4, "Icechunk client", "Pinned reads · commits", "Scoped tool identity"],
+            s3: [5, "RustFS", "Organization bucket", "Zarr v3 objects"],
+            fs: [6, "Filesystem", "Original files", "Owner-managed storage"],
+            huron: [7, "Huron", "Hierarchy · metadata", "Grants and audit"],
+            pol: [8, "Polaris", "Native registrations", "Scoped credentials"],
+          },
+          links: [
+            ["air", "job", "starts"],
+            ["job", "data", "fetches"],
+            ["job", "ice", "reads / writes"],
+            ["site", "ice", "reads"],
+            ["ice", "s3", "object I/O"],
+            ["ice", "huron", "resolve binding"],
+            ["ice", "pol", "request credentials", "..>", "", "", "corner"],
+            ["huron", "pol", "binds"],
+            ["huron", "fs", "registers"],
+          ],
+          note: "Dashed arrows point from each client to a service it uses. The Icechunk client represents shared application code. Each caller uses its own identity. The data path goes directly to RustFS.",
+        },
+        assets: {
+          name: "Asset hierarchy",
+          type: "Class",
+          intro:
+            "A catalog groups products by provider or producer. Its namespace can contain several asset kinds. A binding connects a logical record to a separately verified native identity.",
+          nodes: {
+            org: [0, "Organization", "id · slug", "displayName"],
+            cat: [1, "Catalog", "id · globalName", "providerAlias"],
+            ns: [2, "Namespace", "id · parentId", "displayName"],
+            bucket: [3, "Bucket", "endpoint · name", "policy · lifecycle"],
+            binding: [4, "BackendBinding", "expectedId · revision", "verificationState"],
+            asset: [5, "RegisteredAsset", "id · kind", "processingMetadata"],
+            pol: [7, "PolarisTarget", "realm · catalog", "namespaceParts[ ]"],
+            file: [8, "FileCollection", "storageProfile", "filesystemRoot"],
+          },
+          links: [
+            ["org", "cat", "owns", "*--", "1", "0..*"],
+            ["cat", "ns", "contains", "*--", "1", "0..*"],
+            ["ns", "asset", "registers", "*--", "1", "0..*"],
+            ["org", "bucket", "uses", "--", "1", "1"],
+            ["cat", "binding", "catalog claim", "--", "0..1", "0..1"],
+            ["ns", "binding", "claim", "--", "0..1", "0..1", "reverse"],
+            ["binding", "pol", "reserves", "--", "1", "1"],
+            ["file", "asset", "", "--|>"],
+          ],
+          note: "A filled diamond marks ownership. A hollow triangle points to a more general type. Each current claim belongs to a catalog or its child namespace. One organization bucket is a deployment choice. Icechunk repositories and optional Iceberg tables are also registered asset types.",
+        },
+        arrays: {
+          name: "Scientific arrays",
+          type: "Class",
+          intro:
+            "A snapshot fixes the state of one repository. A release can reference many snapshots. Within a snapshot, each ArrayFrame describes one named variable.",
+          nodes: {
+            repo: [0, "IcechunkRepository", "address · identity", "branch"],
+            snap: [1, "Snapshot", "snapshotId", "commitTime"],
+            set: [2, "Dataset", "groupPath · schema", "partition stamps"],
+            release: [3, "ReleaseManifest", "id · page · selection", "generation"],
+            pin: [4, "SnapshotPin", "repositoryId", "snapshotId"],
+            array: [5, "ArrayFrame", "name · dtype · dims", "values · attrs · chunks"],
+            control: [6, "PageSelection", "window · model IDs", "filters · event"],
+            coord: [8, "Coordinate", "name · dims", "values · units"],
+          },
+          links: [
+            ["repo", "snap", "history", "*--", "1", "0..*"],
+            ["snap", "set", "contains", "*--", "1", "0..*"],
+            ["set", "array", "variables", "*--", "1", "1..*"],
+            ["array", "coord", "references", "--", "0..*", "0..*"],
+            ["release", "pin", "pins", "*--", "1", "1..*"],
+            ["pin", "snap", "targets", "--", "0..*", "1"],
+            ["control", "release", "opens", "--", "0..*", "1"],
+          ],
+          note: "Numbers give the allowed count at that end. For example, one manifest owns one or more pins. A coordinate can serve several arrays. The dataset and ArrayFrame boxes describe a logical snapshot view, independent of how Icechunk shares stored chunks.",
+        },
+        events: {
+          name: "Storm membership",
+          type: "Class",
+          intro:
+            "A model run consumes a pinned measurement population. Two events in different runs can contain the same revision of a flash.",
+          nodes: {
+            mask: [0, "MeasurementModel", "id · version", "transform(inputs)"],
+            pop: [1, "Population", "inputPins · coverage", "mask · units"],
+            obs: [2, "Observation", "observationId", "revision · source"],
+            model: [3, "EventModel", "id · version · kind", "detect(inputs)"],
+            run: [4, "ModelRun", "runId · settings", "codeDigest · interval"],
+            link: [5, "Membership", "eventId · runId", "observationId · revision"],
+            replay: [6, "Replay", "runId · eventId", "window · contextPins"],
+            event: [7, "Event", "eventId · kind", "bounds · score"],
+            cluster: [8, "Cluster", "clusterId", "bounds · evidence"],
+          },
+          links: [
+            ["mask", "pop", "produces", "--", "1", "0..*"],
+            ["pop", "obs", "includes", "--", "0..*", "0..*"],
+            ["model", "run", "defines", "--", "1", "0..*"],
+            ["run", "pop", "input", "--", "0..*", "1"],
+            ["run", "event", "results", "*--", "1", "0..*"],
+            ["event", "link", "members", "*--", "1", "1..*", "up"],
+            ["link", "obs", "identifies", "--", "0..*", "1"],
+            ["replay", "event", "opens", "--", "0..*", "1"],
+            ["event", "cluster", "groups", "--", "1", "0..*"],
+          ],
+          note: "A run with no detected events is valid. Membership stores precise observation revisions. Clusters are optional intermediate groups. Human tags retain their own authorship and evidence apart from algorithmic runs.",
+        },
+        packages: {
+          name: "Package dependencies",
+          type: "Package",
+          intro:
+            "Each arrow shows a permitted import. The presentation and computation paths share scientific types. Only the workflow controller coordinates collection.",
+          nodes: {
+            ctrl: [0, "control", "Task graph · leases", "Scheduling and retries"],
+            serv: [2, "server", "Routes · cached views", "Browser responses"],
+            collect: [3, "collect", "Fetch · adapters", "Granule ledger"],
+            derive: [4, "derive", "Merge · summaries", "Changed partitions"],
+            ui: [5, "ui", "Page · components", "Selection and replay"],
+            store: [6, "storage", "ArrayFrame · Icechunk", "Polaris and reads"],
+            decl: [7, "declare", "Loader · schema", "Validation"],
+            detect: [8, "detect", "Events · models", "Membership and tags"],
+          },
+          links: [
+            ["ctrl", "collect", "uses"],
+            ["ctrl", "derive", "uses", "..>", "", "", "corner"],
+            ["serv", "ui", "uses"],
+            ["ui", "derive", "uses"],
+            ["ui", "detect", "uses"],
+            ["collect", "store", "uses"],
+            ["store", "decl", "uses"],
+            ["derive", "decl", "uses"],
+            ["detect", "decl", "uses"],
+          ],
+          note: "Selected imports are shown for readability. The complete allowlist is in Code & configuration. The controller also invokes detect. Each scientific package may use storage and declare. Server cannot import derive directly. Every package can use configuration.",
+        },
+        runtime: {
+          name: "Deployment",
+          type: "Deployment",
+          intro:
+            "A reviewed image supplies a short-lived workflow pod and a long-lived site. Notebook kernels run separately. Lines show communication between deployment nodes.",
+          nodes: {
+            air: [0, "Airflow scheduler", "One DAG", "Five-minute interval"],
+            pod: [1, "Controller pod", "«artifact» app image", "run · status"],
+            feed: [2, "Provider endpoints", "Public feeds", "HTTP and object reads"],
+            browser: [3, "Browser", "Page or Studio client", "No storage secrets"],
+            site: [4, "Site pod", "«artifact» app image", "serve · cached views"],
+            backend: [5, "Catalog services", "Huron and Polaris", "Separate identities"],
+            hub: [6, "MarimoHub", "Editable studies", "User kernel"],
+            studio: [7, "Studio runtime", "Kernel per reader", "Pinned selection"],
+            store: [8, "RustFS endpoint", "Organization bucket", "Protected prefixes"],
+          },
+          links: [
+            ["air", "pod", "starts", "--"],
+            ["pod", "feed", "downloads", "--"],
+            ["browser", "site", "HTTPS", "--"],
+            ["browser", "hub", "edit", "--"],
+            ["site", "studio", "views", "--"],
+            ["site", "backend", "authorize", "--"],
+            ["pod", "backend", "authorize", "--", "", "", "corner"],
+            ["studio", "store", "read", "--"],
+            ["pod", "store", "write objects", "--", "", "", "outer"],
+            ["site", "store", "read", "--", "", "", "corner"],
+            ["hub", "store", "read objects", "--", "", "", "bottom"],
+          ],
+          note: "The controller is the only application writer. Each reader also needs authorized catalog access. Deployment tooling manages resources separately. PostgreSQL holds Huron metadata. The optional filesystem and backup target are independent of the RustFS bucket.",
+        },
+
+        publish: {
+          name: "Publishing a release",
+          type: "Sequence",
+          intro:
+            "Each commit is atomic within one repository. The final write publishes an agreed set of snapshots for one page.",
+          actors: ["Airflow", "Controller", "Collectors", "Engines", "Icechunk"],
+          messages: [
+            [0, 1, "1   Start a run"],
+            [1, 2, "2   Collect due feeds"],
+            [2, 4, "3   Commit GLM arrays and coverage per platform"],
+            [4, 2, "4   Confirm all destinations", true],
+            [2, 1, "5   Advance cursor", true],
+            [1, 3, "6   Harmonize and merge pinned inputs"],
+            [3, 4, "7   Commit merge"],
+            [1, 3, "8   Run summaries and both detectors"],
+            [3, 4, "9   Commit outputs"],
+            [4, 1, "10   Return exact input and output pins", true],
+            [1, 4, "11   Commit manifest only if dependencies agree"],
+            [1, 0, "12   Report status", true],
+          ],
+          note: "The controller checks the dependency set before step 11. Missing or inconsistent results leave the prior release intact. A retry uses committed revisions, so a crash before the cursor update may reread a file safely.",
+        },
+        access: {
+          name: "Access & credentials",
+          type: "Sequence",
+          intro:
+            "After an operator verifies the native binding, an authorized tool can open a specific repository. Catalog discovery and data authorization remain separate.",
+          actors: ["Scientist", "Reader tool", "Huron", "Polaris", "RustFS"],
+          messages: [
+            [0, 1, "1   Open a dataset"],
+            [1, 2, "2   Resolve asset"],
+            [2, 1, "3   Verified binding", true],
+            [1, 3, "4   Request scoped read as tool identity"],
+            [3, 1, "5   Temporary storage credentials", true],
+            [1, 4, "6   Read the pinned Icechunk snapshot directly"],
+            [4, 1, "7   Authorized metadata and array chunks", true],
+            [1, 0, "8   Selected values", true],
+          ],
+          note: "Stop on an unverified identity, a changed binding revision or a denied request. The metadata API never passes storage credentials to the browser. Direct file operations use filesystem permissions on a separate path.",
+        },
+        replay: {
+          name: "Replaying an event",
+          type: "Sequence",
+          intro:
+            "A saved selection identifies a specific release, detector run and event. Replay never reconstructs membership from a map rectangle.",
+          actors: ["Scientist", "Page facade", "Manifest", "Model repo", "Merged data"],
+          messages: [
+            [0, 1, "1   Open link"],
+            [1, 2, "2   Resolve release"],
+            [2, 1, "3   Snapshot pins", true],
+            [1, 3, "4   Load the exact run and event"],
+            [3, 1, "5   Return member IDs and revisions", true],
+            [1, 4, "6   Read pinned members, context and coverage"],
+            [4, 1, "7   Ordered observations and gaps", true],
+            [1, 0, "8   Show replay", true],
+            [0, 1, "9   Change visibility"],
+            [1, 0, "10   Update counts", true],
+          ],
+          note: "Each read is authorized again. A missing pin produces an explicit unavailable state. A visibility filter affects the displayed subset. A detector change ends this replay and resolves a new run.",
+        },
+      };
+      const umlIds = [
+        "system",
+        "assets",
+        "arrays",
+        "events",
+        "publish",
+        "access",
+        "replay",
+        "packages",
+        "runtime",
+      ];
+      const typeKeyword = {
+        Component: "component",
+        Class: "class",
+        Deployment: "node",
+        Package: "package",
+      };
+      function plant(id) {
+        const d = diagrams[id],
+          lines = [
+            `@startuml ${id}`,
+            `title Constellation Insights - ${d.name}`,
+            "skinparam shadowing false",
+            "skinparam defaultFontSize 14",
+          ];
+        if (d.actors) {
+          d.actors.forEach((name, i) => lines.push(`participant "${name}" as P${i}`));
+          d.messages.forEach(([a, b, l, r]) => lines.push(`P${a} ${r ? "-->" : "->"} P${b} : ${l}`));
+        } else {
+          if (d.type === "Class") lines.push("hide empty methods");
+          Object.entries(d.nodes).forEach(([key, [, name, l1, l2]]) => {
+            const k = typeKeyword[d.type];
+            if (k === "class") lines.push(`class "${name}" as CI_${key} {\n  ${l1}\n  ${l2}\n}`);
+            else lines.push(`${k} "${name}\\n${l1}\\n${l2}" as CI_${key}`);
+          });
+          d.links.forEach(([from, to, label, arrow = "..>", a, b]) =>
+            lines.push(
+              `CI_${from} ${a ? '"' + a + '" ' : ""}${arrow} ${b ? '"' + b + '" ' : ""}CI_${to}${label ? " : " + label : ""}`,
+            ),
+          );
+        }
+        lines.push(
+          `caption ${d.note
+            .match(/.{1,90}(\s|$)/g)
+            .map((s) => s.trim())
+            .join("\\n")}`,
+          "@enduml",
+        );
+        return lines.join("\n") + "\n";
+      }
+      const allUml = () => umlIds.map(plant).join("\n");
+    </script>
+    <script>
+      const text = (x, y, s, attr = "") => `<text x="${x}" y="${y}" ${attr}>${esc(s)}</text>`;
+      const route = (points, style = "") =>
+        `<polyline points="${points.map((pair) => pair.join(",")).join(" ")}" fill="none" stroke="#41637b" stroke-width="1.65" ${style}/>`;
+      function diagramSvg(id) {
+        const d = diagrams[id],
+          prefix = id + "-";
+        const linkMarker = (key, attr = "end") => `marker-${attr}="url(#${prefix + key})"`;
+        const head = (key, path, fill, ref = "10") =>
+          `<marker id="${prefix + key}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="14" refX="${ref}" refY="7" orient="auto"><path d="${path}" fill="${fill}" stroke="#41637b" stroke-width="1.7"/></marker>`;
+        const header = `<defs>${head("open", "M1 1 10 7 1 13", "none")}${head("call", "M1 2 11 7 1 12Z", "#41637b", "11")}${head("whole", "M1 7 8 2 15 7 8 12Z", "#41637b", "1")}${head("general", "M1 1 13 7 1 13Z", "white", "13")}</defs>`;
+        let drawing = "",
+          height = d.type === "Deployment" ? 595 : 560;
+        const themes = [
+          ["#dff5f0", "#318778"],
+          ["#e3edfb", "#547eb4"],
+          ["#fcf0d9", "#b4823d"],
+        ];
+        if (d.actors) {
+          height = d.messages.length * 49 + 120;
+          const at = (i) => 108 + 216 * i;
+          d.actors.forEach((name, i) => {
+            const x = at(i),
+              [bg, stroke] = themes[i % 3];
+            drawing += route(
+              [
+                [x, 73],
+                [x, height - 20],
+              ],
+              'stroke-dasharray="6 5" opacity=".6"',
+            );
+            drawing += `<rect x="${x - 96}" y="18" width="192" height="55" rx="4" fill="${bg}" stroke="${stroke}"/>`;
+            drawing += text(x, 52, name, 'font-size="18" font-weight="600"');
+          });
+          d.messages.forEach(([from, to, label, r], i) => {
+            const a = at(from),
+              b = at(to),
+              y = 116 + i * 49;
+            drawing += route(
+              [
+                [a, y],
+                [b, y],
+              ],
+              (r ? 'stroke-dasharray="7 4" ' : "") + linkMarker(r ? "open" : "call"),
+            );
+            drawing += text(
+              (a + b) / 2,
+              y - 9,
+              label,
+              'font-size="16.5" stroke="#fff" stroke-width="6" paint-order="stroke"',
+            );
+          });
+        } else {
+          const cx = (n) => 170 + (n % 3) * 370,
+            cy = (n) => 90 + Math.floor(n / 3) * 190;
+          for (const [from, to, label, arrow = "..>", m1 = "", m2 = "", shape] of d.links) {
+            const i = d.nodes[from][0],
+              j = d.nodes[to][0],
+              x = cx(i),
+              y = cy(i),
+              X = cx(j),
+              Y = cy(j),
+              dx = Math.sign(X - x),
+              dy = Math.sign(Y - y);
+            let pts,
+              tx = (x + X) / 2,
+              ty = (y + Y) / 2;
+            if (shape === "outer") {
+              pts = [
+                [x + 92, y - 58],
+                [x + 92, 11],
+                [1056, 11],
+                [1056, Y],
+                [X + 124, Y],
+              ];
+              tx = 1056;
+              ty = 288;
+            } else if (shape === "bottom") {
+              pts = [
+                [x, y + 58],
+                [x, 568],
+                [X, 568],
+                [X, Y + 58],
+              ];
+              ty = 568;
+            } else if (shape) {
+              pts = [
+                [x + dx * 68, y + dy * 58],
+                [x + dx * 68, ty],
+                [X - dx * 68, ty],
+                [X - dx * 68, Y - dy * 58],
+              ];
+            } else if (dx)
+              pts = [
+                [x + dx * 124, y],
+                [X - dx * 124, Y],
+              ];
+            else
+              pts = [
+                [x, y + dy * 58],
+                [X, Y - dy * 58],
+              ];
+            const deco =
+              arrow === "..>"
+                ? 'stroke-dasharray="7 5" ' + linkMarker("open")
+                : arrow === "*--"
+                  ? linkMarker("whole", "start")
+                  : arrow === "--|>"
+                    ? linkMarker("general")
+                    : "";
+            drawing += route(pts, deco);
+            if (label) {
+              const vertical = shape === "outer",
+                w = label.length * 7.35 + 8;
+              drawing += `<rect x="${tx - w / 2}" y="${ty - 10}" width="${w}" height="19" fill="white" ${vertical ? 'transform="rotate(-90 1056 288)"' : ""}/>`;
+              drawing += text(
+                tx,
+                ty + 5,
+                label,
+                `font-size="15.5" stroke="white" stroke-width="6" paint-order="stroke"${shape === "outer" ? ' transform="rotate(-90 1056 288)"' : ""}`,
+              );
+            }
+            if (m1) {
+              const a = pts[0],
+                b = pts.at(-1);
+              const cardinal = (p, q, m) => {
+                const sx = Math.sign(q[0] - p[0]),
+                  sy = Math.sign(q[1] - p[1]);
+                return text(
+                  p[0] + (sx ? sx * 21 : 25),
+                  p[1] + (sy ? sy * 15 + 5 : -12),
+                  m,
+                  'font-size="15" font-weight="600" fill="#0b625d"',
+                );
+              };
+              drawing += cardinal(a, pts[1], m1) + cardinal(b, pts.at(-2), m2);
+            }
+          }
+          for (const [n, name, l1, l2] of Object.values(d.nodes)) {
+            const x = cx(n),
+              y = cy(n),
+              [bg, stroke] = themes[Math.floor(n / 3)];
+            const isClass = d.type === "Class",
+              isComponent = d.type === "Component";
+            drawing += `<g transform="translate(${x - 124} ${y - 58})" stroke="${stroke}" stroke-width="1.4">`;
+            if (d.type === "Deployment")
+              drawing += `<path d="M0 0l10-9h248v116l-10 9V0Z" fill="${bg}"/><path d="M248 0l10-9"/>`;
+            if (d.type === "Package") drawing += `<path d="M0 0v-11h79l12 11Z" fill="${bg}"/>`;
+            drawing += `<rect width="248" height="116" fill="white"/><rect width="248" height="42" fill="${bg}"/>`;
+            if (isComponent)
+              drawing += `<path d="M219 9h18v24h-18Z" fill="none"/><path d="M215 13h9v5h-9zm0 11h9v5h-9z" fill="white"/>`;
+            drawing += "</g>";
+            drawing += text(x - (isComponent ? 12 : 0), y - 30, name, 'font-size="18" font-weight="600"');
+            [l1, l2].forEach(
+              (line, k) =>
+                (drawing += text(
+                  isClass ? x - 109 : x,
+                  y + 10 + 26 * k,
+                  line,
+                  `font-size="16" fill="#36556c" ${isClass ? 'text-anchor="start"' : ""}`,
+                )),
+            );
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 ${height}" role="img" aria-label="${esc(d.name)}" font-family="Arial,sans-serif" text-anchor="middle" fill="#142f44"><title>${esc(d.name)}</title><desc>${esc(d.intro + " " + d.note)}</desc>${header}<rect width="100%" height="100%" fill="white"/>${drawing}</svg>`;
+      }
+      function umlPage(id) {
+        const d = diagrams[id];
+        return (
+          intro(`UML   /   ${d.type} diagram`, d.name, d.intro) +
+          `
+ <div class="spread umlTools"><small>Figure ${umlIds.indexOf(id) + 1} of ${umlIds.length}</small>
+ <div class="row"><button class="btn" data-zoom="${id}" aria-pressed="false">${icon("zoom")} Zoom</button>${dlButton("svg-" + id, "SVG")}${dlButton("puml-" + id, "PlantUML")}</div></div>
+ <figure class="box" style="margin-top:12px"><div class="diagram" id="fig-${id}">${diagramSvg(id)}</div>
+ <figcaption class="footnote">${d.note}</figcaption></figure>
+ <details class="source-toggle"><summary>View editable PlantUML</summary><pre class="source">${esc(plant(id))}</pre></details>
+ <div class="spread umlTools"><small>Download all nine diagram definitions in one file.</small>${dlButton("all-" + id, "All UML sources")}</div>`
+        );
+      }
+
+      const chapters = [
+        ["overview", "System overview", overview],
+        ["lake", "Lakehouse", lake],
+        ["pipeline", "Data pipeline", pipeline],
+        ["notebook", "Science notebooks", notebook],
+        ["code", "Code & configuration", code],
+        ["deploy", "Deployment", deploy],
+      ];
+      const pages = [...chapters, ...umlIds.map((id) => [id, diagrams[id].name, () => umlPage(id)])];
+      $("navigation").innerHTML =
+        '<div class="kicker">Architecture</div>' +
+        pages
+          .map(([id, title], i) => {
+            const k = i - chapters.length;
+            return (
+              (k === 0 ? '<div class="sep"></div><div class="kicker">UML diagrams</div>' : "") +
+              `<a href="#${id}">${k < 0 ? icon(id) : `<span class="num">${String(k + 1).padStart(2, "0")}</span>`}${title}</a>`
+            );
+          })
+          .join("");
+      $("book").innerHTML = pages
+        .map(([id, title, render], i) => {
+          const next = pages[(i + 1) % pages.length],
+            prev = pages[i - 1];
+          return `<article hidden id="page-${id}" aria-label="${title}">${render()}
+ <footer class="spread">${prev ? `<a class="jump" href="#${prev[0]}">${icon("back")}${prev[1]}</a>` : "<small>Constellation Insights · Architecture guide</small>"}
+ ${jump(next[0], next[1])}</footer></article>`;
+        })
+        .join("");
+      function group(id, fn) {
+        const buttons = Array.from($(id).querySelectorAll("button"));
+        function select(i) {
+          buttons.forEach((button, n) => button.setAttribute("aria-pressed", String(i === n)));
+          fn(i);
+        }
+        buttons.forEach((button, n) => (button.onclick = () => select(n)));
+        select(0);
+      }
+      group("stages", (i) => {
+        const [, , name, desc, target, label] = steps[i];
+        $("stageInfo").innerHTML = `<div><h3>${name}</h3><p>${desc}</p></div>${jump(target, label)}`;
+      });
+      group("inventory", selectRepo);
+      group("buildChoice", buildResult);
+      group(
+        "notebookCode",
+        (i) =>
+          ($("pyExample").textContent = "import constellation_insights as ci\n\n" + notebookExamples[i]),
+      );
+      group("author", (i) => {
+        const [, file, body, note] = author[i];
+        $("authorExample").innerHTML =
+          `<div class="strip"><code>${file}</code></div><pre style="border-radius:0">${esc(body)}</pre><div class="footnote">${note}</div>`;
+      });
+      $("measurement").onchange = $("detector").onchange = changeModel;
+      $("chosen").onchange = $("bright").onchange = () => {
+        stopPlay();
+        drawFlashes();
+      };
+      $("play").onclick = replay;
+      changeModel();
+      function download(filename, contents, type) {
+        const url = URL.createObjectURL(new Blob([contents], { type }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }
+      for (const id of umlIds) {
+        $("svg-" + id).onclick = () => download(id + ".svg", diagramSvg(id), "image/svg+xml");
+        $("puml-" + id).onclick = () => download(id + ".puml", plant(id), "text/plain");
+        $("all-" + id).onclick = () => download("architecture.puml", allUml(), "text/plain");
+        const btn = document.querySelector(`[data-zoom="${id}"]`);
+        btn.onclick = () => {
+          const on = $("fig-" + id).classList.toggle("zoom");
+          btn.setAttribute("aria-pressed", String(on));
+          btn.innerHTML = icon("zoom") + (on ? "Fit" : "Zoom");
+        };
+      }
+      function menu(on) {
+        document.body.classList.toggle("open", on);
+        $("menu").setAttribute("aria-expanded", String(on));
+      }
+      $("menu").onclick = () => menu(!document.body.classList.contains("open"));
+      $("shade").onclick = () => menu(false);
+      $("navigation").onclick = (event) => {
+        if (event.target.closest("a")) menu(false);
+      };
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.body.classList.contains("open")) {
+          menu(false);
+          $("menu").focus();
+        }
+      });
+      function show() {
+        const entry = pages.find(([id]) => id === location.hash.slice(1)) || pages[0];
+        const [current, title] = entry;
+        stopPlay();
+        drawFlashes();
+        menu(false);
+        document.title = title + " · Constellation Insights";
+        pages.forEach(([id]) => ($("page-" + id).hidden = current !== id));
+        for (const a of $("navigation").querySelectorAll("a")) {
+          if (a.hash === "#" + current) {
+            a.setAttribute("aria-current", "page");
+            if (
+              a.offsetTop < $("navigation").scrollTop ||
+              a.offsetTop + a.clientHeight > $("navigation").scrollTop + $("navigation").clientHeight
+            )
+              $("navigation").scrollTop = a.offsetTop - 90;
+          } else a.removeAttribute("aria-current");
+        }
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener("hashchange", show);
+      $("print").onclick = () => window.print();
+      window.addEventListener("beforeprint", () => {
+        stopPlay();
+        drawFlashes();
+      });
+      show();
+    </script>
+  </body>
+</html>

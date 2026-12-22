@@ -13,7 +13,7 @@ name = "Peak flash energy"
 description = "Highest GLM energy in each six-hour interval of the sparse weekly sample."
 kind = "series"
 pages = ["lightning", "weather"]
-entrypoint = "dataviz.aggregations:compute"
+entrypoint = "constellation_insights.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/lightning"
@@ -28,16 +28,16 @@ statistic = "max"
 From the repository root, validate the definitions, try the computation in an unpublished session and then publish on the current observations. These commands use an initialized repository and require no new provider downloads.
 
 ```sh
-uv run --locked dataviz validate
-uv run --locked dataviz derive --dry-run
-uv run --locked dataviz derive
+uv run --locked constellation-insights validate
+uv run --locked constellation-insights derive --dry-run
+uv run --locked constellation-insights derive
 ```
 
 After the server picks up the new snapshot, open **Products** and select **Peak flash energy**. Use **Load new data** if you are interacting with the old snapshot. **Analyze** opens the series in marimo on the local server.
 
 - Use a lowercase identifier starting with a letter. Digits and underscores are allowed after the first character. Each `id@major.minor.patch` must be unique. To compare two versions, keep their manifests in separate subdirectories.
 - Choose one or more pages from `weather`, `lightning`, `fire`, `earthquake`, `space_weather` and `volcanology`. Each input maps an argument name to a [source group](../README.md#read-and-combine-data). Products with missing inputs are omitted from the publication.
-- The [shared aggregation](../src/dataviz/aggregations.py) uses bins aligned to the start of the orbital clock. Choose a positive integer number of hours that divides 168. Use `closed = "left"` for [start, end) or `"right"` for (start, end]. Match the observation feed's cutoff convention.
+- The [shared aggregation](../src/constellation_insights/publishing/aggregations.py) uses bins aligned to the start of the orbital clock. Choose a positive integer number of hours that divides 168. Use `closed = "left"` for [start, end) or `"right"` for (start, end]. Match the observation feed's cutoff convention.
 - Supported statistics include `min`, `max`, `mean` and `median`. [Below](weather_freezing/algorithm.toml) uses a numeric threshold and reports a percentage. [Unique notices](volcano_notices/algorithm.toml) counts distinct report URLs across volcanoes.
 - Set `platform = "GOES-19"` in the parameters to use the readings of one platform. A feed can hold two satellites that see different ground or measure a different field, and one number across both would describe neither. The name has to match the label in the records. Intervals without that platform stay empty. [Flash rate](lightning_rate/algorithm.toml) is an example. Copy it for another satellite.
 - Set `fewest = 30` to leave an interval blank when it holds fewer readings. [Solar wind speed](space_weather_wind/algorithm.toml) asks for half of the 60 minutes in an hour.
@@ -46,7 +46,7 @@ After the server picks up the new snapshot, open **Products** and select **Peak 
 
 Copy [storm_detection](storm_detection/) to a sibling directory, then change the identifier or version. Its [manifest](storm_detection/algorithm.toml) declares the input and clustering parameters. To change only the distance, time gap or minimum flash count, edit those parameters. To replace the algorithm, edit the copied [compute.py](storm_detection/compute.py).
 
-Omit `entrypoint` to load the local `compute.py`. Implement `compute(inputs, parameters)` with a dictionary of named xarray datasets and a dictionary of parameters. Return one xarray dataset. The [publisher](../src/dataviz/products.py) checks the result before the commit.
+Omit `entrypoint` to load the local `compute.py`. Implement `compute(inputs, parameters)` with a dictionary of named xarray datasets and a dictionary of parameters. Return one xarray dataset. The [publisher](../src/constellation_insights/publishing/products.py) checks the result before the commit.
 
 | Kind | Output expected by the viewer |
 | --- | --- |
@@ -58,8 +58,8 @@ The sample detector uses the regions of the storm replay: four saved cases of on
 ## Use products in any notebook
 
 ```python
-from dataviz import plots
-from dataviz.store import Atlas
+from constellation_insights.ui import plots
+from constellation_insights.storage.store import Atlas
 
 atlas = Atlas()
 available = atlas.products("lightning")
@@ -74,6 +74,6 @@ Display a figure as the last expression of a marimo cell. For reproducibility, p
 
 ## Publication and scheduling
 
-`dataviz refresh` and `dataviz ingest` publish source groups, the product catalog and `derived/<id>/<version>` outputs together. A failed calculation leaves the previous snapshot available. Run `dataviz derive` or `dataviz.jobs.derive()` to update products alone. An unchanged publication reuses its snapshot.
+`constellation-insights refresh` and `constellation-insights ingest` publish source groups, the product catalog and `derived/<id>/<version>` outputs together. A failed calculation leaves the previous snapshot available. Run `constellation-insights derive` or `constellation_insights.publishing.jobs.derive()` to update products alone. An unchanged publication reuses its snapshot.
 
 The catalog records the manifest, input checksums and the hash of the entrypoint file. Bump the version when changing imported helpers because the publisher does not hash dependencies. Removing a recipe drops it from the next publication. Older snapshots keep their products. The `--algorithms` option replaces the entire registry for the run. Only use trusted directories because the publisher executes Python, including during a derive dry run. Readers load stored arrays without executing recipe code.

@@ -19,10 +19,10 @@ app = marimo.App(
 def _():
     import marimo as mo
 
-    from dataviz import plots
-    from dataviz.catalog import STUDIES
-    from dataviz.live import watch_snapshots
-    from dataviz.studio import studio_views
+    from constellation_insights.config.catalog import STUDIES
+    from constellation_insights.storage.live import watch_snapshots
+    from constellation_insights.ui import plots
+    from constellation_insights.ui.studio import studio_views
 
     return STUDIES, mo, plots, studio_views, watch_snapshots
 
@@ -57,8 +57,9 @@ def _(atlas, plots, study_key):
 
 @app.cell
 def _(dashboard, studio_views):
-    observations_view, presentation, bulletin = studio_views(dashboard)
-    return bulletin, observations_view, presentation
+    observations_view, briefing, bulletin = studio_views(dashboard)
+    presentation = briefing  # Keep existing Python consumers compatible.
+    return briefing, bulletin, observations_view, presentation
 
 
 if __name__ == "__main__":

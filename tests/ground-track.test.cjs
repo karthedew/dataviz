@@ -6,11 +6,25 @@ const vm = require("node:vm");
 
 const atlas = vm.createContext({ icon: String });
 for (const file of ["globe.js", "ground-track.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), atlas);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), atlas);
 }
 const { groundTrackPeriod, groundTrackSegment, mountGroundTrack, orbitPosition } = atlas;
 const { satellites, step_seconds } = require("../data/orbits.json");
 const step = step_seconds * 1000;
+
+test("a historic replay interpolates between samples but never across missing weeks", () => {
+  const start = Date.UTC(2026, 11, 10);
+  const sat = {positions: [[0,0,1], [0,0,2], [0,0,3], [0,0,4]]};
+  const clock = atlas.orbitClock({start: new Date(start).toISOString(), segments: [
+    {start, end:start + step, offset:0, stop:2},
+    {start:start + 8 * step, end:start + 9 * step, offset:2, stop:4},
+  ]}, [sat], step);
+  assert.equal(clock(start - step), null);
+  assert.equal(orbitPosition(sat, clock(start + step / 2))[2], 1.5);
+  assert.equal(clock(start + 2 * step), null);
+  assert.equal(orbitPosition(sat, clock(start + 8 * step))[2], 3);
+  assert.equal(orbitPosition(sat, clock(start))[2], 1);
+});
 
 test("an unavailable period never produces an invented path", () => {
   const positions = [[0, 0, 0], [1, 1, 1]];

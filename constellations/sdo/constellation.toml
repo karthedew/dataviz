@@ -14,18 +14,22 @@ wings = 2
 panels = 3
 
 [instruments.AIA]
+slug = "aia"
 name = "Atmospheric Imaging Assembly"
 description = "Solar atmosphere and corona"
 
 [instruments.HMI]
+slug = "hmi"
 name = "Helioseismic and Magnetic Imager"
 description = "Solar oscillations and magnetic fields"
 
 [instruments.EVE]
+slug = "eve"
 name = "Extreme Ultraviolet Variability Experiment"
 description = "Solar extreme ultraviolet irradiance"
 
 [satellites.36395]
+soh_notebook = "notebooks/soh/sdo/notebook.py"
 name = "SDO"
 aliases = ["Solar Dynamics Observatory"]
 summary = "NASA’s Solar Dynamics Observatory studies the Sun and its magnetic field. Its inclined geosynchronous orbit traces a figure eight relative to Earth about once a day."

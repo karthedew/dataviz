@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/ephemeris.js"), "utf8"),
+  fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/ephemeris.js"), "utf8"),
   context,
 );
 const { sunAt, solarElevation } = context;
@@ -61,7 +61,7 @@ test("crossing the dateline wraps longitude without flipping the light vector", 
   assert.ok(before.x * after.x + before.y * after.y + before.z * after.z > 0.9999);
 });
 
-const globe = fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/globe.js"), "utf8");
+const globe = fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/globe.js"), "utf8");
 vm.runInContext(globe, context);
 
 test("the orthographic light rotates with the camera and matches the local elevation", () => {
@@ -90,7 +90,7 @@ test("a standalone globe without the ephemeris can still provide a unit light ve
 test("the Sun in the paired view is overhead at the subsolar point at every epoch", () => {
   for (const file of ["vendor/three.js", "solar.js"]) {
     vm.runInContext(
-      fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"),
+      fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"),
       context,
     );
   }

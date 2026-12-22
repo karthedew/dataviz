@@ -15,7 +15,7 @@ context = ["celestrak_gp/elements"]
 
 # One query per satellite, and none for those that constellations/ switches off. A
 # group query would return them too. A new satellite needs its number here, and
-# `dataviz validate` says so.
+# `constellation-insights validate` says so.
 [[request]]
 format = "json"
 urls = ["https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=json"]
@@ -51,7 +51,7 @@ title = "Satellite positions"
 frame = "earth"
 key = ["platform", "time"]
 primary = "elevation"
-keep = "30d"
+keep = "forever"
 cadence = "1m"
 health = "modelled"
 sampling = { design = "complete", note = "Computed with SGP4 from tracking data, not reported by the satellite." }

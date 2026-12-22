@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const file = path.join(__dirname, "../src/dataviz/assets/solar-disk.js");
+const file = path.join(__dirname, "../src/constellation_insights/assets/solar-disk.js");
 function diskContext(overrides = {}) {
   const ctx = vm.createContext({
     dateLabel: (ms) => new Date(ms).toISOString(),

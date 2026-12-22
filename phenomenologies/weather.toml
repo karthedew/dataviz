@@ -9,3 +9,8 @@ mode = "stations"
 overview = "on"
 sources = ["observations/weather", "observations/wind_speed", "observations/dewpoint", "observations/pressure"]
 instruments = ["TEMP"]
+
+[products.temperatures]
+title = "Air temperatures"
+source = "observations/weather"
+geometry = "points"

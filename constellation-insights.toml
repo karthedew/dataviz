@@ -1,0 +1,45 @@
+# Only [[app.pages]] entries appear in the hosted notebook menu.
+[app]
+title = "Constellation Insights"
+shell = "atlas"
+# Satellites in Bodies and at /soh/<NORAD ID>/. Collection has its own settings.
+constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
+
+# Products on the Overview globe and map, in this order. Visitors can toggle them.
+[app.atlas]
+layers = [
+    { product = "lightning.flashes", visible = true },
+    { product = "lightning.storm_cells", visible = false },
+    { product = "fire.detections", visible = true },
+    { product = "weather.temperatures", visible = true },
+    { product = "earthquake.epicenters", visible = true },
+]
+
+[[app.pages]]
+id = "lightning"
+title = "Lightning"
+notebook = "notebooks/phenomenologies/lightning/notebook.py"
+
+[[app.pages]]
+id = "fire"
+title = "Fire"
+notebook = "notebooks/phenomenologies/fire/notebook.py"
+
+[[app.pages]]
+id = "space_weather"
+title = "Space Weather"
+notebook = "notebooks/phenomenologies/space_weather/notebook.py"
+
+[app.state.window]
+kind = "time_range"
+# UTC coverage of the bundled replay and notebook samples. The end is exclusive.
+start = 2026-12-09T04:00:00Z
+end = 2026-12-16T04:00:00Z
+label = "Time window"
+options = ["6h", "24h", "3d", "7d"]
+default = "24h"
+persist = true
+
+# Optional science preview. Omit deploy.phenomenologies to preview all manifests.
+[deploy]
+organization = "constellation-insights"

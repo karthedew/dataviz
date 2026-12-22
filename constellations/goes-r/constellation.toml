@@ -18,36 +18,50 @@ panels = 5
 
 # https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf
 [instruments.ABI]
+slug = "abi"
 name = "Advanced Baseline Imager"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "Clouds, smoke and hot spots"
 
 [instruments.GLM]
+slug = "glm"
 name = "Geostationary Lightning Mapper"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "In-cloud and cloud-to-ground flashes"
 
 [instruments.EXIS]
+slug = "exis"
 name = "Extreme Ultraviolet and X-ray Irradiance Sensors"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "Solar radiation and flare intensity"
 aliases = ["XRS"]
 
 [instruments.SUVI]
+slug = "suvi"
 name = "Solar Ultraviolet Imager"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "Ultraviolet images of the Sun’s corona"
 
 [instruments.SEISS]
+slug = "seiss"
 name = "Space Environment In-Situ Suite"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "Protons, electrons and heavy ions at the satellite"
 
 [instruments.MAG]
+slug = "mag"
 name = "Magnetometer"
+url = "https://www.goes-r.gov/downloads/resources/documents/GOES-RSeriesDataBook.pdf"
 description = "Magnetic field at the satellite"
 
 [satellites.60133]
+soh_notebook = "notebooks/soh/goes_19/notebook.py"
 name = "GOES-19"
 summary = "As GOES East, GOES-19 tracks storms and lightning across the Americas and the Atlantic. It also watches the Sun for flares."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"
 
 [satellites.51850]
+soh_notebook = "notebooks/soh/goes_18/notebook.py"
 name = "GOES-18"
 summary = "As GOES West, GOES-18 tracks storms over the Pacific and detects wildfire hotspots and smoke across western North America."
 url = "https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites"

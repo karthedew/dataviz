@@ -10,7 +10,7 @@ const frame = vm.createContext({
 });
 frame.global = frame.self = frame;
 for (const file of ["vendor/cesium.js", "vendor/three.js", "globe.js", "tiles.js", "terrain.js", "cesium-globe.js", "space.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", file), "utf8"), frame, {filename: file});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file), "utf8"), frame, {filename: file});
 }
 
 test("Cesium enables day/night and relief shading without vertex normals", () => {
@@ -167,9 +167,11 @@ test("tilt, rotation and zoom keep the elevated target centered without moving s
   ground = 350;
   assert.deepEqual(view.project(lon, lat, 1.1), satellite);
   ground = 4350;
-  el.onpointerdown({ target: { closest() {} }, clientX: 0, clientY: 0, shiftKey: true });
-  el.onpointermove({clientX: -100, clientY: -100});
-  el.onlostpointercapture();
+  el.onpointerdown({ target: { closest() {} }, clientX: 0, clientY: 0, shiftKey: true,
+    pointerId:1, button:0, preventDefault() {},
+  });
+  el.onpointermove({clientX: -100, clientY: -100, pointerId:1});
+  el.onlostpointercapture({pointerId:1});
   assert.equal(last.tilt, 75);
   assert.equal(last.heading, 325);
   centered();
@@ -183,4 +185,64 @@ test("tilt, rotation and zoom keep the elevated target centered without moving s
   view.orient(75, 90);
   assert.ok(frame.Cesium.Cartographic.fromCartesian(meters()).height > 5449);
   centered();
+});
+
+test("dragging from a satellite label moves Earth and the next drag works after release or cancellation", () => {
+  const camera = new frame.THREE.PerspectiveCamera(38, 1, 0.00001, 120);
+  let view, captured;
+  const world = {camera, scene:new frame.THREE.Scene(), w:1280, h:560, ready:true,
+    update() { view.paint(0); }, paint() {}, elevation() { return 0; },
+  };
+  frame.createCesiumWorld = () => world;
+  const el = {setPointerCapture(id) { captured = {target:this, id}; }};
+  const marker = {
+    matches: selector => selector === ".craft",
+    classList:{contains: name => name === "craft"},
+    closest: selector => /button|\.craft/.test(selector) && !selector.includes(":not(.craft)") ? marker : null,
+    setPointerCapture(id) { captured = {target:this, id}; },
+  };
+  const label = {closest: marker.closest};
+  view = frame.createSpaceView(el, {
+    center:[22, -92], sats:[], layout:() => ({x:640, y:274, r:215}),
+  });
+  view.paint(0);
+  for (const end of ["pointerup", "pointercancel"]) {
+    let prevented = false;
+    const event = {target:label, clientX:100, clientY:100, pointerId:1, button:0, buttons:1,
+      preventDefault() { prevented = true; },
+    };
+    const before = camera.position.clone();
+    el.onpointerdown(event);
+    el.onpointermove({...event, clientX:109, clientY:106});
+    assert.ok(camera.position.distanceTo(before) > 1e-6, "marker-origin drag rotates Earth");
+    assert.equal(prevented, true, "handled drag suppresses browser focus and selection defaults");
+    assert.equal(captured.target, marker, "capture retains the marker as the target for a stationary tap");
+    const ownPointer = camera.position.clone();
+    el.onpointermove({...event, pointerId:2, clientX:160, clientY:160});
+    assert.deepEqual(camera.position, ownPointer, "another pointer cannot move the active drag");
+    el["on" + end]?.({...event, pointerId:2, buttons:0});
+    el.onpointermove({...event, clientX:115, clientY:110});
+    assert.ok(camera.position.distanceTo(ownPointer) > 1e-6, "another pointer cannot release the active drag");
+    el["on" + end]?.({...event, buttons:0});
+    const released = camera.position.clone();
+    el.onpointermove({...event, clientX:160, clientY:160, buttons:0});
+    assert.deepEqual(camera.position, released, "movement after release does not keep dragging");
+    // Browsers implicitly release capture on pointerup and pointercancel.
+    el.onlostpointercapture({...event, buttons:0});
+  }
+  for (const tag of ["button", "a"]) {
+    const control = {classList:{contains:() => false}};
+    const target = {closest: selector => selector.split(/,\s*/).includes(tag) ? control : null};
+    let prevented = false;
+    const event = {target, clientX:100, clientY:100, pointerId:1, button:0, buttons:1,
+      preventDefault() { prevented = true; },
+    };
+    captured = null;
+    const before = camera.position.clone();
+    el.onpointerdown(event);
+    el.onpointermove({...event, clientX:130, clientY:130});
+    assert.deepEqual(camera.position, before, `ordinary ${tag} controls do not start camera drag`);
+    assert.equal(prevented, false, `ordinary ${tag} controls retain their default behavior`);
+    assert.equal(captured, null);
+  }
 });

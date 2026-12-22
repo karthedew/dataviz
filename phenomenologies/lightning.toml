@@ -14,3 +14,19 @@ instruments = ["GLM"]
 name = "Thunderstorms"
 group = "storms"
 tag = "storm"
+
+[products.flashes]
+title = "Flashes"
+source = "observations/lightning"
+geometry = "points"
+
+[products.storm_cells]
+title = "Storm cells"
+source = "derived/storm_detection@1.0.0"
+geometry = "outlines"
+symbol = "ring"
+
+[products.flash_energy]
+title = "Median flash energy"
+source = "derived/lightning_energy@1.0.0"
+geometry = "none"

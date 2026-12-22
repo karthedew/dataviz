@@ -8,7 +8,7 @@ const ui = vm.createContext({
   esc: (s) => String(s).replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
   number: String,
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets/study-plots.js"), "utf8"), ui);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/study-plots.js"), "utf8"), ui);
 
 function matrixRow(html, label) {
   const row = html.split('class="cmp-matrix"')[1].split(`scope="row">${label}</th>`)[1].split("</tr>")[0];
@@ -88,7 +88,7 @@ test("minimum changes rebin daily quartiles, retain gaps and inspect the origina
     dateLabel: ms => new Date(ms).toISOString().slice(0, 10),
   });
   for (const asset of ["study-plots.js", "science.js"])
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/dataviz/assets", asset), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", asset), "utf8"), context);
   context.setAnalysisParameter = () => {};
   const rows = [-100, 1, 2, 3, 4, 5, 6, 7, 99].map((value, i) => ({
     time: Date.UTC(2026, 11, i < 4 ? 25 : 27),

@@ -1,0 +1,38 @@
+title = "Fire & Thermal Anomalies"
+icon = "flame"
+accent = "#ff985d"
+order = 30
+summary = "Radiative power across sampled detections."
+window = "24h"
+windows = ["6h", "24h", "3d", "7d"]
+caveats = ["Counts describe the selected sample only."]
+
+[reads]
+detections = "phenomenologies/fire/merged/detections"
+
+[[metric]]
+id = "count"
+label = "Sampled detections"
+stat = "count"
+
+[[metric]]
+id = "median"
+label = "Median"
+stat = "median"
+field = "frp"
+unit = "MW"
+
+[[metric]]
+id = "peak"
+label = "Highest"
+stat = "max"
+field = "frp"
+unit = "MW"
+
+[[panel]]
+id = "distribution"
+kind = "hist"
+title = "Radiative power (MW)"
+x = "frp"
+bin = 0.25
+xscale = "log"

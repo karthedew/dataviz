@@ -6,10 +6,79 @@ import icechunk as ic
 import numpy as np
 import pytest
 import xarray as xr
+import zarr
 
-from dataviz import plots
-from dataviz.history import RangeAtlas, publications, slices, utc
-from dataviz.store import Atlas
+from constellation_insights.storage.history import RangeAtlas, publications, slices, utc
+from constellation_insights.storage.store import Atlas
+from constellation_insights.ui import plots
+
+
+@pytest.mark.parametrize(
+    "entrypoint",
+    (
+        "constellation_insights.aggregations:compute",
+        "constellation_insights.publishing.aggregations:compute",
+    ),
+)
+def test_published_aggregation_catalogs_rebin_at_custom_range_edges(entrypoint):
+    repo = ic.Repository.create(ic.in_memory_storage())
+    session = repo.writable_session("main")
+    group = "derived/fire_peak/1.0.0"
+    root = zarr.open_group(session.store, mode="a")
+    root.attrs["products"] = [
+        {
+            "id": "fire_peak",
+            "version": "1.0.0",
+            "group": group,
+            "entrypoint": entrypoint,
+            "inputs": {"observations": "observations/fire", "clock": "orbits"},
+            "parameters": {"hours": 1, "closed": "right", "statistic": "max"},
+        }
+    ]
+    observations = xr.Dataset(
+        {"value": ("obs", [900.0, 5.0, 7.0, 800.0])},
+        coords={
+            "time": (
+                "obs",
+                np.array(
+                    [
+                        "2026-12-15T00:15",
+                        "2026-12-15T00:30",
+                        "2026-12-15T01:30",
+                        "2026-12-15T02:30",
+                    ],
+                    dtype="datetime64[m]",
+                ),
+            )
+        },
+        attrs={"agency": "NASA", "variable": "Radiative power", "unit": "MW"},
+    )
+    observations.to_zarr(
+        session.store, group="observations/fire", mode="w", consolidated=False
+    )
+    weekly = xr.Dataset(
+        {"value": ("time", [900.0, 7.0, 800.0]), "count": ("time", [2, 1, 1])},
+        coords={
+            "time": np.array(
+                ["2026-12-15T00:00", "2026-12-15T01:00", "2026-12-15T02:00"],
+                dtype="datetime64[m]",
+            )
+        },
+        attrs={"title": "Published peak power"},
+    )
+    weekly.to_zarr(session.store, group=group, mode="w", consolidated=False)
+    snapshot = session.commit("Published catalog before or after package migration")
+    start, end = utc("2026-12-15T00:30Z"), utc("2026-12-15T02:30Z")
+    view = RangeAtlas(repo, {"2026-12-16T00:00Z": snapshot}, start, end)
+    selected = view.read(group)
+    np.testing.assert_array_equal(selected.value.values, [5.0, 7.0])
+    np.testing.assert_array_equal(selected["count"].values, [1, 1])
+    np.testing.assert_array_equal(
+        selected.time.values,
+        np.array(["2026-12-15T00:30", "2026-12-15T01:30"], dtype="datetime64[m]"),
+    )
+    assert selected.attrs["title"] == "Published peak power"
+    assert view.products()[0]["entrypoint"] == entrypoint
 
 
 def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():
@@ -30,6 +99,16 @@ def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():
         ds.to_zarr(
             session.store, group="observations/earthquake", mode="w", consolidated=False
         )
+        # A track includes its final boundary for interpolation, unlike a reading.
+        track = xr.Dataset(
+            {"alt": (("satellite", "time"), np.full((1, 169), day))},
+            coords={
+                "satellite": ["42"],
+                "time": np.append(times, times[-1] + np.timedelta64(1, "h")),
+            },
+            attrs={"step_seconds": 3600, "catalog": [{"id": "42"}]},
+        )
+        track.to_zarr(session.store, group="orbits", mode="w", consolidated=False)
         cuts[cutoff.isoformat()] = session.commit(str(day))
     selected = RangeAtlas(repo, cuts, start, end)
     rows = selected.study("earthquake")
@@ -38,8 +117,34 @@ def test_month_from_overlapping_weekly_publications_preserves_each_hour_once():
     assert (np.diff(rows.time.values) == np.timedelta64(1, "h")).all()
     assert rows.time.values[0] == np.datetime64("2026-12-15")
     assert rows.time.values[-1] == np.datetime64("2027-01-13T23:00")
+    tracks = selected.read("orbits")
+    assert tracks.sizes["time"] == 721
+    np.testing.assert_array_equal(tracks.time.values[:-1], rows.time.values)
+    np.testing.assert_array_equal(tracks.alt.values[0, :-1], rows.value.values)
+    assert tracks.time.values[-1] == np.datetime64("2027-01-14")
     with pytest.raises(ValueError, match="30 days"):
         slices(cuts, start - timedelta(minutes=1), end)
+
+
+def test_regional_replay_combines_imported_and_live_instrument_metadata():
+    from types import SimpleNamespace
+
+    def source(day, **labels):
+        ds = xr.Dataset(
+            {"value": ("obs", [1.5])},
+            coords={"time": ("obs", [np.datetime64(day)])},
+        ).assign_coords({k: ("obs", [v]) for k, v in labels.items()})
+        return SimpleNamespace(volcano_observations=lambda slug: ds)
+
+    start, join, end = map(utc, ("2026-12-10", "2026-12-11", "2026-12-12"))
+    view = SimpleNamespace(
+        parts=[
+            (start, join, source("2026-12-10", instrument="VIIRS")),
+            (join, end, source("2026-12-11")),
+        ]
+    )
+    rows = RangeAtlas.volcano_observations(view, "fire")
+    assert rows.instrument.values.tolist() == ["VIIRS", ""]
 
 
 def test_history_clips_plots_products_and_event_catalogs_to_the_same_range():
