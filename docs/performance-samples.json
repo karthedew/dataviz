@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "date_local": "2026-12-21",
+  "notes": [
+    "Development machine, bundled24h sample, seven measured runs. No production percentile or complete-page performance claim.",
+    "Browser samples include CUA overhead and do not wait for remote imagery. No outlier was discarded.",
+    "Browser after samples cover notebook compression only, before the clustering optimization.",
+    "CPU comparison alternates original and optimized detector in one process with one warmup pair; test suites stopped.",
+    "HTTP transfer bypasses browser cache; session URLs omitted because they expire."
+  ],
+  "browser_milestones": {
+    "lightning_notebook": "Model text",
+    "lightning_map": "Zoom in control",
+    "fire_notebook": "Selected anomaly heading",
+    "fire_map": "Settings control",
+    "space_weather": "Solar Play button"
+  },
+  "browser_samples_ms": {
+    "before_compression": {
+      "lightning_notebook": [
+        1146,
+        1164,
+        1247,
+        1183,
+        1146,
+        1378,
+        1307
+      ],
+      "lightning_map": [
+        1391,
+        1374,
+        1416,
+        1395,
+        1352,
+        1592,
+        1485
+      ],
+      "fire_notebook": [
+        986,
+        1127,
+        769,
+        769,
+        968,
+        792,
+        782
+      ],
+      "fire_map": [
+        1336,
+        1346,
+        964,
+        972,
+        1172,
+        993,
+        980
+      ],
+      "space_weather": [
+        806,
+        883,
+        933,
+        885,
+        1045,
+        904,
+        781
+      ]
+    },
+    "after_compression": {
+      "lightning_notebook": [
+        1897,
+        1447,
+        1382,
+        1431,
+        1484,
+        1507,
+        1420
+      ],
+      "lightning_map": [
+        2163,
+        1636,
+        1618,
+        1639,
+        1720,
+        1720,
+        1642
+      ],
+      "fire_notebook": [
+        3695,
+        864,
+        726,
+        745,
+        729,
+        714,
+        873
+      ],
+      "fire_map": [
+        3940,
+        1043,
+        901,
+        925,
+        905,
+        961,
+        1046
+      ],
+      "space_weather": [
+        867,
+        894,
+        795,
+        953,
+        919,
+        956,
+        860
+      ]
+    }
+  },
+  "http": {
+    "before": {
+      "status": 200,
+      "transfer": {
+        "median_ms": 4.683,
+        "min_ms": 4.012,
+        "max_ms": 4.918,
+        "samples_ms": [
+          4.744,
+          4.012,
+          4.868,
+          4.683,
+          4.173,
+          4.918,
+          4.543
+        ]
+      },
+      "wire_bytes": [
+        148025,
+        148025,
+        148025,
+        148025,
+        148025,
+        148025,
+        148025
+      ],
+      "decoded_bytes": [
+        148025,
+        148025,
+        148025,
+        148025,
+        148025,
+        148025,
+        148025
+      ],
+      "content_encoding": "identity",
+      "cache_control": "max-age=86400",
+      "asset": "workspace runtime"
+    },
+    "after": [
+      {
+        "status": 200,
+        "transfer": {
+          "median_ms": 5.556,
+          "min_ms": 5.319,
+          "max_ms": 7.119,
+          "samples_ms": [
+            7.119,
+            5.64,
+            5.478,
+            5.319,
+            5.325,
+            5.556,
+            5.957
+          ]
+        },
+        "wire_bytes": [
+          49729,
+          49729,
+          49729,
+          49729,
+          49729,
+          49729,
+          49729
+        ],
+        "decoded_bytes": [
+          148025,
+          148025,
+          148025,
+          148025,
+          148025,
+          148025,
+          148025
+        ],
+        "content_encoding": "gzip",
+        "cache_control": "max-age=86400",
+        "asset": "workspace runtime"
+      },
+      {
+        "status": 200,
+        "transfer": {
+          "median_ms": 5.106,
+          "min_ms": 5.046,
+          "max_ms": 5.257,
+          "samples_ms": [
+            5.188,
+            5.106,
+            5.081,
+            5.169,
+            5.046,
+            5.063,
+            5.257
+          ]
+        },
+        "wire_bytes": [
+          41435,
+          41435,
+          41435,
+          41435,
+          41435,
+          41435,
+          41435
+        ],
+        "decoded_bytes": [
+          168501,
+          168501,
+          168501,
+          168501,
+          168501,
+          168501,
+          168501
+        ],
+        "content_encoding": "gzip",
+        "cache_control": "max-age=86400",
+        "asset": "Fire Earth document"
+      }
+    ]
+  },
+  "clustering": {
+    "comparison": "same process, alternating implementations, one warmup then seven pairs",
+    "all_model_results_identical": true,
+    "measurements": {
+      "before": {
+        "output_bytes": [
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014
+        ],
+        "detector": {
+          "median_ms": 58.774,
+          "min_ms": 55.149,
+          "max_ms": 71.731,
+          "samples_ms": [
+            60.811,
+            56.155,
+            59.049,
+            58.774,
+            71.731,
+            57.976,
+            55.149
+          ]
+        },
+        "notebook": {
+          "median_ms": 227.791,
+          "min_ms": 217.581,
+          "max_ms": 239.982,
+          "samples_ms": [
+            221.136,
+            217.581,
+            235.86,
+            227.791,
+            219.802,
+            230.924,
+            239.982
+          ]
+        }
+      },
+      "after": {
+        "output_bytes": [
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014,
+          1716014
+        ],
+        "detector": {
+          "median_ms": 11.165,
+          "min_ms": 10.492,
+          "max_ms": 11.404,
+          "samples_ms": [
+            10.492,
+            11.0,
+            10.94,
+            11.331,
+            11.176,
+            11.165,
+            11.404
+          ]
+        },
+        "notebook": {
+          "median_ms": 179.286,
+          "min_ms": 166.602,
+          "max_ms": 296.624,
+          "samples_ms": [
+            179.286,
+            166.602,
+            178.013,
+            184.384,
+            296.624,
+            190.507,
+            171.998
+          ]
+        }
+      }
+    }
+  }
+}

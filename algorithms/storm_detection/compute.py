@@ -18,10 +18,20 @@ def _clusters(rows, xyz, times, radius_km, max_gap_seconds):
     """
     # Great-circle distance is monotone in chord distance on the unit sphere.
     limit = 2 * sin(radius_km / (2 * EARTH_KM))
-    gap = np.timedelta64(max_gap_seconds, "s")
+    # The observations already use microseconds. Compare Python integers in this
+    # hot loop instead of allocating NumPy timedelta scalars for every active
+    # seed at every flash. Keep NaT isolated, as a timedelta comparison does.
+    ticks = times.astype("int64").tolist()
+    missing = np.iinfo(np.int64).min
+    gap = max_gap_seconds * 1_000_000
     groups, active = [], []
     for i in rows:
-        active = [g for g in active if times[i] - times[g[-1]] <= gap]
+        now = ticks[i]
+        active = (
+            [g for g in active if ticks[g[-1]] != missing and now - ticks[g[-1]] <= gap]
+            if now != missing
+            else []
+        )
         nearest = min(active, key=lambda g: dist(xyz[i], xyz[g[0]]), default=None)
         if nearest is None or dist(xyz[i], xyz[nearest[0]]) > limit:
             nearest = []

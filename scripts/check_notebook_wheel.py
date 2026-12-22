@@ -54,6 +54,11 @@ default = "24h"
             "data/samples/space_weather.json",
             "data/samples/solar_wind.json",
             "data/samples/imf_bz.json",
+            "data/samples/weather.json",
+            "data/samples/earthquake.json",
+            "data/stations.json",
+            "data/volcanoes.json",
+            "data/volcano_events.json",
             "algorithms/storm_detection/compute.py",
             *(recipe.relative_to(ROOT) for recipe in recipes),
         ):
@@ -136,7 +141,7 @@ html = defs["observations_view"]._repr_html_()
 assert html.count('class="ci-workspace"') == 1
 assert 'class="ci-study"' in html and '<ci-frame' in html
 assert fire.panels.distribution._repr_html_() in html
-for name in ("lightning", "space_weather"):
+for name in ("lightning", "space_weather", "weather", "earthquake", "volcanology"):
     notebook = runpy.run_path(f"notebooks/phenomenologies/{name}/notebook.py")["app"]
     _, outputs = notebook.run()
     html = outputs["observations_view"]._repr_html_()
@@ -146,11 +151,16 @@ for name in ("lightning", "space_weather"):
         assert '<ci-frame' in html and '<ci-table' in html
         assert outputs["source"].flashes.sizes["obs"] > 0
         assert len(outputs["events"]) > 0
-    else:
+    elif name == "space_weather":
         assert '<ci-disk' in html and '<ci-space-weather-forecast' in html
         assert '<ci-planetary-kp' in html and '<ci-solar-activity' in html
         assert len(outputs["week"].kp["days"]) == 7
         assert len(outputs["flares"]) > 0
+    else:
+        assert '<ci-frame' in html
+        for presentation in ("briefing", "bulletin"):
+            report = outputs.get(presentation, outputs.get(presentation + "_view"))
+            assert 'class="ci-study"' in report._repr_html_()
 for module in (
     "storage.store", "storage.lake", "storage.archive", "storage.history",
     "storage.live", "storage.reads", "storage.polaris", "config.catalog",

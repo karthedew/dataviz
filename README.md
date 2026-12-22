@@ -30,15 +30,19 @@ Run `uv run ci app` and open [the globe](http://127.0.0.1:8766/). Use **Bodies**
 explore satellites and ground stations. Click a satellite to see its mission and instruments,
 and follow **State of Health** to its health grid. The toolbar calendar sets the UTC interval
 for the globe and notebooks. Choose a preset or enter exact start and end times, then click
-**Apply time range**. Open **Phenomenologies** to run Lightning, Fire or Space Weather. A
-notebook fills the area below the toolbar. Lightning offers **Observations**, **Models**,
-**Briefing** and **Bulletin** views. Click the application title to return to the globe with
+**Apply time range**. Open **Phenomenologies** for Weather, Lightning, Fire, Earthquakes,
+Space Weather or Volcanology. Each notebook fills the area below the toolbar.
+Weather, Earthquakes and Volcanology also offer **Briefing** and **Bulletin** views;
+Earthquakes includes **Story**, and Lightning includes **Models**.
+Click the application title to return to the globe with
 its camera, layers and replay cursor as you left them.
 
 The [app declaration](constellation-insights.toml) selects the globe shell and defines
 the notebook menu and shared choices. See [Compose a notebook application](docs/composition.md)
 to add a page or preview a draft. The examples use bundled data. The
 [UI components](docs/composition.md#build-a-page-in-python) also work with your own tables.
+The [performance guide](docs/performance.md) records measured loading costs and how to
+repeat the benchmarks.
 
 ## Weekly application
 
