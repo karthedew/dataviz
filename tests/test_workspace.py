@@ -211,6 +211,30 @@ def test_study_reuses_the_hosted_galaxy_asset(monkeypatch):
     assert "/assets/textures/stars.webp?v=" in html
     assert "--ci-star-map:url(" in html
     assert "data:image/webp" not in html
+    assert 'class="ci-study-emblem"' in html
+
+
+def test_study_icon_is_bundled_and_independent_of_host_metadata(monkeypatch):
+    monkeypatch.setattr(studies, "context", lambda: None)
+    scene = ui.workspace(main="Scene")
+    html = ui.study("Fire & Ice", scene, icon="flame")._repr_html_()
+    assert 'class="ci-study-icon"' in html
+    assert "<h1>Fire &amp; Ice</h1>" in html
+    assert 'class="ci-study-emblem"' not in html
+    with pytest.raises(ValueError, match="bundled icon"):
+        ui.study("Fire", scene, icon="<path/>")
+
+
+def test_wide_study_sidebar_is_opt_in():
+    layout = ui.workspace(main="Map", right="Events")
+    assert (
+        '<article class="ci-study" data-wide-sidebar'
+        not in ui.study("Default", layout)._repr_html_()
+    )
+    wide = ui.study("Wide", layout, wide_sidebar=True)
+    assert '<article class="ci-study" data-wide-sidebar' in wide._repr_html_()
+    with pytest.raises(TypeError, match="wide_sidebar"):
+        ui.study("Invalid", layout, wide_sidebar="yes")
 
 
 def test_named_areas_span_rows_and_columns_in_template_reading_order():

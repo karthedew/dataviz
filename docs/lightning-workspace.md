@@ -83,6 +83,15 @@ Measurements replays the observed hour within the chosen application range. The 
 rate is 60 simulated seconds per real second, so the whole hour takes one minute. An
 Overview cursor outside that observed hour cannot restore an empty part of the day.
 
+**Events** lists all qualifying clusters in a single Marimo table. Search for a region
+or open a column’s **⋯** menu and choose **Filter**. For example, filtering **Members**
+to 140–200 leaves four clusters in the baseline hour. **Peak/min** is the largest
+number of flashes in a UTC minute. **Median (fJ)** uses all member flashes.
+**Visible** appears by default when the model excludes some members. Table filters
+only narrow the list. Check a row to replay the cluster and see its details.
+Selections made on the map or timeline update the details independently of the
+table’s checkbox.
+
 Each new strike has the original expanding outline flash, lasting 1.2 seconds of
 playback display time in both the 2D map and 3D globe. Pausing freezes the outline;
 changing replay speed does not stretch it. Seeking shows the selected tail without
@@ -103,18 +112,19 @@ hides the first or last strike. Other point symbols keep their existing color an
 rendering behavior.
 
 ```python
+_sidebar = [model, mo.md(method()), headline(), tabs]
+if event_list is not None:
+    _hidden = "" if tabs.value == "Events" else " hidden"
+    _sidebar.append(mo.Html(f"<div{_hidden}>{event_list.text}</div>"))
+    _sidebar.append(storm_answer)
+_sidebar.extend([_filters, _about])
 _workspace = ci.ui.workspace(
     main=ci.ui.link(
         ci.ui.link(flash_map, selection=flash, layer="flashes"),
         selection=storm,
         layer="storms",
     ),
-    # Without clusters there is nothing to select, so there is no answer to show.
-    right=mo.vstack(
-        [model, mo.md(method()), headline(), tabs]
-        + ([storm_answer] if len(result.events) else [])
-        + [_filters, _about]
-    ),
+    right=mo.vstack(_sidebar),
     grid=ci.ui.grid(
         ci.ui.row(timeline, height=160),
         ci.ui.row(histogram, per_minute),
@@ -128,6 +138,8 @@ observations_view = ci.ui.study(
     subtitle="Flash measurements and storm cells",
     source=source.agency + " · GLM",
     accent="#b29aff",
+    icon="zap",
+    wide_sidebar=True,
 )
 ```
 

@@ -7,6 +7,11 @@
   <style>
     body { margin: 0; background: #06070a; color: #f3f2ef; font: 15px/1.4 system-ui, sans-serif; }
     marimo-output { display: block; --marimo-cell-foreground: #f3f2ef; --marimo-cell-accent: #e2c28d; }
+    /* Marimo mounts column filters outside the table, directly under the page. */
+    .marimo [role="dialog"] > form {
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>

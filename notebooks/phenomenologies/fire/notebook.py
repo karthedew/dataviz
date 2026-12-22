@@ -139,21 +139,21 @@ def _(anomalies, anomaly, ci):
 @app.cell
 def _(anomaly, anomaly_details, ci, detections, fire_map, mo, spec, view):
     _metrics = mo.Html(
-        '<div class="ci-study-metrics" style="--ci-metric-columns:2">'
+        '<div class="ci-study-metrics">'
         + "".join(mo.as_html(metric).text for metric in vars(view.metrics).values())
         + "</div>"
     )
     _rail = mo.vstack(
         [
-            mo.md("### Selected anomaly"),
-            anomaly_details,
             mo.md("### Sample overview"),
             _metrics,
+            mo.md("### Selected anomaly"),
+            anomaly_details,
             mo.md("### Source and coverage"),
             mo.md(detections.description),
             mo.md(" ".join(spec.caveats)),
         ],
-        gap=1,
+        gap=0.75,
     )
     _workspace = ci.ui.workspace(
         main=ci.ui.link(fire_map, selection=anomaly, layer="detections", focus=True),
@@ -169,6 +169,7 @@ def _(anomaly, anomaly_details, ci, detections, fire_map, mo, spec, view):
             f"{detections.end:%d %b %Y %H:%M} UTC"
         ),
         accent=spec.accent,
+        icon="flame",
     )
     observations_view
     return (observations_view,)

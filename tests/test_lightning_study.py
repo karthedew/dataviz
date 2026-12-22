@@ -188,13 +188,24 @@ def test_display_energy_filter_does_not_move_the_elapsed_flash_color_scale(run):
     assert after["timeScale"] == before["timeScale"]
 
 
-def test_event_rail_keeps_the_table_compact_and_details_named(run):
+def table_setting(table, name):
+    attr = re.search(rf" data-{name}='([^']*)'", table.text)
+    return json.loads(unescape(attr[1]))
+
+
+def test_event_rail_filters_all_clusters_in_one_native_table(run):
     defs = run()
     page = html(defs["event_list"])
-    table = component(page, "ci-table")
+    table = defs["event_table"]
+    assert isinstance(table, mo.ui.table)
+    assert table_setting(table, "show-filters") and table_setting(table, "show-search")
+    assert not table_setting(table, "pagination")
+    assert table_setting(table, "selection") == "single"
+    assert len(summary(page)) == len(defs["events"]) == 12
+    assert table_setting(table, "hidden-columns") == ["id", "Visible"]
+    assert component(page, "ci-link") == {"id": None}
+    assert table.data.id.tolist() == defs["events"].id.tolist()
     details = component(page, "ci-details")
-    assert table["columns"] == ["Cluster", "Visible / members"]
-    assert table["page"] == 6
     assert details["fields"] == [
         "Cluster",
         "Region",
@@ -205,6 +216,39 @@ def test_event_rail_keeps_the_table_compact_and_details_named(run):
         "Visible members",
         "Peak per minute",
     ]
+
+
+def test_event_table_publishes_the_original_key_after_filtering_and_sorting(run):
+    base = run()
+    rows = base["events"]
+    subset = rows.loc[rows.members.between(140, 200)].sort_values("members")
+    selected = mo.ui.table(
+        subset[["id", "Cluster"]], selection="single", initial_selection=[0]
+    )
+    defs = run(
+        event_table=selected,
+        tabs=mo.ui.tabs({"Measurements": "", "Events": ""}, value="Events"),
+    )
+    page = html(defs["observations_view"])
+    assert page.count("<marimo-table ") == 1
+    assert component(page, "ci-link") == {"id": subset.iloc[0].id}
+
+
+def test_event_table_keeps_numeric_values_for_all_members_of_a_bright_cluster(run):
+    defs = run({**DAY, "sel.model": "bright"})
+    table = defs["event_table"]
+    assert table_setting(table, "hidden-columns") == ["id"]
+    result = defs["result"]
+    for column in ("Members", "Visible", "Peak/min", "Median (fJ)"):
+        assert table.data[column].dtype.kind in "iuf"
+    rows = table.data.set_index("id")
+    for event in result.events.itertuples():
+        row = rows.loc[event.id]
+        flashes = result.clusters.isel(obs=result.clusters.storm == event.id)
+        assert row["Members"] == event.members
+        assert row["Visible"] == event.visible
+        assert row["Peak/min"] == event.peak_per_minute
+        assert row["Median (fJ)"] == pytest.approx(float(flashes.value.median()))
 
 
 def test_views_are_studio_projects_with_observations_first():
@@ -223,6 +267,7 @@ def test_observations_layout_and_the_shared_model(run):
     page = html(defs["observations_view"])
     assert page.count('class="ci-workspace"') == 1
     assert "<h1>Lightning</h1>" in page
+    assert '<article class="ci-study" data-wide-sidebar' in page
     assert 'data-regions="main right"' in page
     assert ">Measurements<" in page or "Measurements" in page
     assert "different, intermittent sample" in page and "continuous" in page
@@ -313,6 +358,7 @@ COUNTS = ("Active", "Events", "Visible members", "Members")
 def test_no_coverage_differs_from_zero_events(run):
     outside = run({"ci_from": "2026-12-11T10:01Z", "ci_to": "2026-12-11T16:02Z"})
     assert not outside["result"].covered
+    assert outside["event_table"] is None
     for view in ("observations_view", "models_view", "briefing_view"):
         assert "No coverage in this time range" in html(outside[view])
     page = html(outside["observations_view"])
@@ -323,6 +369,7 @@ def test_no_coverage_differs_from_zero_events(run):
     for row in summary(html(outside["models_view"])):
         assert {row[k] for k in COUNTS} == {"No coverage"}, row
     top = run({**DAY, "sel.model": "top_clusters"})
+    assert top["event_table"] is None
     page = html(top["observations_view"])
     assert top["result"].covered and "0 events" in page
     assert "No coverage in this time range" not in page
@@ -382,4 +429,9 @@ def test_visual_choices_never_rerun_the_detector():
 def test_a_selection_never_rebuilds_the_tabs():
     # A rebuilt tabs element drops a click made while the selection reran.
     cells = _cells(runpy.run_path(str(FOLDER / "notebook.py"))["app"])
-    assert not _inputs(cells, "tabs") & {"chosen_flash", "chosen_storm", "applied_span"}
+    assert not _inputs(cells, "tabs") & {
+        "chosen_flash",
+        "chosen_storm",
+        "applied_span",
+        "event_table",
+    }

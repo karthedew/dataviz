@@ -34,6 +34,17 @@ tbody tr:hover { background: #ffffff08; }
 tbody tr[aria-selected=true] { background: color-mix(in srgb, var(--ci-accent, #e2c28d) 14%, transparent); }
 tr[aria-selected=true] td { color: #f3f2ef; }
 tr[aria-selected=true] td:first-child { box-shadow: inset 3px 0 var(--ci-accent, #e2c28d); }
+/* A study sidebar can fit its short catalogs without hiding the UTC column.
+   Wider, many-column datasets still scroll horizontally. */
+@container study-table (max-width: 460px) {
+  th, td { padding: 8px; }
+  table:not(:has(th:nth-child(5))) :is(th, td) {
+    min-width: 0;
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+}
 
 dl { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 12px; }
 dt { color: #929fb4; }
@@ -56,33 +67,38 @@ dd { margin: 0; color: #dce2ec; overflow-wrap: anywhere; }
 .record-compact .record-subtitle { flex-basis: 100%; margin-top: 0; font-size: 11px; white-space: nowrap; }
 .record-compact header:has(.record-summary) .record-subtitle { flex-basis: auto; margin-left: auto; }
 .record-compact > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 16px; }
+.record-compact > dl > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .record-compact dt { margin-bottom: 1px; font-size: 11px; }
 .record-compact dd { font-size: 14px; }
 .record-compact .record-secondary { border-top: 0; padding-top: 0; }
 .record-compact .record-secondary summary { font-size: 11px; }
 
 :host(ci-series), :host(ci-disk) { height: 100%; }
-:host(ci-series) { min-height: var(--ci-output-height, 240px); }
+:host(ci-series) { --series-color: var(--ci-accent, #e2c28d); min-height: var(--ci-output-height, 240px); }
+:host(ci-series) .bar b { font-size: 14px; }
+:host(ci-series) .bar b .note { font-size: 12px; font-weight: 400; }
+:host(ci-series) .readout { color: #c3cbd9; font-size: 12px; }
+:host(ci-series:not(.narrow)) .readout:not(:empty) { margin-left: 4px; padding-left: 12px; border-left: 1px solid #ffffff26; }
 .plot { flex: 1; position: relative; min-height: 36px; outline: none; }
-/* In a narrow chart the readout lies over the plot, so hovering never resizes it. */
-:host(.narrow) .readout { position: absolute; z-index: 1; top: 30px; right: 4px; padding: 0 6px; border-radius: 4px; background: #101016; pointer-events: none; }
+/* Reserve a line below a wrapped title so the readout never obscures a peak. */
+:host(.narrow) .readout { order: 1; flex-basis: 100%; min-height: 1.5em; font-size: 11px; }
 svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; user-select: none; }
 svg text { fill: #bdbdc6; font-size: 11px; }
 .grid { stroke: #e2e1e723; }
-.line { fill: none; stroke: #e2c28d; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.band { fill: #e2c28d29; }
-.band.applied { stroke: #e2c28d; }
+.line { fill: none; stroke: var(--series-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.band { fill: color-mix(in srgb, var(--series-color) 16%, transparent); }
+.band.applied { stroke: var(--series-color); }
 .line, .grid, .band, .cursor, .sample, .stem { pointer-events: none; }
 .cursor { stroke: #f3f2ef; }
-.sample { fill: #e2c28d; stroke: #101016; stroke-width: 2; }
+.sample { fill: var(--series-color); stroke: #101016; stroke-width: 2; }
 .stem { stroke: none; }
 .mark { cursor: pointer; }
 .mark .hit { fill: transparent; }
 .mark .dot { fill: #bdbdc6; stroke: #101016; stroke-width: 2; }
 .mark:hover .dot { fill: #f3f2ef; }
-.mark[aria-pressed=true] .dot { fill: #f3f2ef; stroke: #e2c28d; }
+.mark[aria-pressed=true] .dot { fill: #f3f2ef; stroke: var(--series-color, #e2c28d); }
 svg .count { font-size: 9px; pointer-events: none; }
-.mark[aria-pressed=true] .stem { stroke: #e2c28d; stroke-dasharray: 4 3; }
+.mark[aria-pressed=true] .stem { stroke: var(--series-color); stroke-dasharray: 4 3; }
 .mark:focus-visible { outline: none; }
 .mark:focus-visible .dot { stroke: #f3f2ef; }
 

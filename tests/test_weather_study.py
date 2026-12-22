@@ -95,10 +95,17 @@ def test_latest_airports_and_details_identify_actual_selected_reports(run):
 
 def test_selected_report_history_is_only_that_airport_and_selection_is_stable(run):
     short = run("6h")
+    assert short["observations_view"].layout.grid.rows[0].outputs == (
+        short["temperature_trend"],
+    )
     selected = short["airports"].iloc[0]
     for window in ("6h", "24h"):
         defs = run(window, selected=selected.report_id)
         assert defs["chosen_report"].value == selected.report_id
+        assert defs["observations_view"].layout.grid.rows[0].outputs == (
+            defs["station_history"],
+            defs["temperature_trend"],
+        )
         chart = component(defs["station_history"].text, "ci-series")
         history = defs["measured"].loc[defs["measured"].label == selected.label]
         assert chart["label"] == f"{selected.label} · Air temperature"

@@ -388,12 +388,15 @@ observations_view = ci.ui.study(
     subtitle="Radiative power across sampled detections",
     source="Offline sample",
     accent="#ff985d",
+    icon="flame",
 )
 ```
 
 The frame supplies the study heading, bundled galaxy background, page spacing and panel styling in both
-Studio and the editor. A main scene beside a compact right rail follows the original
-science dashboard proportions, and stacks on narrow screens. It preserves the enclosed
+Studio and the editor. Choose an optional [bundled icon](../src/constellation_insights/assets/vendor/icons.json)
+to match the menu, or omit it for the orbit emblem. A main scene beside a compact right rail follows the original
+science dashboard proportions. Set `wide_sidebar=True` for a table beside the map, as in
+Lightning Observations. Both layouts stack on narrow screens. The frame preserves the enclosed
 workspace's controls, selections and host connection. Generic workspaces and State of
 Health grids keep their own styling. Fire composes its existing `page.show()` metrics
 and histogram with an Earth view of the same selected detections; the optional science

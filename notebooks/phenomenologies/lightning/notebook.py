@@ -205,6 +205,9 @@ def _(ci, result, source):
         f"{v:,} / {m:,}" for v, m in zip(events.visible, events.members, strict=True)
     ]
     events["Peak per minute"] = events.peak_per_minute
+    # Use every detector member, including flashes hidden by the current model.
+    _median = _members.value.to_series().groupby(_members.storm.values).median()
+    events["Median (fJ)"] = events.id.map(_median)
     # A flash keeps its ID through every model. A cluster belongs to one detector run.
     flash_version = source.revision
     return events, flash_version
@@ -372,22 +375,59 @@ def _(chosen_storm, ci, events, mo, pd, result):
     else:
         _members = result.clusters.isel(obs=result.clusters.storm == _key)
         _span = pd.Timedelta(_members.time.max().item() - _members.time.min().item())
-        _title = events.loc[events.id == _key, "title"].iloc[0]
+        _event = events.loc[events.id == _key].iloc[0]
         _answer = mo.md(
-            f"**{_title}** · {_members.sizes['obs']:,} members over "
+            f"**{_event.title}** · {_members.sizes['obs']:,} members over "
             f"{_span.total_seconds() / 60:.0f} min, median energy "
-            f"{float(_members.value.median()):,.1f} fJ."
+            f"{_event['Median (fJ)']:,.1f} fJ."
         )
     storm_answer = ci.ui.result(_answer, selection=chosen_storm)
     return (storm_answer,)
 
 
 @app.cell
-def _(ci, events, flash, flashes, measured, mo, result, storm):
+def _(events, mo):
+    # Keep the stable key through filtering and sorting. Only show study values.
+    event_table = None
+    if not events.empty:
+        _rows = events[
+            ["id", "Cluster", "members", "peak_per_minute", "Median (fJ)", "visible"]
+        ].rename(
+            columns={
+                "members": "Members",
+                "peak_per_minute": "Peak/min",
+                "visible": "Visible",
+            }
+        )
+        # Avoid repeating the member count when the model includes every flash.
+        _hidden = ["id"]
+        if events.visible.equals(events.members):
+            _hidden.append("Visible")
+        event_table = mo.ui.table(
+            _rows,
+            selection="single",
+            hidden_columns=_hidden,
+            pagination=False,
+            show_search=True,
+            show_data_types=False,
+            show_column_summaries=False,
+            header_tooltip={
+                "Visible": "Members active in this model",
+                "Peak/min": "Most flashes in one minute",
+                "Median (fJ)": "Median flash energy across all members",
+            },
+            format_mapping={
+                "Cluster": lambda name: name.replace(" · Cluster ", " · "),
+                "Median (fJ)": "{:.1f}",
+            },
+        )
+    return (event_table,)
+
+
+@app.cell
+def _(ci, flash, flashes, measured, mo, result):
     if not result.covered:
-        _note = "No coverage in this time range."
-        measurements = mo.md(_note)
-        event_list = mo.md(_note)
+        measurements = event_note = mo.md("No coverage in this time range.")
     else:
         measurements = mo.vstack(
             [
@@ -400,39 +440,52 @@ def _(ci, events, flash, flashes, measured, mo, result, storm):
                 ),
             ]
         )  # fmt: skip
-        event_list = (
+        event_note = (
             mo.md("**0 events.** No clusters met the detector thresholds.")
-            if events.empty
-            else mo.vstack(
-                [
-                    ci.ui.table(
-                        events, selection=storm, columns=["Cluster", "Visible / members"],
-                        page_size=6,
-                    ),
-                    ci.ui.details(
-                        events.assign(
-                            **{
-                                "Starts (UTC)": events.start.dt.strftime("%H:%M:%S"),
-                                "Ends (UTC)": events.end.dt.strftime("%H:%M:%S"),
-                            }
-                        ).rename(columns={"region": "Region", "members": "Members",
-                                          "visible": "Visible members"}),
-                        selection=storm,
-                        columns=["Cluster", "Region", "Starts (UTC)", "Ends (UTC)",
-                                 "First flash", "Members", "Visible members", "Peak per minute"],
-                    ),
-                ]
+            if result.events.empty
+            else mo.md(
+                "Filter from a column’s **⋯** menu. Check a row to replay its flashes."
             )
-        )  # fmt: skip
-    return event_list, measurements
+        )
+    return event_note, measurements
 
 
 @app.cell
-def _(event_list, get_tab, measurements, mo, set_tab):
+def _(ci, event_table, events, mo, storm):
+    # Link the table in a separate cell so Marimo can read its selected row.
+    event_list = None
+    if event_table is not None:
+        _details = events.assign(
+            **{
+                "Starts (UTC)": events.start.dt.strftime("%H:%M:%S"),
+                "Ends (UTC)": events.end.dt.strftime("%H:%M:%S"),
+            }
+        ).rename(
+            columns={
+                "region": "Region",
+                "members": "Members",
+                "visible": "Visible members",
+            }
+        )
+        event_list = mo.vstack(
+            [
+                ci.ui.link(event_table, selection=storm),
+                ci.ui.details(
+                    _details, selection=storm,
+                    columns=["Cluster", "Region", "Starts (UTC)", "Ends (UTC)",
+                             "First flash", "Members", "Visible members", "Peak per minute"],
+                ),
+            ]
+        )  # fmt: skip
+    return (event_list,)
+
+
+@app.cell
+def _(event_note, get_tab, measurements, mo, set_tab):
     # The tabs follow their own state, so a model change keeps the open tab. They
     # live apart from the selections: a click must never reach a replaced copy.
     tabs = mo.ui.tabs(
-        {"Measurements": measurements, "Events": event_list},
+        {"Measurements": measurements, "Events": event_note},
         value=get_tab(),
         on_change=set_tab,
     )
@@ -444,6 +497,7 @@ def _(
     about,
     ci,
     energy,
+    event_list,
     flash,
     flash_map,
     flash_table,
@@ -473,18 +527,21 @@ def _(
         + about.text
         + "</details>"
     )
+    _sidebar = [model, mo.md(method()), headline(), tabs]
+    # Keep one table mounted so switching tabs preserves its filters. Tabs keep
+    # a second copy of their contents that can issue stale requests on model changes.
+    if event_list is not None:
+        _hidden = "" if tabs.value == "Events" else " hidden"
+        _sidebar.append(mo.Html(f"<div{_hidden}>{event_list.text}</div>"))
+        _sidebar.append(storm_answer)
+    _sidebar.extend([_filters, _about])
     _workspace = ci.ui.workspace(
         main=ci.ui.link(
             ci.ui.link(flash_map, selection=flash, layer="flashes"),
             selection=storm,
             layer="storms",
         ),
-        # Without clusters there is nothing to select, so there is no answer to show.
-        right=mo.vstack(
-            [model, mo.md(method()), headline(), tabs]
-            + ([storm_answer] if len(result.events) else [])
-            + [_filters, _about]
-        ),
+        right=mo.vstack(_sidebar),
         grid=ci.ui.grid(
             ci.ui.row(timeline, height=160),
             ci.ui.row(histogram, per_minute),
@@ -498,6 +555,8 @@ def _(
         subtitle="Flash measurements and storm cells",
         source=source.agency + " · GLM",
         accent="#b29aff",
+        icon="zap",
+        wide_sidebar=True,
     )
     observations_view
     return (observations_view,)
@@ -596,6 +655,7 @@ def _(
         subtitle="Compare measurements and events on shared axes",
         source=source.agency + " · GLM",
         accent="#b29aff",
+        icon="zap",
     )
     models_view
     return (models_view,)
@@ -639,6 +699,7 @@ def _(ci, end, headline, linked_map, mo, model, result, start, top_clusters):
         subtitle=result.model.title,
         source=_period,
         accent="#b29aff",
+        icon="zap",
     )
     briefing_view
     return (briefing_view,)
@@ -696,6 +757,7 @@ def _(
         subtitle=result.model.title,
         source=source.agency + " · GLM",
         accent="#b29aff",
+        icon="zap",
     )
     bulletin_view
     return (bulletin_view,)

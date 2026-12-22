@@ -3,6 +3,11 @@
 /* Without the projection switch, Settings moves to the top edge. */
 #atlas.notebook-view #settings-toggle { top:12px; }
 #atlas.notebook-view #tiles { --tile-credit-left:12px; }
+@media (max-width:800px) {
+  /* Imagery credits can wrap. Keep zoom above the replay bar as it moves. */
+  #atlas.notebook-view #scene .tools { bottom:max(76px, calc(var(--map-credit-height, 0px) + 64px)); }
+  #atlas.notebook-view.time-open #scene .tools { bottom:max(142px, calc(var(--map-credit-height, 0px) + 130px)); }
+}
 .map-coverage {
   position:absolute; z-index:5; top:12px; left:50%; transform:translateX(-50%);
   padding:7px 12px; border:1px solid var(--line); border-radius:8px;
@@ -25,5 +30,9 @@
   #atlas.time-open .flash-legend { bottom:168px; }
 }
 @container map (max-width:500px) {
-  #atlas.time-open .flash-legend { bottom:152px; }
+  /* Leave the bottom row to the zoom tools. Expand the key with replay. */
+  #atlas .flash-legend, #atlas.time-open .flash-legend {
+    top:12px; bottom:auto; max-width:calc(100% - 162px); padding:7px 9px;
+  }
+  #atlas:not(.time-open) .flash-legend small { display:none; }
 }

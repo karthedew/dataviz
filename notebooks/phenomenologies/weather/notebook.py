@@ -130,9 +130,8 @@ def _(chosen_report, ci, measured, mo, observations):
     _selected = measured.loc[measured.report_id == chosen_report.value]
     selection_notice = mo.md("")
     if _selected.empty:
-        station_history = mo.md(
-            "Select an airport report on the map or in the table to see its temperature history."
-        )
+        selection_notice = mo.md("### Airport temperature history")
+        station_history = None
     else:
         if chosen_report.value not in set(observations.report_id):
             selection_notice = mo.md(
@@ -148,7 +147,7 @@ def _(chosen_report, ci, measured, mo, observations):
             unit="°C",
             tolerance="4h",
         )
-    station_history = ci.ui.result(station_history, selection=chosen_report)
+        station_history = ci.ui.result(station_history, selection=chosen_report)
     _median = observations.set_index("time").value.resample("3h").median().reset_index()
     temperature_trend = ci.ui.time_series(
         _median,
@@ -226,33 +225,27 @@ def _(
     _rail = mo.vstack(
         [
             freezing,
+            metrics,
             selection_notice,
             report_details,
             mo.md("### Latest airport reports"),
             airport_table,
         ],
-        gap=1,
+        gap=0.75,
+    )
+    _trends = (
+        (temperature_trend,)
+        if station_history is None
+        else (station_history, temperature_trend)
     )
     _workspace = ci.ui.workspace(
-        areas={
-            "summary": metrics,
-            "earth": ci.ui.region(weather_map, min_height=650),
-            "reports": ci.ui.region(_rail, min_height=650),
-            "history": ci.ui.grid(
-                ci.ui.row(station_history, temperature_trend, height=210)
-            ),
-            "comparisons": ci.ui.grid(
-                ci.ui.row(latitude_plot, cycle_plot, height=360),
-                ci.ui.row(distribution, coverage, height=260),
-            ),
-        },
-        template=(
-            "summary summary",
-            "earth reports",
-            "history history",
-            "comparisons comparisons",
+        main=weather_map,
+        right=_rail,
+        grid=ci.ui.grid(
+            ci.ui.row(*_trends, height=210),
+            ci.ui.row(latitude_plot, cycle_plot, height=360),
+            ci.ui.row(distribution, coverage, height=260),
         ),
-        columns=(3, 1),
         share={"temperature_filter": "freezing" if freezing.value else "all"},
     )
     observations_view = ci.ui.study(
@@ -261,6 +254,7 @@ def _(
         subtitle="Airport temperatures · Reports, daily cycles and local context",
         source=source_label,
         accent="#59c8ff",
+        icon="cloud-sun",
     )
     observations_view
     return (observations_view,)
@@ -321,6 +315,7 @@ def _(
         subtitle="What the selected airport reports reveal",
         source=source_label,
         accent="#59c8ff",
+        icon="cloud-sun",
     )
     bulletin = ci.ui.study(
         "Weather bulletin",
@@ -336,6 +331,7 @@ def _(
         subtitle="Sampled temperatures, freezing conditions and airport ranges",
         source=source_label,
         accent="#59c8ff",
+        icon="cloud-sun",
     )
     return briefing, bulletin
 

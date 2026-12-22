@@ -160,41 +160,38 @@ def _(
     strong,
     summary,
 ):
+    _rail = mo.vstack(
+        [
+            strong,
+            summary,
+            mo.md("### Selected earthquake"),
+            facts,
+            mo.md("### Event catalog"),
+            event_table,
+        ],
+        gap=0.75,
+    )
+    _source = mo.md(
+        f"**USGS · Offline sample.** {shown.description} Counts describe the selected interval; the first and last UTC days can be incomplete."
+    )
     observations_view = ci.ui.study(
         "Earthquakes",
         ci.ui.workspace(
-            areas={
-                "map": ci.ui.link(
-                    earth, selection=earthquake, layer="epicenters", focus=True
-                ),
-                "details": mo.vstack(
-                    [
-                        strong,
-                        summary,
-                        mo.md("### Selected earthquake"),
-                        facts,
-                        mo.md("### Event catalog"),
-                        event_table,
-                    ]
-                ),
-                "plots": ci.ui.region(
-                    ci.ui.grid(
-                        ci.ui.row(magnitude, depth, height=250),
-                        ci.ui.row(frequency, rate, height=260),
-                    ),
-                    framed=False,
-                ),
-                "source": mo.md(
-                    f"**USGS · Offline sample.** {shown.description} Counts describe the selected interval; the first and last UTC days can be incomplete."
-                ),
-            },
-            template=["map details", "plots plots", "source source"],
-            columns=(3, 1),
+            main=ci.ui.link(
+                earth, selection=earthquake, layer="epicenters", focus=True
+            ),
+            right=_rail,
+            grid=ci.ui.grid(
+                ci.ui.row(magnitude, depth, height=250),
+                ci.ui.row(frequency, rate, height=260),
+                ci.ui.row(_source, height=80),
+            ),
             share=choices,
         ),
         subtitle="Magnitude, depth and location across the USGS catalog",
         source=f"USGS · {start:%d %b %Y %H:%M} – {end:%d %b %Y %H:%M} UTC",
         accent="#61dfb6",
+        icon="activity",
     )
     observations_view
     return (observations_view,)
@@ -217,6 +214,7 @@ def _(choices, ci, frequency, mo, rate, shown, strong, summary):
         subtitle="The same filtered observations, summarized",
         source="USGS · Offline sample",
         accent="#61dfb6",
+        icon="activity",
     )
     return (briefing_view,)
 
@@ -236,6 +234,7 @@ def _(catalog, choices, ci, events, mo, shown, strong):
         subtitle="Event times, depths and original USGS reports",
         source="USGS · Offline sample",
         accent="#61dfb6",
+        icon="activity",
     )
     return (bulletin_view,)
 
@@ -258,6 +257,7 @@ def _(catalog, choices, ci, events, mo, shown, strong):
         subtitle="Daily activity, magnitude thresholds and depth",
         source="USGS · Offline sample",
         accent="#61dfb6",
+        icon="activity",
     )
     return (story_view,)
 

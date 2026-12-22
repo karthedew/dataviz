@@ -1,4 +1,5 @@
 /* Keep Marimo's accessible native inputs, with the same study visual language. */
+:host .markdown.prose { font: inherit; line-height: 1.5; }
 :host .mo-label:has(> select) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

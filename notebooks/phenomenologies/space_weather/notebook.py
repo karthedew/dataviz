@@ -145,6 +145,7 @@ def _(activity, ci, flare, flares, mo, shown, solar, span, week):
         subtitle="Solar flares, sunspot groups and X-ray flux",
         source=f"NOAA SWPC · {week.instrument}",
         accent="#ffc361",
+        icon="sun",
     )
     observations_view
     return (observations_view,)

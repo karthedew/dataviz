@@ -219,55 +219,39 @@ def _(
     thermal_plot,
     volcano_map,
 ):
+    _rail = mo.vstack(
+        [
+            inputs,
+            summary,
+            mo.md("### Selected observation"),
+            reading_details,
+            mo.md("### Selected notice"),
+            notice_details,
+        ],
+        gap=0.75,
+    )
     observations_view = ci.ui.study(
         "Volcanology",
         ci.ui.workspace(
-            areas={
-                "inputs": inputs,
-                "map": volcano_map,
-                "details": mo.vstack(
-                    [
-                        summary,
-                        mo.md("### Selected observation"),
-                        reading_details,
-                        mo.md("### Selected notice"),
-                        notice_details,
-                    ]
-                ),
-                "plots": ci.ui.region(
-                    ci.ui.grid(ci.ui.row(thermal_plot, seismic_plot, height=260)),
-                    framed=False,
-                ),
-                "catalogs": ci.ui.region(
-                    ci.ui.grid(
-                        ci.ui.row(
-                            mo.vstack(
-                                [
-                                    mo.md("### Observations near the summit"),
-                                    reading_table,
-                                ]
-                            ),
-                            mo.vstack([mo.md("### Published notices"), notice_table]),
-                            height=320,
-                        )
+            main=volcano_map,
+            right=_rail,
+            grid=ci.ui.grid(
+                ci.ui.row(thermal_plot, seismic_plot, height=260),
+                ci.ui.row(
+                    mo.vstack(
+                        [mo.md("### Observations near the summit"), reading_table]
                     ),
-                    framed=False,
+                    mo.vstack([mo.md("### Published notices"), notice_table]),
+                    height=320,
                 ),
-                "sources": sources,
-            },
-            template=[
-                "inputs inputs",
-                "map details",
-                "plots plots",
-                "catalogs catalogs",
-                "sources sources",
-            ],
-            columns=(3, 1),
+                ci.ui.row(sources, height=120),
+            ),
             share=choices,
         ),
         subtitle="Thermal detections, earthquakes and observatory notices near a summit",
         source=f"Offline sample · {local.start:%d %b %Y %H:%M} – {local.end:%d %b %Y %H:%M} UTC",
         accent="#e2c28d",
+        icon="mountain",
     )
     observations_view
     return (observations_view,)
@@ -294,6 +278,7 @@ def _(
         subtitle="Regional observations and published updates",
         source="Offline sample · NASA FIRMS and USGS",
         accent="#e2c28d",
+        icon="mountain",
     )
     return (briefing_view,)
 
@@ -314,6 +299,7 @@ def _(choices, ci, inputs, local, regional, sources, summary):
         subtitle="Observatory notices ordered by publication time",
         source="USGS Volcano Hazards Program · Offline sample",
         accent="#e2c28d",
+        icon="mountain",
     )
     return (bulletin_view,)
 
