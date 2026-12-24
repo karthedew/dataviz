@@ -13,7 +13,12 @@ import numpy as np
 import xarray as xr
 import zarr
 
-from ..config.catalog import OBSERVATIONS, PAGES, ROOT, SPECIAL_GROUPS
+from constellation_insights.config.catalog import (
+    OBSERVATIONS,
+    PAGES,
+    ROOT,
+    SPECIAL_GROUPS,
+)
 
 ALGORITHMS = ROOT / "algorithms"
 _INPUTS = SPECIAL_GROUPS | {f"observations/{key}" for key in OBSERVATIONS}
@@ -95,13 +100,13 @@ def _algorithm(file: Path) -> Algorithm:
         raise TypeError("parameters must be a table")
     json.dumps(doc, allow_nan=False)
     entry = doc.setdefault("entrypoint", "compute.py:compute")
-    if entry == "constellation_insights.publishing.aggregations:compute":
+    if entry == "constellation_data.publishing.aggregations:compute":
         script = Path(__file__).with_name("aggregations.py")
     elif entry == "compute.py:compute":
         script = file.with_name("compute.py")
     else:
         raise ValueError(
-            "expected local compute.py:compute or constellation_insights.publishing.aggregations:compute"
+            "expected local compute.py:compute or constellation_data.publishing.aggregations:compute"
         )
     code = script.read_bytes()
     compile(code, str(script), "exec")

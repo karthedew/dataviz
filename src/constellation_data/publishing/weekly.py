@@ -17,8 +17,9 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config.catalog import OBSERVATIONS
-from ..config.registry import Registry
+from constellation_insights.config.catalog import OBSERVATIONS
+from constellation_insights.config.registry import Registry
+
 from ..storage.lake import Lake, NotCollected
 from .weekly_checks import sift
 from .weekly_common import (

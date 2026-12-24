@@ -4,8 +4,8 @@ import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from constellation_data.storage.mode import enabled
 from constellation_insights.config.time_range import Calendar, state_interval
-from constellation_insights.storage.mode import enabled
 
 ROOT = Path(__file__).resolve().parents[2]
 

@@ -6,7 +6,7 @@ import shutil
 import icechunk as ic
 import pytest
 
-from constellation_insights.storage.store import (
+from constellation_data.storage.store import (
     SAMPLES,
     Atlas,
     ingest,

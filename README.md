@@ -107,7 +107,7 @@ when an analysis needs a distance cutoff.
 
 ```python
 import constellation_insights as ci
-from constellation_insights.ui import plots
+from constellation_data import plots
 
 denver = ci.places.search("Denver, Colorado")
 plots.earth(center=denver)
@@ -338,18 +338,18 @@ Earth's Sun direction follows the displayed time. The overview's 3D globe also s
 ## How the notebooks fit together
 
 - [The catalog](src/constellation_insights/config/catalog.py) reads [phenomenology declarations](phenomenologies/README.md). Set `overview` to `"on"`, `"off"` or `"skip"` for a visible, optional or omitted layer. A skipped layer retains its notebook and analysis sources.
-- [The data layer](src/constellation_insights/storage/store.py) turns the JSON samples into xarray datasets in Zarr v3 groups. One Icechunk commit publishes the batch. The reader pins a snapshot. Each study retains its own units, time coverage and source attributes.
+- [The data layer](src/constellation_data/storage/store.py) turns the JSON samples into xarray datasets in Zarr v3 groups. One Icechunk commit publishes the batch. The reader pins a snapshot. Each study retains its own units, time coverage and source attributes.
 - [The overview](notebooks/overview.py) combines the replay with ground sites, daily coverage and navigation. Its [Studio view](notebooks/studio/overview/atlas/index.html) projects the named Python figure. Five child notebooks define their own filters and call the same dashboard builder. Volcanology combines two regional feeds with a publication archive. The registry keeps the list of navigable pages separate from the underlying observation feeds. The separate [layer workshop](notebooks/layers.py) demonstrates reactive composition with the same replay component.
-- [The figure library](src/constellation_insights/ui/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/constellation_insights/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The briefing and bulletin share `reports.js` and `reports.css`.
-- [The local server](src/constellation_insights/cli/legacy.py) executes the registered dashboard graphs at startup and on a new publication with a shared reader using `app.run(defs=...)`. Browser JavaScript handles camera movement, replay, filtering and charts. The server mounts [marimo in run mode](https://docs.marimo.io/guides/deploying/programmatically/) at `/analysis/` with an independent Python session per visitor. Edit mode runs separately. In a single embedded notebook, sibling dashboards switch inside the frame. The offline HTML export includes all registered dashboard results. Embedded and exported figures omit the link to the live analysis server.
+- [The figure library](src/constellation_data/plots.py) supplies the same components to notebooks, Studio, and HTML. Overview, Earth dashboards, `plots.earth()` and `plots.replay(atlas, ["weather"], view="globe")` share the CesiumJS globe. The separate Sun + Earth diagram uses Three.js. The renderers and controls live under [assets](src/constellation_insights/assets/). The toolbar, directory and body browser use `navigation.js` and `insights.css`. The briefing and bulletin share `reports.js` and `reports.css`.
+- [The local server](src/constellation_data/cli.py) executes the registered dashboard graphs at startup and on a new publication with a shared reader using `app.run(defs=...)`. Browser JavaScript handles camera movement, replay, filtering and charts. The server mounts [marimo in run mode](https://docs.marimo.io/guides/deploying/programmatically/) at `/analysis/` with an independent Python session per visitor. Edit mode runs separately. In a single embedded notebook, sibling dashboards switch inside the frame. The offline HTML export includes all registered dashboard results. Embedded and exported figures omit the link to the live analysis server.
 
 ### Compose a replay
 
 Use the same pinned reader in each cell. Supply study keys in drawing order. Later layers draw above earlier ones. A standalone replay omits satellites by default and takes its time bounds from the snapshot's orbit coordinates in both modes.
 
 ```python
-from constellation_insights.ui import plots
-from constellation_insights.storage.store import Atlas
+from constellation_data import plots
+from constellation_data.storage.store import Atlas
 
 atlas = Atlas()
 plots.replay(
@@ -391,8 +391,8 @@ plots.storm_replay(atlas, storm="cochabamba", tail_minutes=5, speed=60)
 Each call returns a figure. Leave it as the last expression in a marimo cell or combine figures with `mo.vstack`. To use a single figure elsewhere, save its `.document()` string.
 
 ```python
-from constellation_insights.ui import plots
-from constellation_insights.storage.store import Atlas
+from constellation_data import plots
+from constellation_data.storage.store import Atlas
 
 atlas = Atlas()
 quakes = atlas.study("earthquake")
@@ -433,7 +433,7 @@ goes = atlas.read("orbits").sel(satellite="60133")
 
 ### Refresh or pin a snapshot
 
-The [pipeline](#run-with-live-data) is the normal way to get new data. The older [refresh job](src/constellation_insights/publishing/jobs.py) downloads one week directly, without the lake. It has no state of health and none of the added feeds. It also restores the bundled sample.
+The [pipeline](#run-with-live-data) is the normal way to get new data. The older [refresh job](src/constellation_data/publishing/jobs.py) downloads one week directly, without the lake. It has no state of health and none of the added feeds. It also restores the bundled sample.
 
 | Purpose | Command |
 | --- | --- |
@@ -444,7 +444,7 @@ The [pipeline](#run-with-live-data) is the normal way to get new data. The older
 
 The job defaults to the latest whole UTC hour. It stages the feeds privately, checks window alignment and required inputs, attaches mission metadata by NORAD ID, and commits changed groups together. The storm examples stay fixed. The files in `data/` remain available for offline use. Missing tracks, failed collectors and invalid batches fail the job and leave the last publication available. Repeating identical inputs reuses the same snapshot. Providers can revise readings, so a repeat download for the same hour may publish a correction.
 
-The server checks the branch on requests and swaps all registered pages after a successful render. Visible pages check `/api/snapshot` every minute. Untouched pages reload on a new snapshot. After interaction or during playback, **Load new data** lets you choose when to reload. Reloading retains URL selections and resets unsaved controls. Standalone dashboard notebooks use [watch_snapshots](src/constellation_insights/storage/live.py) with a one-minute default. A changed snapshot reruns dependent cells, which may reset their controls. The analysis notebook and exported HTML retain their input snapshot.
+The server checks the branch on requests and swaps all registered pages after a successful render. Visible pages check `/api/snapshot` every minute. Untouched pages reload on a new snapshot. After interaction or during playback, **Load new data** lets you choose when to reload. Reloading retains URL selections and resets unsaved controls. Standalone dashboard notebooks use [watch_snapshots](src/constellation_data/storage/live.py) with a one-minute default. A changed snapshot reruns dependent cells, which may reset their controls. The analysis notebook and exported HTML retain their input snapshot.
 
 To reproduce a result, use `Atlas(snapshot="…")` or launch with `CONSTELLATION_INSIGHTS_SNAPSHOT=<id> uv run --locked constellation-insights serve`. The explicit `constellation-insights ingest` command can restore an older bundled sample over the latest publication. Prefer `pipeline run` or `publish` for regular jobs because they never replace a newer week on the main branch.
 
@@ -458,7 +458,7 @@ For the older refresh, run one task from the checkout with `uv` available and th
 uv run --locked constellation-insights refresh --end "$INTERVAL_END"
 ```
 
-For a Python task running in the project environment, call `constellation_insights.publishing.jobs.refresh(end=interval_end)` with an aware datetime. The CLI writes progress to stderr and a JSON result containing `snapshot`, `changed` and `end` to stdout. Failures exit nonzero. Keep the same cutoff on retry. Use a single active run and disable historical catchup because several providers only offer a rolling window. The weekly refresh fetches the full sample, including the orbit feeds. Choose a cadence that respects provider limits. Display checks never contact the science providers.
+For a Python task running in the project environment, call `constellation_data.publishing.jobs.refresh(end=interval_end)` with an aware datetime. The CLI writes progress to stderr and a JSON result containing `snapshot`, `changed` and `end` to stdout. Failures exit nonzero. Keep the same cutoff on retry. Use a single active run and disable historical catchup because several providers only offer a rolling window. The weekly refresh fetches the full sample, including the orbit feeds. Choose a cadence that respects provider limits. Display checks never contact the science providers.
 
 The local writer uses a POSIX file lock. Run the publisher on the same host as the reader and initialize the repository before scheduling. Distributed workers need shared storage with safe commits or a separate single publisher.
 
@@ -467,7 +467,7 @@ The local writer uses a POSIX file lock. Run the publisher on the same host as t
 - **Derived product** — Add a [versioned algorithm](algorithms/README.md), list the science pages where it belongs and run `constellation-insights derive`. The next refresh also publishes any affected products alongside their inputs.
 - **Constellation** — Add a [constellation package](constellations/README.md), list a new satellite's NORAD ID in [sources/celestrak_gp/source.toml](sources/celestrak_gp/source.toml) and validate both. Positions arrive with the next CelesTrak collection, within six hours. The collector, sources panel, models, replay and links read the same definitions.
 - **Study** — Add a [phenomenology TOML file](phenomenologies/README.md) and its sample feed. The [generic notebook](notebooks/phenomenology.py) supplies the three default views. Use a dedicated notebook for custom joins or visualizations. Register [related notebooks](constellations/README.md#related-phenomenologies) on the relevant missions. Validate the catalog, ingest the data and restart the server.
-- **New provider** — Add `sources/<id>/source.toml`, then an entry in `FEEDS` of [weekly.py](src/constellation_insights/publishing/weekly.py) to bring a column to the pages. Each sample of a batch carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
+- **New provider** — Add `sources/<id>/source.toml`, then an entry in `FEEDS` of [weekly.py](src/constellation_data/publishing/weekly.py) to bring a column to the pages. Each sample of a batch carries title, agency, source URL, description, variable, unit and records. Each record needs an offset-aware timestamp, a finite numeric value, a label and both coordinates or two nulls. An optional platform name must match the orbit catalog for replay links.
 - **Additional analysis** — For another view over an existing dataset, import the shared reader and plots in a new marimo notebook. To publish a new presentation of an existing notebook, add a named Studio view and project its existing outputs.
 
 The offline browser dependencies include [CesiumJS 1.148.1](src/constellation_insights/assets/vendor/cesium.LICENSE), [Three.js 0.187.0](src/constellation_insights/assets/vendor/three.LICENSE), [Leaflet 1.9.4](src/constellation_insights/assets/vendor/leaflet.LICENSE), [Lucide 1.92.0 icons](src/constellation_insights/assets/vendor/lucide.LICENSE), [Inter via Fontsource 5.3.2](src/constellation_insights/assets/vendor/inter.LICENSE), and [Natural Earth boundaries](src/constellation_insights/assets/borders.js). Keep their notices and imagery credits when redistributing.

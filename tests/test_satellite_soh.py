@@ -4,11 +4,11 @@ runs one generic notebook for all of them. test_soh_notebooks.py runs the others
 import icechunk as ic
 import pytest
 
-from constellation_insights.cli import legacy as cli
+from constellation_data import cli
+from constellation_data.health import collection
+from constellation_data.storage.store import Atlas
 from constellation_insights.config.catalog import PAGES, ROOT, SOH_NOTEBOOK, routes
 from constellation_insights.config.registry import load_registry
-from constellation_insights.science.health import collection
-from constellation_insights.storage.store import Atlas
 
 
 @pytest.fixture(scope="module")

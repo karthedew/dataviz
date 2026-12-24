@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data.storage.store import SAMPLES, Atlas, ingest
 from constellation_insights.config.catalog import STUDIES
-from constellation_insights.storage.store import SAMPLES, Atlas, ingest
 
 
 @pytest.fixture

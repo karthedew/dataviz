@@ -4,9 +4,10 @@ from datetime import timedelta
 
 import numpy as np
 
-from ..config.registry import load_registry
-from ..storage.history import utc
-from .missions import mission_profile
+from constellation_insights.config.registry import load_registry
+from constellation_insights.science.missions import mission_profile
+
+from .storage.history import utc
 
 
 def _catalog(atlas) -> list[dict]:

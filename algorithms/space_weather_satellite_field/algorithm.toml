@@ -4,7 +4,7 @@ version = "1.1.0"
 description = "Lowest northward magnetic field (Hp) at GOES-19 in each hour, without the minutes when its thrusters fired. The field falls every night and rises every day as the satellite circles Earth, so a low value alone does not show a storm. Hours with less than half of their readings stay blank."
 kind = "series"
 pages = ["space_weather"]
-entrypoint = "constellation_insights.publishing.aggregations:compute"
+entrypoint = "constellation_data.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/geomagnetic_field"

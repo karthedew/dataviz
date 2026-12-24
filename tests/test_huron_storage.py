@@ -6,7 +6,7 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from constellation_insights.storage import huron, polaris
+from constellation_data.storage import huron, polaris
 
 
 @pytest.fixture

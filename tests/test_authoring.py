@@ -438,7 +438,11 @@ def test_anonymous_preference_and_explicit_link(config):
 
 
 def test_atlas_preview_lands_on_draft_and_home_remembers_window(config, monkeypatch):
-    config.write_text(config.read_text().replace("[app]", '[app]\nshell = "atlas"'))
+    config.write_text(
+        config.read_text().replace(
+            "[app]", '[app]\nshell = "atlas"\noverview = "constellation_data.overview"'
+        )
+    )
     app = ci.app(config)
     assert fetch(app, "/")[1][b"location"] == b"/p/overview/?window=24h"
     status, headers, _ = fetch(

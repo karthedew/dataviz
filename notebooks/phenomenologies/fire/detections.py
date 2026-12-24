@@ -4,14 +4,14 @@ from dataclasses import replace
 
 import pandas as pd
 
-from constellation_insights.science.fixtures import Selection
+from constellation_insights.science.page import Selection
 from notebooks.shared import publication
 from notebooks.shared.window import interval
 
 
 def load(project, state):
     page = project.page("fire", state=state)
-    if project.fixtures:
+    if project.read:
         return page
     start, end = interval(state, project.root)
     atlas = publication.selected(start, end)

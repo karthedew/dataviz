@@ -20,7 +20,12 @@ def preview(argv, cwd):
     if not argv or not argv[0]:
         return False
     command, args = Path(argv[0]).name, [a for a in argv[1:] if a]
-    if command in {"dataviz", "constellation-insights", "constellation_insights"}:
+    if command in {
+        "dataviz",
+        "constellation-insights",
+        "constellation_insights",
+        "constellation_data",
+    }:
         if not args or (len(args) == 2 and args[0] == "--port" and args[1].isdigit()):
             return True
         return args[0] in {"serve", "preview"}

@@ -4,7 +4,7 @@ import asyncio
 import json
 import re
 
-from constellation_insights.cli import legacy as cli
+from constellation_data import cli
 from constellation_insights.config.catalog import PAGES
 
 
@@ -85,7 +85,7 @@ def test_overview_replays_the_requested_range(tmp_path, monkeypatch):
 def test_dashboard_follows_publication_and_supports_pins(tmp_path, monkeypatch):
     import zarr
 
-    from constellation_insights.storage.store import repository
+    from constellation_data.storage.store import repository
 
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path))
     monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)

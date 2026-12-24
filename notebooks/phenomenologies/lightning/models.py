@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from constellation_insights.storage.samples import PRACTICE_STORMS, storm_observations
+from constellation_data.storage.samples import PRACTICE_STORMS, storm_observations
 from notebooks.shared import publication
 
 DETECTOR = "algorithms/storm_detection"

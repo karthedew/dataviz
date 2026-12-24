@@ -1,9 +1,8 @@
-"""Command entry points for the installed package and python -m."""
+"""Command entry point for the installed package and python -m."""
 
-from .cli import main
 from .cli.notebooks import commands
 
-__all__ = ["commands", "main"]
+__all__ = ["commands"]
 
 if __name__ == "__main__":
-    main()
+    commands()

@@ -9,10 +9,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data import plots, volcanology
+from constellation_data.storage.store import Atlas, ingest, volcano_reports
 from constellation_insights.config.catalog import STUDIES, routes
-from constellation_insights.science import volcanology
-from constellation_insights.storage.store import Atlas, ingest, volcano_reports
-from constellation_insights.ui import plots
 
 START = "2026-01-01T00:00:00Z"
 END = "2026-01-08T00:00:00Z"

@@ -16,8 +16,9 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from ..config.catalog import ROOT
-from ..config.declare import load
+from constellation_insights.config.catalog import ROOT
+from constellation_insights.config.declare import load
+
 from ..publishing.jobs import cutoff
 from ..storage import lake
 from ..storage.contract import build

@@ -56,6 +56,7 @@ The [app declaration](../constellation-insights.toml) lists the packages that `c
 [app]
 title = "Constellation Insights"
 shell = "atlas"
+overview = "constellation_data.overview"
 constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
 ```
 
@@ -111,7 +112,7 @@ A fixed constellation uses a `[ground]` table in place of satellite entries. See
 - Use `source = "observations/<key>"` for the primary group of a [station study](../phenomenologies/README.md). Each unique `body` ID, or station label when no ID is supplied, becomes one site. Repeated measurements retain their own times.
 - Each source belongs to a single ground group. Use distinct IDs across the fleet. The first phenomenon is the site's primary notebook link.
 
-The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/constellation_insights/science/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
+The observation layer and the inventory are independent. For example, a USGS earthquake epicenter does not identify an individual seismometer. The [body catalog](../src/constellation_data/domain.py) exposes fixed and orbiting bodies together through `Atlas().bodies()`.
 
 ## State of health and calibration
 
@@ -143,7 +144,7 @@ The publisher validates identifiers and rejects duplicate timestamps for a body,
 
 ### Where the readings come from
 
-[weekly_health.py](../src/constellation_insights/publishing/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
+[weekly_health.py](../src/constellation_data/publishing/weekly_health.py) writes the file from the collected sources. Satellite telemetry is not public, so it uses what agencies do publish.
 
 | Readings | Origin | Source |
 | --- | --- | --- |

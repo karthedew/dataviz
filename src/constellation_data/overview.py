@@ -8,8 +8,9 @@ from threading import Lock
 from time import monotonic
 from urllib.parse import urlencode
 
-from ..config.time_range import Calendar, stamp
-from ..storage.mode import enabled
+from constellation_insights.config.time_range import Calendar, stamp
+
+from .storage.mode import enabled
 
 _lock = Lock()
 
@@ -18,7 +19,7 @@ _lock = Lock()
 def _sample():
     import icechunk as ic
 
-    from ..storage.store import Atlas, ingest
+    from .storage.store import Atlas, ingest
 
     repo = ic.Repository.create(ic.in_memory_storage())
     return Atlas(repo, snapshot=ingest(repo))
@@ -50,8 +51,8 @@ class Publications:
         self.checked = 0
 
     def current(self):
-        from ..storage.history import publications, utc
-        from ..storage.store import Atlas
+        from .storage.history import publications, utc
+        from .storage.store import Atlas
 
         with self.lock:
             now = monotonic()
@@ -73,7 +74,7 @@ class Publications:
             return self.latest
 
     def resolve(self, app, params, preferences):
-        from ..storage.history import slices, utc
+        from .storage.history import slices, utc
 
         try:
             self.current()
@@ -106,9 +107,9 @@ class Publications:
 
 @lru_cache(maxsize=5)
 def _document(satellites, layers, interval, selection=None):
-    from ..storage.history import RangeAtlas, publications
-    from ..storage.store import Atlas, repository
-    from ..ui.plots import overview
+    from .plots import overview
+    from .storage.history import RangeAtlas, publications
+    from .storage.store import Atlas, repository
 
     if selection:
         repo = repository()
@@ -145,3 +146,8 @@ def render_atlas(app, directory, interval, selection=None):
     with _lock:
         start, end = _document(app.satellites, app.layers, interval, selection)
     return start + directory + end
+
+
+def publications():
+    """The live publications, or None when the app shows the bundled sample."""
+    return Publications() if enabled() else None

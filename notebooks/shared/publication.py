@@ -4,7 +4,7 @@ import os
 import re
 from functools import lru_cache
 
-from constellation_insights.storage.mode import enabled
+from constellation_data.storage.mode import enabled
 
 
 def _query():
@@ -14,7 +14,7 @@ def _query():
 
 
 def _read():
-    from constellation_insights.storage.store import Atlas
+    from constellation_data.storage.store import Atlas
 
     params = _query()
     pins = params.get("_ci_snapshot")
@@ -34,7 +34,7 @@ def _read():
 
 @lru_cache(maxsize=4)
 def _publications(pins, configured):
-    from constellation_insights.storage.store import Atlas, repository
+    from constellation_data.storage.store import Atlas, repository
 
     if configured and configured != pins:
         raise ValueError("The server is pinned to another publication")
@@ -52,9 +52,9 @@ def atlas():
     """The full week for event membership, or the selected multiweek history."""
     if not enabled():
         return None
+    from constellation_data.storage.history import RangeAtlas
+    from constellation_data.storage.store import Atlas
     from constellation_insights.config.time_range import parse_interval
-    from constellation_insights.storage.history import RangeAtlas
-    from constellation_insights.storage.store import Atlas
 
     repo, cuts = _read()
     if len(cuts) == 1:
@@ -68,7 +68,7 @@ def selected(start, end):
     """Read exactly [start, end) from the same pins as Overview."""
     if not enabled():
         return None
-    from constellation_insights.storage.history import RangeAtlas
+    from constellation_data.storage.history import RangeAtlas
 
     repo, cuts = _read()
     return RangeAtlas(repo, cuts, start, end)

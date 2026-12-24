@@ -7,10 +7,10 @@ from datetime import datetime, timedelta
 import numpy as np
 import pytest
 
-from constellation_insights.cli import legacy as cli
-from constellation_insights.collection import seed
-from constellation_insights.storage.lake import Lake
-from constellation_insights.storage.store import SAMPLES
+from constellation_data import cli
+from constellation_data.collection import seed
+from constellation_data.storage.lake import Lake
+from constellation_data.storage.store import SAMPLES
 
 END = datetime.fromisoformat("2026-12-16T04:00:00Z")
 

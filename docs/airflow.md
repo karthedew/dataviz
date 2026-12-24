@@ -15,7 +15,7 @@ uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" ci app --port 8766
 
 `POLARIS_URL` or a MarimoHub `lakehouse.env` in `MARIMOHUB_WORKSPACE_DIR` selects Polaris. Set `CONSTELLATION_INSIGHTS_STORAGE=local` for offline samples, local tests or the local collector. The Airflow tasks set `CONSTELLATION_INSIGHTS_STORAGE=polaris` explicitly. A missing publication, permissions error or storage outage never initializes a remote repository with the example data.
 
-The [client](../src/constellation_insights/storage/polaris.py) uses the lakehouse's Polaris Icechunk extension and environment: `POLARIS_URL`, `POLARIS_REALM`, `POLARIS_CLIENT_ID`, `POLARIS_CLIENT_SECRET`, `CATALOG`, `NAMESPACE`, `S3_ENDPOINT` and, for registration, `S3_BUCKET`. It resolves locations through Polaris, requests read or read-write access, and renews scoped STS credentials. Use the endpoint reachable from each runtime. RustFS is accessed via path-style S3; no shared filesystem mount or root S3 keys are needed.
+The [client](../src/constellation_data/storage/polaris.py) uses the lakehouse's Polaris Icechunk extension and environment: `POLARIS_URL`, `POLARIS_REALM`, `POLARIS_CLIENT_ID`, `POLARIS_CLIENT_SECRET`, `CATALOG`, `NAMESPACE`, `S3_ENDPOINT` and, for registration, `S3_BUCKET`. It resolves locations through Polaris, requests read or read-write access, and renews scoped STS credentials. Use the endpoint reachable from each runtime. RustFS is accessed via path-style S3; no shared filesystem mount or root S3 keys are needed.
 
 ## Deploy or update the jobs
 
@@ -146,14 +146,14 @@ For GOES-19 summary imports, run `uv run scripts/observations/solar_locations.py
 
 With the default `CONSTELLATION_INSIGHTS_PREFIX=constellation`, Polaris lists `constellation_source_<id>` per source, `constellation_runs` for attempts, `constellation_state` for polling state, and `constellation_atlas` for published snapshots. Match the prefix on writers and readers. A worker restart does not lose its cursor or daily usage.
 
-The dashboard pins one atlas snapshot. [Atlas](../src/constellation_insights/storage/store.py) opens independent groups in a bounded thread pool and uses xarray `load_async()` for the variables in each. The small weekly groups are cached only for that reader. A complete week of each orbit field fits in one chunk. The archive stays partitioned by day or month. [Lake](../src/constellation_insights/storage/lake.py) pins one snapshot per owner, prunes partitions, reads filter columns once and retrieves the selected rows of requested columns. Multiple selections share the same pins and worker limit.
+The dashboard pins one atlas snapshot. [Atlas](../src/constellation_data/storage/store.py) opens independent groups in a bounded thread pool and uses xarray `load_async()` for the variables in each. The small weekly groups are cached only for that reader. A complete week of each orbit field fits in one chunk. The archive stays partitioned by day or month. [Lake](../src/constellation_data/storage/lake.py) pins one snapshot per owner, prunes partitions, reads filter columns once and retrieves the selected rows of requested columns. Multiple selections share the same pins and worker limit.
 
 To repeat the **Analysis → Icechunk read performance** comparison from the host:
 
 ```sh
 POLARIS_URL=http://localhost:8181 S3_ENDPOINT=http://localhost:9100 \
-  uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" python -m constellation_insights.publishing.benchmark
-CONSTELLATION_INSIGHTS_STORAGE=local uv run --locked python -m constellation_insights.publishing.benchmark
+  uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" python -m constellation_data.publishing.benchmark
+CONSTELLATION_INSIGHTS_STORAGE=local uv run --locked python -m constellation_data.publishing.benchmark
 ```
 
 The benchmark alternates serial and parallel order for five trials each, opens fresh sessions on one snapshot, materializes the seven core overview groups and checks xarray equality. It reports median milliseconds and the ratio of medians. It excludes initial catalog access, rendering and comparison. Icechunk and OS caches may be warm; local samples can have different row counts from live data. Set `CONSTELLATION_INSIGHTS_READ_WORKERS` from 1 (serial) to 32 (default 4). The comparison uses four workers if set to one. **Full archive** also times your selected rows separately from the size estimate.

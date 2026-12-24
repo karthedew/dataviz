@@ -17,11 +17,11 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
+    from constellation_data.storage.store import storm_observations
     from constellation_insights.config.application import load_app
-    from constellation_insights.storage.store import storm_observations
 
     _root = Path(__file__).resolve().parents[2]
-    project = ci.project(_root, fixtures=True)
+    project = ci.project(_root)
     _app = load_app(_root / "constellation-insights.toml")
     calendar = next(c.calendar for c in _app.choices if c.key == "window")
     _algorithm = _root / "algorithms/storm_detection"

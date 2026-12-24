@@ -4,7 +4,18 @@ Start with the [directory layout](../IMPLEMENTATION_PLAN.md#target-shape). An or
 contribution needs a Marimo notebook and a menu entry in the root TOML file.
 All six phenomenologies live under `notebooks/phenomenologies/`. Each study has
 Python helpers beside its notebook that prepare observations, events and models for
-its views. Fire also uses the [science reader](../src/constellation_insights/science/).
+its views. Each notebook loads its own observations.
+
+The code is split into two packages, and only one of them loads data:
+
+| Package | Holds |
+| --- | --- |
+| [`constellation_insights`](../src/constellation_insights/) | UI components, shared state, maps, the application shell and calculations on values you pass in. It opens no store and downloads nothing. |
+| [`constellation_data`](../src/constellation_data/) | Collection, publishing, the stores, sample decoders, the snapshot figures in `plots.py` and the Overview reader. |
+
+A notebook imports a reader from `constellation_data`, or uses any other source, and
+passes the result to `ci.ui`. The library never imports `constellation_data`, and a test
+enforces that.
 
 | Study | Restored exploration |
 | --- | --- |
@@ -172,6 +183,7 @@ Notebook authors can use any data source.
 | --- | --- |
 | `[app] title` | Name in the toolbar and the browser tab |
 | `[app] shell` | `"atlas"` opens on the globe at `/p/overview/`. `"plain"`, the default, opens on the first page. |
+| `[app] overview` | Atlas shell only, and needed to serve it. The Python module that loads the globe's data. This repository uses `constellation_data.overview`. |
 | `[app] constellations` | Optional. [Constellation folders](../constellations/README.md#show-a-package-in-ci-app) whose satellites appear in Bodies and at `/soh/<NORAD ID>/`, in group order. |
 | `[app.atlas] layers` | Optional, atlas shell only. [Products](../phenomenologies/README.md#products-on-the-overview) on the Overview, in drawing order, each with `product` and `visible`. Omit it for the weekly layers. `layers = []` keeps only tracks and Bodies. |
 | `[[app.pages]]` | `id`, `title`, `notebook` and optional `toolbar_icon`. Only these entries fill the menu. |
@@ -181,6 +193,7 @@ Notebook authors can use any data source.
 [app]
 title = "Constellation Insights"
 shell = "atlas"
+overview = "constellation_data.overview"
 constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
 
 [app.atlas]
@@ -296,7 +309,9 @@ For the repository's sample reader, the following cell applies either form of
 shared state to a declared page, including its metrics and histogram.
 
 ```python
-page = ci.page("lightning", fixtures=True, state=state)
+from constellation_data.fixtures import sample
+
+page = ci.page("lightning", read=sample, state=state)
 page.show()
 ```
 
@@ -941,11 +956,15 @@ The notebook reads its window choices from the manifest. Its dropdown reruns the
 
 ```python
 import constellation_insights as ci
+from constellation_data.fixtures import sample
 
-page = ci.page("lightning", window="6h", fixtures=True)
+page = ci.page("lightning", window="6h", read=sample)
 view = page.show()
 view
 ```
+
+`read=` is the loader you choose. It is called as `read(root, address, interval)` and
+returns a `constellation_insights.science.page.Selection`. Without it the page has no data.
 
 Inspect `view.metrics.peak.text`, display `view.panels.distribution` or get a copy of the selected rows with `page.read("flashes").frame()`. Both hosts select the same UTC interval, including the start and excluding the end. The preview builds all declared windows at startup. Restart it after edits.
 

@@ -154,7 +154,7 @@ unavailable and keep the other layers usable. Switching between 3D and 2D keeps
 the same product identities, time window, visibility and replay cursor.
 
 **Use in a notebook.** Start from the [layer workshop](notebooks/layers.py) and
-[`plots.replay`](src/constellation_insights/ui/plots.py). Extract the Earth views so
+[`plots.replay`](src/constellation_data/plots.py). Extract the Earth views so
 they work inside a Marimo layout without the Overview page, global toolbar or
 weekly sample reader. For example, Lightning uses the following helper with two
 layers prepared from its active measurements and detector result.
@@ -498,7 +498,7 @@ the Overview layer list. See the [working examples](docs/composition.md#build-a-
 | Application declaration | [Application and State](src/constellation_insights/config/application.py) validate routes, choices and UTC intervals. | Resolve [configured satellites](#constellations-and-satellite-health) for the globe and SOH routes. |
 | Application UI | [Shell renderer](src/constellation_insights/server/shell.py) builds navigation from the declaration. Both shells use the [calendar](src/constellation_insights/assets/time-picker.js). | Keep shell controls usable in the plain application so a package consumer can use them without the weekly catalog. |
 | Notebook UI | [Python components](src/constellation_insights/ui/) expose dashboards, metrics, histograms, shared controls and a local range picker. A column mapping, data frame or CI selection can supply measurements. | Extract the next chart from a real notebook and test equivalent output for a plain table and a declared panel. |
-| Globe and sidebar | The [Atlas adapter](src/constellation_insights/server/atlas.py) selects the replay. The [layer workshop](notebooks/layers.py) combines tracks, measurements and derived products. | Separate the reusable Atlas views from Bodies and the Overview page. Resolve the app's product list and let notebooks pass their own layers to the same renderers. |
+| Globe and sidebar | The [Atlas adapter](src/constellation_data/overview.py) selects the replay. The [layer workshop](notebooks/layers.py) combines tracks, measurements and derived products. | Separate the reusable Atlas views from Bodies and the Overview page. Resolve the app's product list and let notebooks pass their own layers to the same renderers. |
 | HTTP and runtime | [Starlette](src/constellation_insights/server/application.py) handles URL and cookie transport and mounts Marimo's run-mode apps. | A future FastAPI host can reuse the resolver, shell and Marimo mounts. Preserve the URLs and preference behavior. |
 
 State-of-health integration tests select a configured satellite, open its notebook,
@@ -589,9 +589,9 @@ authorization revision 2. Repeated in-memory startup verified the declaration. T
 Huron cluster had no API deployment, so live reconciliation, native bindings, catalog
 provisioning and workflow cutover remain outstanding. No grants or data were moved.
 
-The existing [Polaris client](src/constellation_insights/storage/polaris.py) addresses one catalog and one namespace
-and prefixes repository names. The [array contract](src/constellation_insights/storage/contract.py) already describes
-CF-1.11 fields. The [writer](src/constellation_insights/storage/lake.py) assigns generic dimensions that the reader
+The existing [Polaris client](src/constellation_data/storage/polaris.py) addresses one catalog and one namespace
+and prefixes repository names. The [array contract](src/constellation_data/storage/contract.py) already describes
+CF-1.11 fields. The [writer](src/constellation_data/storage/lake.py) assigns generic dimensions that the reader
 later reconstructs. The website still reads a sampled weekly Atlas.
 
 Scratch prototypes proved individual parts of the previous design. A local loader, writer,
@@ -1005,7 +1005,7 @@ noaa/constellation-goes-r/goes-19  [repository]
   timestamps and first/last times to duration. Preserve both X-ray bands, low-confidence
   fires and the values needed for orbital calculations at source. Mask questionable pixels
   and document the reason downstream. A file with zero flashes still contributes coverage.
-- **Scientific fields** follow the existing [CF-1.11 conventions](src/constellation_insights/storage/contract.py)
+- **Scientific fields** follow the existing [CF-1.11 conventions](src/constellation_data/storage/contract.py)
   where applicable. Use `standard_name` for recognized quantities, `long_name` for human
   descriptions, and explicit units, calendar, datum and coordinate conventions. Keep Earth,
   solar and in-situ frames distinct. Use the provider's level and version as provenance.

@@ -9,8 +9,8 @@ import marimo as mo
 import pandas as pd
 import xarray as xr
 
-from constellation_insights.science.volcanology import nearby
-from constellation_insights.storage.samples import observations, volcano_reports
+from constellation_data.storage.samples import observations, volcano_reports
+from constellation_data.volcanology import nearby
 from notebooks.shared import publication
 
 ROOT = Path(__file__).resolve().parents[3]

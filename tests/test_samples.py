@@ -13,10 +13,10 @@ from pathlib import Path
 class NoStorage(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         forbidden = (
-            'constellation_insights.storage.store',
+            'constellation_data.storage.store',
             'constellation_insights.config.catalog',
-            'constellation_insights.storage.polaris',
-            'constellation_insights.storage.lake',
+            'constellation_data.storage.polaris',
+            'constellation_data.storage.lake',
             'icechunk',
             'zarr',
         )
@@ -44,7 +44,7 @@ def _run(source, tmp_path):
 def test_all_fixture_decoders_run_without_storage_or_project_catalog(tmp_path):
     _run(
         """
-from constellation_insights.storage import samples
+from constellation_data.storage import samples
 
 root = Path(sys.argv[1]) / 'data'
 for decoder, path, dimension, rows in (
@@ -71,8 +71,8 @@ root = Path(sys.argv[1])
 sys.path.insert(0, str(root))
 from notebooks.phenomenologies.lightning import models
 from notebooks.phenomenologies.space_weather import activity, solar
-from constellation_insights.science import volcanology
-from constellation_insights.storage.samples import volcano_reports
+from constellation_data import volcanology
+from constellation_data.storage.samples import volcano_reports
 
 source = models.load(root)
 detector = models.detector(root)

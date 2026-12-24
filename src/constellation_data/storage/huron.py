@@ -113,7 +113,7 @@ def resolve(env, name):
 
 def deployment_route(report):
     """Keep only the reviewed routing data in the worker and reader mounts."""
-    from ..config.catalog import ROOT
+    from constellation_insights.config.catalog import ROOT
 
     document = json.loads(Path(report).read_bytes())
     route = document["route"]

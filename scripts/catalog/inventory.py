@@ -7,13 +7,13 @@ from collections import defaultdict
 
 import zarr
 
+from constellation_data.publishing.products import load_algorithms
+from constellation_data.publishing.weekly import FEEDS
+from constellation_data.storage import huron, polaris
+from constellation_data.storage.lake import Lake
+from constellation_data.storage.store import Atlas
 from constellation_insights.config.catalog import PAGES, ROOT
 from constellation_insights.config.declare import load
-from constellation_insights.publishing.products import load_algorithms
-from constellation_insights.publishing.weekly import FEEDS
-from constellation_insights.storage import huron, polaris
-from constellation_insights.storage.lake import Lake
-from constellation_insights.storage.store import Atlas
 
 # Source candidates for the weekly reducers. Some reducers can fill gaps with
 # imports. This list describes the method, not which rows a given run used.

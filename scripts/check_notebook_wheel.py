@@ -114,22 +114,24 @@ state = plain.state({"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"})
 page = render_shell(plain, plain.pages[0], state)
 assert "bindTimeControl" in page and "ci_from=2026-12-11T10%3A01Z" in page
 for module in (
-    "science", "config.declare", "storage", "collection", "publishing",
-    "server.atlas", "server.imagery", "geography.imagery",
+    "constellation_insights.science", "constellation_insights.config.declare",
+    "constellation_insights.server.imagery", "constellation_insights.geography.imagery",
+    "constellation_data",
 ):
-    prefix = f"constellation_insights.{module}"
+    prefix = module
     loaded = [name for name in sys.modules if name == prefix or name.startswith(prefix + ".")]
     assert not loaded, loaded
 assert ci.places.search("Denver, Colorado").name == "Denver"
 assert ci.app("science/constellation-insights.toml")
 assert "icechunk" not in sys.modules and "zarr" not in sys.modules
-project = ci.project("science", fixtures=True)
+from constellation_data.fixtures import sample
+project = ci.project("science", read=sample)
 view = project.page("lightning").show()
 assert "ci-page" in view._repr_html_()
 assert view.metrics.count.text == "875"
 import os
 os.chdir("science")
-# Fire reads only through the science package, so it needs no store.
+# Fire reads the bundled sample, so it needs no store.
 fire = project.page("fire").show()
 assert fire.metrics.count.text == "639"
 app = runpy.run_path("notebooks/phenomenologies/fire/notebook.py")["app"]
@@ -162,11 +164,13 @@ for name in ("lightning", "space_weather", "weather", "earthquake", "volcanology
             report = outputs.get(presentation, outputs.get(presentation + "_view"))
             assert 'class="ci-study"' in report._repr_html_()
 for module in (
-    "storage.store", "storage.lake", "storage.archive", "storage.history",
-    "storage.live", "storage.reads", "storage.polaris", "config.catalog",
-    "collection", "publishing",
+    "constellation_data.storage.store", "constellation_data.storage.lake",
+    "constellation_data.storage.archive", "constellation_data.storage.history",
+    "constellation_data.storage.live", "constellation_data.storage.reads",
+    "constellation_data.storage.polaris", "constellation_insights.config.catalog",
+    "constellation_data.collection", "constellation_data.publishing",
 ):
-    prefix = f"constellation_insights.{module}"
+    prefix = module
     loaded = [name for name in sys.modules if name == prefix or name.startswith(prefix + ".")]
     assert not loaded, loaded
 assert "icechunk" not in sys.modules and "zarr" not in sys.modules

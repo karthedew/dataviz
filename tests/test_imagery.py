@@ -69,8 +69,7 @@ def test_invalid_archive_mode_reports_the_setting(regional, monkeypatch):
 
 
 def test_app_serves_the_archive_without_disclosing_its_path(regional, monkeypatch):
-    from constellation_insights.cli import legacy as cli
-    from constellation_insights.ui import plots
+    from constellation_data import cli, plots
 
     monkeypatch.setattr(cli, "DashboardCache", object)
     app = cli.build_app()
@@ -176,7 +175,7 @@ def test_blue_marble_lists_available_months_without_revealing_paths(
 
 
 def test_monthly_layers_reach_both_geographic_views_and_stay_out_of_exports(months):
-    from constellation_insights.ui import plots
+    from constellation_data import plots
 
     for figure in (plots.earth(), plots.sun_earth()):
         page = figure.document(assets_url="/assets")
@@ -196,7 +195,7 @@ def test_composed_atlas_keeps_geography_and_serves_tiles_before_marimo(
     from test_page_composition import ROOT, request
 
     import constellation_insights as ci
-    from constellation_insights.server import atlas
+    from constellation_data import overview as atlas
 
     # Do not reuse or cache a document built with another test's imagery settings.
     monkeypatch.setattr(atlas, "_document", atlas._document.__wrapped__)

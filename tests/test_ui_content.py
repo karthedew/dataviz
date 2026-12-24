@@ -1,10 +1,7 @@
 """Content pieces, shared values and headings accept live Marimo controls."""
 
-import ast
 import json
 import re
-import subprocess
-import sys
 from html import unescape
 from pathlib import Path
 
@@ -163,23 +160,3 @@ def test_one_chart_draws_several_columns():
         ui.time_series(data, value=["a", "b"], colors="#112233")
     with pytest.raises(ValueError, match="no 'c' column"):
         ui.time_series(pd.DataFrame(data), value=["a", "c"])
-
-
-def test_public_components_never_import_data_loading():
-    code = (
-        "import sys, constellation_insights as ci\n"
-        "[getattr(ci.ui, name) for name in ci.ui._LAZY]\n"
-        "bad = [m for m in sys.modules if m.startswith(tuple("
-        "f'constellation_insights.{p}' for p in ('storage', 'collection', 'publishing')))]\n"
-        "assert not bad, bad"
-    )
-    subprocess.run([sys.executable, "-c", code], check=True)
-
-
-def test_no_ui_module_names_a_data_loading_package():
-    # plots.py is the older Atlas figure module. It leaves with the readers.
-    for path in set(UI.glob("*.py")) - {UI / "plots.py"}:
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom):
-                names = {*(node.module or "").split("."), *(a.name for a in node.names)}
-                assert not names & {"storage", "collection", "publishing"}, path.name

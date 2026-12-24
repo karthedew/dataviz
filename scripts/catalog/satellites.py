@@ -2,9 +2,9 @@
 
 import json
 
+from constellation_data.publishing.weekly import FEEDS
 from constellation_insights.config.catalog import ROOT
 from constellation_insights.config.declare import load
-from constellation_insights.publishing.weekly import FEEDS
 
 # Historical imports have no request to tell us their platform. These are the
 # selections made by the individual collectors in scripts/observations.

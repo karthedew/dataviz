@@ -32,7 +32,7 @@ from xml.etree import ElementTree
 import numpy as np
 import pandas as pd
 
-from ..config.declare import Dataset, Request, Source, suggest
+from constellation_insights.config.declare import Dataset, Request, Source, suggest
 
 USER_AGENT = "orbital-notebooks/0.1"
 REDIRECTS = 5

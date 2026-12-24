@@ -269,8 +269,9 @@ import constellation_insights.ui.earth
 import constellation_insights as ci
 view = ci.ui.atlas("tiles", window=("2026-12-15", "2026-12-16"))
 assert callable(ci.ui.atlas) and callable(ci.ui.hull), ci.ui.atlas
+assert not [m for m in sys.modules if m.split(".")[0] == "constellation_data"]
 loaded = [m for m in sys.modules if m.startswith("constellation_insights.")]
-heavy = ("storage", "config.catalog", "server", "ui.plots", "science", "config.declare", "publishing", "collection")
+heavy = ("config.catalog", "server", "science", "config.declare")
 assert not [m for m in loaded if any(m == "constellation_insights."+name or m.startswith("constellation_insights."+name+".") for name in heavy)], loaded
 """
     subprocess.run([sys.executable, "-c", code], check=True)

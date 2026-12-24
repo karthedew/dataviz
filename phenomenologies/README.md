@@ -96,7 +96,7 @@ Several of them hold two satellites. Select one `platform` before you take a min
 
 The first source of a notebook needs `samples/<name>.json` in the published batch. Further `observations/<name>` sources are read when their file is there. See [weather](../data/samples/weather.json) for a complete file. Include `title`, `agency`, `source_url`, `description`, `variable`, `unit` and nonempty `records`. Each record carries an offset-aware ISO time, a finite numeric `value`, a `label`, `lat` and `lon`. Set both coordinates to null for a nongeographic series. Include `body` and `instrument` where known. A matching `platform` name or alias can also identify a satellite in the published registry.
 
-For a new provider, stage these files alongside the rest of a complete weekly batch and use `constellation-insights refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/constellation_insights/publishing/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
+For a new provider, stage these files alongside the rest of a complete weekly batch and use `constellation-insights refresh --from-dir PATH`. For live data, declare the provider under [sources](../sources/) and add the feed to `FEEDS` in [weekly.py](../src/constellation_data/publishing/weekly.py), which writes that same file from the lake. A TOML entry here cannot fetch data by itself.
 
 Tag a group of individual measurements with a common `event` string, then define the event on the study. For instance, a detector could assign all observations within a cold spell the same ID.
 
@@ -110,7 +110,7 @@ tag = "event"
 The event group must be listed in `sources`. A tag names a one-dimensional coordinate or variable in that group. The [Lightning notebook](../notebooks/lightning.py) uses a dedicated `storms` group with a `storm` coordinate for detailed flash replay.
 
 ```python
-from constellation_insights.storage.store import Atlas
+from constellation_data.storage.store import Atlas
 
 atlas = Atlas()
 flashes = atlas.event("lightning", "Thunderstorms", "cochabamba")

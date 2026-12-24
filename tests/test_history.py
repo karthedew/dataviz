@@ -8,9 +8,9 @@ import pytest
 import xarray as xr
 import zarr
 
-from constellation_insights.storage.history import RangeAtlas, publications, slices, utc
-from constellation_insights.storage.store import Atlas
-from constellation_insights.ui import plots
+from constellation_data import plots
+from constellation_data.storage.history import RangeAtlas, publications, slices, utc
+from constellation_data.storage.store import Atlas
 
 
 @pytest.mark.parametrize(
@@ -19,6 +19,7 @@ from constellation_insights.ui import plots
         "dataviz.aggregations:compute",
         "constellation_insights.aggregations:compute",
         "constellation_insights.publishing.aggregations:compute",
+        "constellation_data.publishing.aggregations:compute",
     ),
 )
 def test_published_aggregation_catalogs_rebin_at_custom_range_edges(entrypoint):

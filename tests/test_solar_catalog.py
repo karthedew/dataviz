@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data import plots
+from constellation_data.storage.store import SAMPLES, Atlas, ingest
 from constellation_insights.config.catalog import routes
 from constellation_insights.science import solar
-from constellation_insights.storage.store import SAMPLES, Atlas, ingest
-from constellation_insights.ui import plots
 
 
 def catalog():

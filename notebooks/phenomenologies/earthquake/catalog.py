@@ -9,8 +9,8 @@ import marimo as mo
 import pandas as pd
 
 import constellation_insights as ci
+from constellation_data.storage.samples import observations
 from constellation_insights.science.stories import weekly_story
-from constellation_insights.storage.samples import observations
 from notebooks.shared import publication
 
 ROOT = Path(__file__).resolve().parents[3]

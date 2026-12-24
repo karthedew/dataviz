@@ -21,11 +21,16 @@ dependencies = [
 
 [project.scripts]
 ci = "constellation_insights.__main__:commands"
-constellation-insights = "constellation_insights.__main__:main"
+constellation-insights = "constellation_data.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.12.18,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# constellation_insights is the UI library and loads no observations.
+# constellation_data collects, stores and reads them, and may import the library.
+module-name = ["constellation_insights", "constellation_data"]
 
 [dependency-groups]
 dev = [

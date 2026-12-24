@@ -9,11 +9,11 @@ import icechunk as ic
 import numpy as np
 import pytest
 
-from constellation_insights.cli.legacy import run_notebooks
+from constellation_data import plots
+from constellation_data.cli import run_notebooks
+from constellation_data.storage.store import Atlas
 from constellation_insights.config.catalog import PAGES, STUDIES
 from constellation_insights.geography import places
-from constellation_insights.storage.store import Atlas
-from constellation_insights.ui import plots
 
 
 def test_all_notebooks_share_a_snapshot_and_use_the_registered_routes(

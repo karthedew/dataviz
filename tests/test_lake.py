@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data.storage import lake
+from constellation_data.storage.contract import ContractError, build, check
 from constellation_insights.config.declare import Column, Dataset, Grid
-from constellation_insights.storage import lake
-from constellation_insights.storage.contract import ContractError, build, check
 
 QUAKES = Dataset(
     id="usgs_quakes/events",

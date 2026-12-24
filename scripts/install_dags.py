@@ -77,7 +77,7 @@ def install(
 def stage_bundle(stage, catalog, writer_env):
     stage.mkdir()
     if catalog:
-        from constellation_insights.storage.huron import deployment_route
+        from constellation_data.storage.huron import deployment_route
 
         document = deployment_route(catalog)
         if writer_env:

@@ -4,7 +4,7 @@ version = "1.1.0"
 description = "Lowest north-south magnetic field (GSM Bz) near the L1 point in each hour. Negative values point south, which lets solar wind energy enter Earth's magnetic field. One short dip sets the value. It is not a storm index such as Kp. Hours with less than half of their readings stay blank."
 kind = "series"
 pages = ["space_weather"]
-entrypoint = "constellation_insights.publishing.aggregations:compute"
+entrypoint = "constellation_data.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/imf_bz"

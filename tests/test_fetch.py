@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 import pytest
 
-from constellation_insights.collection import fetch
+from constellation_data.collection import fetch
 from constellation_insights.config.declare import Column, Dataset, Request
 
 HOSTS = ("feed.example.gov", "files.example.gov", "bucket.s3.amazonaws.com")

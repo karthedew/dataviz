@@ -13,8 +13,9 @@ from tempfile import TemporaryDirectory
 import icechunk as ic
 import numpy as np
 
-from ..config.catalog import OBSERVATIONS, ROOT
-from ..config.registry import REGISTRY, load_registry
+from constellation_insights.config.catalog import OBSERVATIONS, ROOT
+from constellation_insights.config.registry import REGISTRY, load_registry
+
 from ..storage import polaris
 from ..storage.lake import (
     KEEP_HISTORY,

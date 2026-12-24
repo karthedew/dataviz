@@ -29,8 +29,9 @@ import xarray as xr
 import zarr
 from zarr.errors import GroupNotFoundError
 
-from .._paths import project_root
-from ..config.declare import Dataset, suggest
+from constellation_insights._paths import project_root
+from constellation_insights.config.declare import Dataset, suggest
+
 from . import polaris, reads
 from .contract import (
     EPOCH_UNITS,

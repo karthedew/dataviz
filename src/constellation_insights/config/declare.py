@@ -1242,7 +1242,7 @@ def _product(doc):
 def _entrypoint(value):
     choices = (
         "compute.py:compute",
-        "constellation_insights.publishing.aggregations:compute",
+        "constellation_data.publishing.aggregations:compute",
     )
     return _one_of(*choices)(_text(value))
 

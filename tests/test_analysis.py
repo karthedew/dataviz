@@ -10,9 +10,10 @@ import pytest
 import xarray as xr
 import zarr
 
+from constellation_data.analysis import context_data
+from constellation_data.storage.store import Atlas, repository
 from constellation_insights.config.catalog import ROOT, STUDIES
 from constellation_insights.science import analysis
-from constellation_insights.storage.store import Atlas, repository
 
 
 @pytest.fixture(scope="module")
@@ -206,7 +207,7 @@ def test_generic_analysis_can_inspect_all_published_groups(app, atlas):
     available = defs["available"]
     assert "solar/forecast" in available
     assert {p["group"] for p in atlas.products()} <= set(available)
-    tables = analysis.context_data(
+    tables = context_data(
         atlas, available, datetime(2026, 12, 16), datetime(2026, 12, 17), body="IU.ADK"
     )
     assert tables["stations"].station.values.tolist() == ["IU.ADK"]

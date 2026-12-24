@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from ..config.schema import (
+from constellation_insights.config.schema import (
     CALENDAR,
     CONVENTIONS,
     DATUMS,
@@ -29,7 +29,7 @@ from ..config.schema import (
 )
 
 if TYPE_CHECKING:
-    from ..config.declare import Column, Dataset
+    from constellation_insights.config.declare import Column, Dataset
 
 _POSITIONS = {
     name for names in (*FRAMES.values(), *GRID_AXES.values()) for name in names

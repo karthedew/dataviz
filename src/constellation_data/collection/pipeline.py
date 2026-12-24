@@ -28,9 +28,9 @@ from threading import Event
 
 import numpy as np
 
-from .._paths import project_root
-from ..config import validate
-from ..config.declare import (
+from constellation_insights._paths import project_root
+from constellation_insights.config import validate
+from constellation_insights.config.declare import (
     Column,
     Dataset,
     DeclarationError,
@@ -39,7 +39,8 @@ from ..config.declare import (
     load,
     suggest,
 )
-from ..config.platforms import narrow
+from constellation_insights.config.platforms import narrow
+
 from ..storage import lake
 from ..storage.contract import build
 from ..storage.lake import lock as _lock
@@ -555,7 +556,7 @@ def _derive(changed, now) -> str | None:
     """Update the products that read what changed. Their failure is their own."""
     if not changed:
         return None
-    if not find_spec("constellation_insights.derive"):
+    if not find_spec("constellation_data.derive"):
         pending = set(changed)
         affected = set()
         products = load(ROOT)[0].products

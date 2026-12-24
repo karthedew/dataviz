@@ -8,9 +8,9 @@ import icechunk as ic
 import pytest
 import xarray as xr
 
-from constellation_insights.publishing import jobs
-from constellation_insights.storage import polaris
-from constellation_insights.storage.store import SAMPLES, Atlas
+from constellation_data.publishing import jobs
+from constellation_data.storage import polaris
+from constellation_data.storage.store import SAMPLES, Atlas
 
 
 def test_polaris_vends_scoped_access_for_publication_and_pinned_reads(

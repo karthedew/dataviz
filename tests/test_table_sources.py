@@ -18,9 +18,9 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from constellation_insights.collection import fetch, pipeline
+from constellation_data.collection import fetch, pipeline
+from constellation_data.storage.lake import Lake
 from constellation_insights.config.declare import load
-from constellation_insights.storage.lake import Lake
 
 REPO = Path(__file__).parents[1]
 PAYLOADS = Path(__file__).with_name("payloads") / "tables"

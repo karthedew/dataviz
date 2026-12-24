@@ -2,6 +2,8 @@
 [app]
 title = "Constellation Insights"
 shell = "atlas"
+# The module that loads the globe's data.
+overview = "constellation_data.overview"
 # Satellites in Bodies and at /soh/<NORAD ID>/. Collection has its own settings.
 constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
 

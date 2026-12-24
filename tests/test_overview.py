@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
+from constellation_data import overview as host
+from constellation_data import plots
+from constellation_data.publishing import products
+from constellation_data.storage.history import RangeAtlas, publications
+from constellation_data.storage.store import Atlas
 from constellation_insights.config.application import load_app
 from constellation_insights.geography.outlines import hull
-from constellation_insights.publishing import products
-from constellation_insights.server import atlas as host
 from constellation_insights.server.controls import control_panel
-from constellation_insights.storage.history import RangeAtlas, publications
-from constellation_insights.storage.store import Atlas
-from constellation_insights.ui import plots
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "constellation-insights.toml"

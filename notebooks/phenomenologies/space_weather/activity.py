@@ -6,8 +6,8 @@ from functools import cache
 import pandas as pd
 
 import constellation_insights as ci
+from constellation_data.storage.samples import observations
 from constellation_insights.science.solar import wind_model
-from constellation_insights.storage.samples import observations
 
 from .solar import ROOT
 

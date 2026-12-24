@@ -2,23 +2,12 @@
 
 import json
 import tomllib
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 
-
-@dataclass(frozen=True)
-class Selection:
-    rows: pd.DataFrame
-    units: dict[str, str]
-    description: str
-    start: datetime
-    end: datetime
-
-    def frame(self):
-        return self.rows.copy()
+from constellation_insights.science.page import Selection
 
 
 def sample(

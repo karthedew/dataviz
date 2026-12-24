@@ -2,16 +2,33 @@
 
 import os
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
+
+import pandas as pd
 
 from ..config.declare import Phenomenon, load_pages
 from ..config.time_range import duration, state_interval
 from ..ui import dashboard
 from ..ui.components import PANELS, metric
-from .fixtures import Selection, sample
+
+
+@dataclass(frozen=True)
+class Selection:
+    """The observations of one page and interval, supplied by the notebook."""
+
+    rows: pd.DataFrame
+    units: dict[str, str]
+    description: str
+    start: datetime
+    end: datetime
+
+    def frame(self):
+        return self.rows.copy()
 
 
 @dataclass(frozen=True)
@@ -93,7 +110,8 @@ class Project:
 
     root: Path
     pages: dict[str, Phenomenon]
-    fixtures: bool
+    # read(root, address, interval) returns a Selection. None shows no data.
+    read: Callable | None = None
 
     def page(self, name, *, window=None, state=None):
         """Use the shared interval or preset, falling back to the page default."""
@@ -104,15 +122,19 @@ class Project:
         shared = state or {}
         return bind(
             self.pages[name],
-            fixtures=self.fixtures,
+            read=self.read,
             window=shared.get("window", window),
             interval=state_interval(shared),
             root=self.root,
         )
 
 
-def project(root=None, *, fixtures=False):
-    """Resolve a project independently of the wheel installation directory."""
+def project(root=None, *, read=None):
+    """Resolve a project independently of the wheel installation directory.
+
+    The library reads no observations. ``read(root, address, interval)`` is the
+    caller's own loader and returns a Selection.
+    """
     if root is not None:
         root = Path(root).resolve()
         config = root / "constellation-insights.toml"
@@ -150,10 +172,10 @@ def project(root=None, *, fixtures=False):
             if missing := set(selected) - pages.keys():
                 raise ValueError(f"{config}: unknown pages {sorted(missing)}")
             pages = {key: value for key, value in pages.items() if key in selected}
-    return Project(root, pages, fixtures)
+    return Project(root, pages, read)
 
 
-def bind(spec, *, fixtures, window, root, interval=None):
+def bind(spec, *, read, window, root, interval=None):
     if interval is None:
         window = spec.window if window is None else window
         if window not in (spec.windows or (spec.window,)):
@@ -166,12 +188,12 @@ def bind(spec, *, fixtures, window, root, interval=None):
             f"{spec.file}: preview supports one read, metrics and panels only"
         )
     (address,) = next(iter(spec.reads.values()))
-    data = sample(root, address, interval) if fixtures else None
+    data = read(root, address, interval) if read else None
     return Page(spec, data, window)
 
 
-def check_page(spec, root):
-    """Validate every offline window without executing contributed Python."""
+def check_page(spec, root, read):
+    """Validate every window of the caller's data without executing contributed Python."""
     for window in spec.windows or (spec.window,):
-        page = bind(spec, fixtures=True, window=window, root=root)
+        page = bind(spec, read=read, window=window, root=root)
         replace(page, use_builder=False).show()

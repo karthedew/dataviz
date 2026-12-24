@@ -11,6 +11,7 @@ import marimo as mo
 import pytest
 
 import constellation_insights as ci
+from constellation_data.fixtures import sample
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks/phenomenologies/fire/notebook.py"
@@ -28,7 +29,7 @@ def run(monkeypatch):
         monkeypatch.setattr(
             mo, "app_meta", lambda: SimpleNamespace(request=SimpleNamespace(meta={}))
         )
-        page = ci.page("fire", fixtures=True, window=window)
+        page = ci.page("fire", read=sample, window=window)
         return runpy.run_path(str(NOTEBOOK))["app"].run(defs={"page": page})[1]
 
     return session

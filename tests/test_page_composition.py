@@ -9,11 +9,12 @@ from statistics import median
 import pytest
 
 import constellation_insights as ci
+from constellation_data.fixtures import sample
+from constellation_data.storage.lake import Lake
 from constellation_insights.config.declare import load
 from constellation_insights.config.validate import run
 from constellation_insights.science.tree import build, resolve
 from constellation_insights.server.preview import build_preview
-from constellation_insights.storage.lake import Lake
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +42,7 @@ def request(app, path, query="", *, binary=False):
     [("fire", "detections", "frp"), ("lightning", "flashes", "energy")],
 )
 def test_shared_rendering(key, alias, field):
-    app = build_preview(fixtures=True)
+    app = build_preview(read=sample)
     # Fire composes this page's measurements. Lightning studies the continuous hour.
     notebook = None
     if key == "fire":
@@ -52,7 +53,7 @@ def test_shared_rendering(key, alias, field):
         "records"
     ]
     for window in ("6h", "24h"):
-        page = ci.page(key, fixtures=True, window=window)
+        page = ci.page(key, read=sample, window=window)
         data = page.read(alias)
         values = [
             r["value"]
@@ -129,9 +130,9 @@ def build(page):
     return page.show(ci.ui.hist(page.read("detections"), id="custom",
         title="Custom layout", x="frp", xscale="log", bin=0.5))
 """)
-    app = build_preview(root=tmp_path, fixtures=True)
+    app = build_preview(root=tmp_path, read=sample)
     assert "/p/second/" in request(app, "/")[1]
-    view = ci.project(tmp_path, fixtures=True).page("second").show()
+    view = ci.project(tmp_path, read=sample).page("second").show()
     assert view.panels.custom.title == "Custom layout"
     assert view._repr_html_() in request(app, "/p/second/")[1]
 
@@ -150,7 +151,7 @@ def build(page):
 def test_bad_manifest_names_file(folder, tmp_path, old, new):
     manifest = folder / "phenomenology.toml"
     manifest.write_text(manifest.read_text().replace(old, new))
-    problems = run(tmp_path)
+    problems = run(tmp_path, read=sample)
     assert [p.file for p in problems] == ["phenomenologies/second/phenomenology.toml"]
 
 
@@ -169,7 +170,7 @@ def test_installed_project_selection(folder, tmp_path, monkeypatch):
     config.write_text('[deploy]\nphenomenologies = ["second"]')
     monkeypatch.chdir(folder)
     monkeypatch.delenv("CONSTELLATION_INSIGHTS_CONFIG", raising=False)
-    view = ci.page("second", fixtures=True).show()
+    view = ci.page("second", read=sample).show()
     assert "ci-page" in view._repr_html_()
     assert "Offline sample" in view._repr_html_()
     monkeypatch.chdir(tmp_path.parent)

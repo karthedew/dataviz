@@ -9,6 +9,7 @@ import marimo as mo
 import pytest
 
 import constellation_insights as ci
+from constellation_data.fixtures import sample
 from constellation_insights.config.application import load_app
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +50,7 @@ def test_same_interval_in_both_notebooks(monkeypatch):
 
 def test_empty_custom_interval_does_not_fall_back_to_preset():
     state = {"from": START, "to": "2026-12-09T04:11Z"}
-    view = ci.page("lightning", fixtures=True, state=state).show()
+    view = ci.page("lightning", read=sample, state=state).show()
     assert view.metrics.count.text == "0"
     assert view.metrics.median.text == "Unavailable"
     assert "No measurements" in view._repr_html_()
@@ -62,7 +63,7 @@ def test_shared_preset_explicit_window_and_calendar_agree(window):
     state = {"window": window, "sensor": "A"}
     start, end = calendar.interval(state)
     bounds = {"from": start.isoformat(), "to": end.isoformat()}
-    project = ci.project(ROOT, fixtures=True)
+    project = ci.project(ROOT, read=sample)
     shared = project.page("fire", state=state)
     explicit = project.page("fire", window=window)
     custom = project.page("fire", state=bounds)

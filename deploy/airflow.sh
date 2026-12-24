@@ -151,7 +151,7 @@ case "$1" in
     if [[ -e $writer || -L $writer ]]; then args+=(--writer-env "$writer"); fi
     (umask 022; .venv/bin/python -B scripts/install_dags.py "$lake/dags" "${args[@]}")
     check_mount dags/constellation.py catalog.json constellation-insights.toml uv.lock \
-      scripts/airflow_writer.py src/constellation_insights/{collection/pipeline,storage/lake,publishing/jobs}.py
+      scripts/airflow_writer.py src/constellation_data/{collection/pipeline,storage/lake,publishing/jobs}.py
     if [[ -e $writer ]]; then worker provision; fi
     airflow pools set constellation_writer 1 'Serialize Constellation Insights Icechunk writers'
     worker validate

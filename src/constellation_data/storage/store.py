@@ -17,10 +17,22 @@ import numpy as np
 import xarray as xr
 import zarr
 
-from ..config.catalog import OBSERVATIONS, PAGES, ROOT, STUDIES, _fields, _text
-from ..config.registry import Registry, apply_registry, load_registry
+from constellation_insights.config.catalog import (
+    OBSERVATIONS,
+    PAGES,
+    ROOT,
+    STUDIES,
+    _fields,
+    _text,
+)
+from constellation_insights.config.registry import (
+    Registry,
+    apply_registry,
+    load_registry,
+)
+from constellation_insights.science import solar
+
 from ..publishing.products import ALGORITHMS, load_algorithms, materialize
-from ..science import solar
 from . import polaris, reads
 from .samples import ground, observations, orbits, storm_observations, volcano_reports
 from .samples import utc as _utc
@@ -378,7 +390,7 @@ class Atlas:
 
     def bodies(self, slug: str | None = None) -> list[dict]:
         """Discover bodies with relevant sensors, independent of event attribution."""
-        from ..science.domain import bodies
+        from ..domain import bodies
 
         catalog = bodies(self)
         if slug is None:

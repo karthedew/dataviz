@@ -11,8 +11,8 @@ import pytest
 from test_page_composition import request
 
 import constellation_insights as ci
-from constellation_insights.server import atlas as host
-from constellation_insights.storage import store
+from constellation_data import overview as host
+from constellation_data.storage import store
 from notebooks.shared import publication
 from notebooks.shared.window import interval
 

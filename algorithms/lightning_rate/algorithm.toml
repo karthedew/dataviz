@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Flashes per observed minute that GOES-19 detected across its whole view of the Americas and the Atlantic, one value per hour. Only part of each hour is read, and only those minutes count. This is not a global rate, and GLM misses some flashes."
 kind = "series"
 pages = ["lightning"]
-entrypoint = "constellation_insights.publishing.aggregations:compute"
+entrypoint = "constellation_data.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/lightning_rate"

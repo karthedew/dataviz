@@ -7,8 +7,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from constellation_insights.config.declare import Column, Dataset, Grid
-from constellation_insights.storage.contract import (
+from constellation_data.storage.contract import (
     EPOCH_UNITS,
     OPEN,
     ContractError,
@@ -21,6 +20,7 @@ from constellation_insights.storage.contract import (
     variables,
     wrap_longitude,
 )
+from constellation_insights.config.declare import Column, Dataset, Grid
 
 FIXTURES = Path(__file__).parent / "fixtures"
 QUAKES = Dataset(

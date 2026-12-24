@@ -11,12 +11,13 @@ def _():
     import numpy as np
     import pandas as pd
 
+    from constellation_data import plots, volcanology
+    from constellation_data.analysis import context_data, groups
+    from constellation_data.storage import archive
+    from constellation_data.storage.lake import Lake
+    from constellation_data.storage.store import Atlas
     from constellation_insights.config.catalog import STUDIES
-    from constellation_insights.science import analysis, volcanology
-    from constellation_insights.storage import archive
-    from constellation_insights.storage.lake import Lake
-    from constellation_insights.storage.store import Atlas
-    from constellation_insights.ui import plots
+    from constellation_insights.science import analysis
 
     return (
         Atlas,
@@ -24,6 +25,8 @@ def _():
         STUDIES,
         analysis,
         archive,
+        context_data,
+        groups,
         ic,
         mo,
         np,
@@ -71,7 +74,7 @@ def _(mo, params):
 
 @app.cell
 def _(Atlas, ic, mo, params, version):
-    from constellation_insights.storage import history as _history
+    from constellation_data.storage import history as _history
 
     try:
         atlas = Atlas(snapshot=version.value.strip() or None)
@@ -100,9 +103,9 @@ def _(Atlas, ic, mo, params, version):
 
 
 @app.cell(hide_code=True)
-def _(STUDIES, analysis, atlas, mo, params, volcanology):
+def _(STUDIES, analysis, atlas, groups, mo, params, volcanology):
     storms = atlas.storms()
-    available = analysis.groups(atlas)
+    available = groups(atlas)
     summits = volcanology.sites(atlas)
     _feeds = {
         s.title: key for key, s in STUDIES.items() if f"observations/{key}" in available
@@ -652,6 +655,7 @@ def _(
     atlas,
     body,
     context,
+    context_data,
     end,
     flare,
     interval,
@@ -664,7 +668,7 @@ def _(
 ):
     # Additional groups remain xarray datasets. Edit this cell to join by
     # location, body or instrument before aligning scalar measurements in UTC.
-    datasets = analysis.context_data(
+    datasets = context_data(
         atlas,
         context.value,
         start.value,
@@ -871,7 +875,7 @@ def _(
 
 @app.cell(hide_code=True)
 def _(atlas, mo):
-    from constellation_insights.storage import polaris as _polaris
+    from constellation_data.storage import polaris as _polaris
 
     _backend = "Polaris · RustFS" if _polaris.enabled() else "Local filesystem"
     benchmark_reads = mo.ui.run_button(label="Compare serial and parallel reads")
@@ -892,7 +896,7 @@ def _(atlas, mo):
 @app.cell(hide_code=True)
 def _(atlas, benchmark_reads, mo):
     mo.stop(not benchmark_reads.value)
-    from constellation_insights.publishing.benchmark import measure as _measure
+    from constellation_data.publishing.benchmark import measure as _measure
 
     read_timings = _measure(atlas)
     mo.md(

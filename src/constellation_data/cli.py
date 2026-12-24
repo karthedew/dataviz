@@ -19,13 +19,14 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from ..config.catalog import PAGES, ROOT, SOH_NOTEBOOK, routes
-from ..config.registry import REGISTRY, load_registry
-from ..publishing.products import ALGORITHMS, load_algorithms
-from ..server import imagery
-from ..storage.history import RangeAtlas, publications, utc
-from ..storage.store import SAMPLES, Atlas, ingest, repository, weeks
-from ..ui.plots import ASSETS, Figure
+from constellation_insights.config.catalog import PAGES, ROOT, SOH_NOTEBOOK, routes
+from constellation_insights.config.registry import REGISTRY, load_registry
+from constellation_insights.server import imagery
+
+from .plots import ASSETS, Figure
+from .publishing.products import ALGORITHMS, load_algorithms
+from .storage.history import RangeAtlas, publications, utc
+from .storage.store import SAMPLES, Atlas, ingest, repository, weeks
 
 
 def run_notebooks(atlas: Atlas | None = None) -> dict[str, Figure]:
@@ -44,7 +45,7 @@ def run_notebooks(atlas: Atlas | None = None) -> dict[str, Figure]:
 
 def run_soh_notebook(atlas: Atlas, body_id: str, *, data=None) -> Figure:
     """Run the generic notebook for one body on the selected publication."""
-    from ..science.health import collection, select
+    from .health import collection, select
 
     _, selected = select(data if data is not None else collection(atlas), body_id)
     app = runpy.run_path(str(SOH_NOTEBOOK))["app"]
@@ -120,7 +121,7 @@ def build_app() -> Starlette:
         )
 
     def history(request):
-        from ..storage.lake import Lake
+        from .storage.lake import Lake
 
         sources = Lake().status().get("sources", {})
         return JSONResponse(
@@ -146,7 +147,7 @@ def build_app() -> Starlette:
         def serve(request):
             params = request.query_params
             if "from" in params or "to" in params:
-                from ..ui import plots
+                from . import plots
 
                 cache.current()
                 try:
@@ -310,16 +311,14 @@ def add_pipeline(commands):
 
 
 def run_pipeline(args, parser):
-    from ..collection import pipeline
-    from ..publishing.jobs import publish_week
+    from .collection import pipeline
+    from .publishing.jobs import publish_week
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     # One line per run is enough. The result lists every address it asked.
-    logging.getLogger("constellation_insights.collection.fetch").setLevel(
-        logging.WARNING
-    )
+    logging.getLogger("constellation_data.collection.fetch").setLevel(logging.WARNING)
     if args.task == "seed":
-        from ..collection.seed import seed
+        from .collection.seed import seed
 
         results = seed(args.from_dir)
         print(json.dumps(results, indent=1))
@@ -435,17 +434,23 @@ def main():
     add_pipeline(sub)
     args = parser.parse_args()
     if args.command == "preview":
-        from ..server.preview import build_preview
+        from constellation_insights.server.preview import build_preview
+
+        from .fixtures import sample
 
         uvicorn.run(
-            build_preview(fixtures=args.fixtures), host="127.0.0.1", port=args.port
+            build_preview(read=sample if args.fixtures else None),
+            host="127.0.0.1",
+            port=args.port,
         )
     elif args.command == "pipeline":
         run_pipeline(args, parser)
     elif args.command == "validate":
-        from ..config.validate import run
+        from constellation_insights.config.validate import run
 
-        if problems := run(ROOT):
+        from .fixtures import sample
+
+        if problems := run(ROOT, read=sample):
             print(*problems, sep="\n", file=sys.stderr)
             raise SystemExit(1)
         fleet = load_registry(args.registry)
@@ -462,14 +467,14 @@ def main():
             )
         )
     elif args.command == "publish":
-        from ..publishing.jobs import publish_week
+        from .publishing.jobs import publish_week
 
         try:
             print(json.dumps(publish_week(args.end, dry_run=args.dry_run)))
         except ValueError as exc:
             raise SystemExit(f"Nothing was published. {exc}") from exc
     elif args.command == "derive":
-        from ..publishing.jobs import derive as derive_products
+        from .publishing.jobs import derive as derive_products
 
         print(
             json.dumps(
@@ -477,7 +482,7 @@ def main():
             )
         )
     elif args.command == "refresh":
-        from ..publishing.jobs import refresh
+        from .publishing.jobs import refresh
 
         print(
             json.dumps(
@@ -491,7 +496,7 @@ def main():
             )
         )
     elif args.command == "ingest":
-        from ..publishing.jobs import local_writer
+        from .publishing.jobs import local_writer
 
         fleet = load_registry(args.registry)
         with local_writer() as repo:

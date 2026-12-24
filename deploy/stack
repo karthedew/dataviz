@@ -147,7 +147,7 @@ case "$1" in
     verify)
         capture "$CI_PRIVATE/verified.json" settings --verify
         capture "$CI_CATALOG" "$python" -c 'import json, sys
-from constellation_insights.storage.huron import deployment_route
+from constellation_data.storage.huron import deployment_route
 print(json.dumps(deployment_route(sys.argv[1])))' "$CI_PRIVATE/verified.json"
         # Only routing fields are mounted. The parent directory stays private.
         chmod 644 "$CI_CATALOG"

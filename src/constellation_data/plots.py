@@ -11,13 +11,14 @@ import marimo as mo
 import numpy as np
 import xarray as xr
 
-from .._paths import ASSETS
-from ..config.catalog import PAGES, STUDIES, Study
-from ..config.registry import load_registry
-from ..geography import imagery, places
-from ..science.missions import mission_profile
-from ..science.stories import STORY_TITLES, weekly_story
-from ..storage.store import Atlas
+from constellation_insights._paths import ASSETS
+from constellation_insights.config.catalog import PAGES, STUDIES, Study
+from constellation_insights.config.registry import load_registry
+from constellation_insights.geography import imagery, places
+from constellation_insights.science.missions import mission_profile
+from constellation_insights.science.stories import STORY_TITLES, weekly_story
+
+from .storage.store import Atlas
 
 GLOBE_ENGINES = ("vendor/cesium.js", "vendor/cesium-assets.js", "vendor/three.js")
 type Center = tuple[float, float] | str | places.Place
@@ -451,14 +452,14 @@ def overview(atlas: Atlas | None = None, *, satellites=None, layers=None) -> Fig
     published constellations and the weekly layers.
     """
     atlas = atlas or Atlas()
-    from ..science.domain import (
+    from .domain import (
         ProductLayer,
         attach_operations,
         fleet,
         ground_groups,
         overview_layers,
     )
-    from ..science.health import collection
+    from .health import collection
 
     atlas.prefetch(
         ["stations", "orbits", *(f"observations/{slug}" for slug in STUDIES)]
@@ -503,7 +504,7 @@ def overview(atlas: Atlas | None = None, *, satellites=None, layers=None) -> Fig
 
 def soh(atlas: Atlas | None = None, body_id: str | None = None, *, data=None) -> Figure:
     """A body's recorded state of health and instrument calibration history."""
-    from ..science.health import collection, select
+    from .health import collection, select
 
     atlas = atlas or Atlas()
     body_id, selected = select(
@@ -613,7 +614,7 @@ def dashboard(
     atlas: Atlas, slug: str, ds: xr.Dataset, *, prefer_weekly: bool = False
 ) -> Figure:
     """Compose a linked surface or solar view with study plots and records."""
-    from ..science.findings import compare
+    from constellation_insights.science.findings import compare
 
     rows = _rows(atlas.link_orbits(ds)) if ds.sizes["obs"] else []
     model = {
@@ -625,7 +626,11 @@ def dashboard(
     if finding := compare(slug, rows):
         model["finding"] = finding
     if slug == "space_weather":
-        from ..science.solar import disk_model, kp_model, wind_model
+        from constellation_insights.science.solar import (
+            disk_model,
+            kp_model,
+            wind_model,
+        )
 
         model["solarWind"] = wind_model(
             atlas.solar_wind(), atlas.publication["end"], atlas.period
@@ -771,8 +776,9 @@ def volcanology(
     window_hours: int = 24,
 ) -> Figure:
     """Compose regional VIIRS, seismicity and USGS notices on the atlas clock."""
-    from ..science.findings import regional
-    from ..science.volcanology import nearby, report_coverage, report_rows
+    from constellation_insights.science.findings import regional
+
+    from .volcanology import nearby, report_coverage, report_rows
 
     if radius_km not in (5, 10, 25, 50) or window_hours not in (6, 12, 24, 48, 168):
         raise ValueError("Invalid volcano radius or trailing window")

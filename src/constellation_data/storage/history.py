@@ -5,8 +5,9 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import xarray as xr
 
+from constellation_insights.science import solar
+
 from ..publishing import aggregations
-from ..science import solar
 from .store import Atlas, weeks
 
 WEEK = timedelta(days=7)
@@ -102,6 +103,7 @@ class RangeAtlas(Atlas):
                 "dataviz.aggregations:compute",
                 "constellation_insights.aggregations:compute",
                 "constellation_insights.publishing.aggregations:compute",
+                "constellation_data.publishing.aggregations:compute",
             }:
                 return self._series(product)
         elif not group.startswith(("observations/", "volcanology/")) and group not in {

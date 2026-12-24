@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data import plots
+from constellation_data.publishing import jobs
+from constellation_data.publishing.products import _validate_series, load_algorithms
+from constellation_data.storage.store import SAMPLES, Atlas, ingest, repository
 from constellation_insights.config.catalog import PAGES, ROOT
-from constellation_insights.publishing import jobs
-from constellation_insights.publishing.products import _validate_series, load_algorithms
-from constellation_insights.storage.store import SAMPLES, Atlas, ingest, repository
-from constellation_insights.ui import plots
 
 
 @pytest.fixture(scope="module")
@@ -99,7 +99,7 @@ closed = "left"
 statistic = "max"
 """)
     (folder / "compute.py").write_text(
-        "from constellation_insights.publishing.aggregations import compute\n"
+        "from constellation_data.publishing.aggregations import compute\n"
     )
     return manifest
 

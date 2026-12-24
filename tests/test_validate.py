@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import constellation_insights
-from constellation_insights.cli import legacy as cli
+from constellation_data import cli
 from constellation_insights.config.declare import load
 from constellation_insights.config.validate import refused, run
 

@@ -6,7 +6,8 @@ from time import perf_counter
 
 import xarray as xr
 
-from ..config.catalog import STUDIES
+from constellation_insights.config.catalog import STUDIES
+
 from ..storage.store import Atlas
 
 

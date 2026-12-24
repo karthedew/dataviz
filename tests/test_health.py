@@ -12,12 +12,11 @@ import pytest
 import xarray as xr
 import zarr
 
-from constellation_insights.cli import legacy as cli
+from constellation_data import cli, plots
+from constellation_data.health import collection
+from constellation_data.storage.history import RangeAtlas, publications, utc
+from constellation_data.storage.store import SAMPLES, Atlas, ingest
 from constellation_insights.config.catalog import PAGES, ROOT, routes
-from constellation_insights.science.health import collection
-from constellation_insights.storage.history import RangeAtlas, publications, utc
-from constellation_insights.storage.store import SAMPLES, Atlas, ingest
-from constellation_insights.ui import plots
 
 
 @pytest.fixture(scope="module")

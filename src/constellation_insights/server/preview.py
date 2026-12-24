@@ -9,8 +9,8 @@ from starlette.routing import Route
 from ..science.page import project
 
 
-def build_preview(*, fixtures=False, root=None):
-    app = project(root, fixtures=fixtures)
+def build_preview(*, read=None, root=None):
+    app = project(root, read=read)
     pages = app.pages
 
     def navigation(window):

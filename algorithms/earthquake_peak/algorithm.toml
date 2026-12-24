@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Highest reported magnitude every six hours in the global M2.5+ sample. Magnitudes can use different scales and may change after review."
 kind = "series"
 pages = ["earthquake"]
-entrypoint = "constellation_insights.publishing.aggregations:compute"
+entrypoint = "constellation_data.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/earthquake"

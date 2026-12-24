@@ -82,8 +82,12 @@ _FUSED = (
 )
 
 
-def run(root: Path) -> list[DeclarationError]:
-    """List every problem under `root`. Nothing is imported from the files checked."""
+def run(root: Path, read=None) -> list[DeclarationError]:
+    """List every problem under `root`. Nothing is imported from the files checked.
+
+    `read` loads a page's observations, as in `ci.project`. Without it, metrics and
+    panels are not tried on data.
+    """
     decls, errors = load(root)
     catalog = _Catalog(root, decls, errors)
     problems = [*errors, *load_products(root)[1]]
@@ -100,7 +104,7 @@ def run(root: Path) -> list[DeclarationError]:
             from ..science.page import check_page
 
             try:
-                check_page(page, root)
+                check_page(page, root, read)
             except (ValueError, OSError, KeyError) as exc:
                 problems.append(
                     DeclarationError(

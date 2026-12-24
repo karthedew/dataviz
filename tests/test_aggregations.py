@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
+from constellation_data.publishing.aggregations import compute
+from constellation_data.storage.store import SAMPLES, observations, volcano_reports
 from constellation_insights.config.catalog import ROOT
-from constellation_insights.publishing.aggregations import compute
-from constellation_insights.storage.store import SAMPLES, observations, volcano_reports
 
 START = np.datetime64("2026-02-01T05:00:00")
 CLOCK = xr.Dataset(coords={"time": [START, START + np.timedelta64(6, "h")]})

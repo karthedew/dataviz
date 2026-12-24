@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from constellation_insights.storage.store import SAMPLES, observations
+from constellation_data.storage.store import SAMPLES, observations
 
 END = datetime(2026, 12, 16, 4, tzinfo=UTC)
 

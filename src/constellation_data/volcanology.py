@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 import xarray as xr
 
-from ..geography.places import Place, within
-from ..storage.samples import utc
+from constellation_insights.geography.places import Place, within
+
+from .storage.samples import utc
 
 if TYPE_CHECKING:
-    from ..storage.store import Atlas
+    from .storage.store import Atlas
 
 
 def sites(atlas: Atlas) -> list[dict]:

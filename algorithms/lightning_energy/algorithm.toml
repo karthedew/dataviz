@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Median radiant energy received by GLM in each three-hour interval. The weekly sample uses brief 20-second observations. It cannot establish continuous flash rates."
 kind = "series"
 pages = ["lightning"]
-entrypoint = "constellation_insights.publishing.aggregations:compute"
+entrypoint = "constellation_data.publishing.aggregations:compute"
 
 [inputs]
 observations = "observations/lightning"

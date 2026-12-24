@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from constellation_data.storage.contract import build
 from constellation_insights.config.declare import duration, load
-from constellation_insights.storage.contract import build
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SOURCE = "sources/nasa_firms/source.toml"

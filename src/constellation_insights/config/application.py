@@ -147,6 +147,7 @@ class Application:
     root: Path | None = None
     satellites: Catalog = Catalog()
     layers: tuple[OverviewLayer, ...] | None = None  # None draws the weekly overview
+    overview: str | None = None  # the module that supplies the globe's data
 
     @property
     def home_id(self):
@@ -189,10 +190,18 @@ def load_app(path="constellation-insights.toml"):
     shell = table.pop("shell", "plain")
     selected = table.pop("constellations", None)
     atlas = table.pop("atlas", None)
+    overview = table.pop("overview", None)
     if shell not in ("plain", "atlas"):
         fail("app.shell", "must be plain or atlas")
     _exact(table, ("title", "pages"), "app", fail)
 
+    if overview is not None:
+        if shell != "atlas":
+            fail("app.overview", 'requires shell = "atlas"')
+        elif not isinstance(overview, str) or not all(
+            part.isidentifier() for part in overview.split(".")
+        ):
+            fail("app.overview", "requires the name of a Python module")
     reserved = {}
     if shell == "atlas":
         reserved["overview"] = "overview is reserved for the globe"
@@ -221,7 +230,9 @@ def load_app(path="constellation-insights.toml"):
             problems.append(f'{path}: app.atlas requires shell = "atlas"')
     if problems:
         raise ValueError("\n".join(problems))
-    return Application(table["title"], pages, choices, shell, root, satellites, layers)
+    return Application(
+        table["title"], pages, choices, shell, root, satellites, layers, overview
+    )
 
 
 def _exact(item, fields, at, fail):

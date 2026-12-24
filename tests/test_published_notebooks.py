@@ -11,8 +11,8 @@ import pandas as pd
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.storage.history import RangeAtlas
-from constellation_insights.storage.store import Atlas, ingest
+from constellation_data.storage.history import RangeAtlas
+from constellation_data.storage.store import Atlas, ingest
 from notebooks.phenomenologies.lightning import models
 from notebooks.shared import health, publication
 
@@ -116,7 +116,7 @@ def test_weather_fire_and_earthquake_match_the_pinned_overview(pin):
     assert weather["measured"].time.lt(END).all()
     fire = run("fire")
     assert fire["anomalies"].frp.tolist() == atlas.study("fire").value.values.tolist()
-    assert not fire["project"].fixtures
+    assert fire["project"].read is None
     events = run("earthquake")["events"]
     assert events.url.tolist() == atlas.study("earthquake").url.values.tolist()
 
@@ -255,8 +255,8 @@ def test_empty_intervals_still_offer_science_views(pin, monkeypatch):
 def test_globe_keeps_published_storms_and_omits_legacy_practice_cases(published):
     from types import SimpleNamespace
 
+    from constellation_data.domain import ProductLayer
     from constellation_insights.config.application import load_app
-    from constellation_insights.science.domain import ProductLayer
 
     first, second = published
     layer = next(

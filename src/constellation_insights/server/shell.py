@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from ..config.application import Application, Notebook, State
 from .controls import control_panel
+from .overview import source
 
 if TYPE_CHECKING:
     from ..config.declare import Platform
@@ -138,8 +139,6 @@ def render_shell(
     # Only the notebook in our frame learns this, so only it can send us messages.
     token = secrets.token_urlsafe(16)
     if app.shell == "atlas":
-        from .atlas import render_atlas
-
         satellites, headers = _satellites(app, active, query, notebook_query)
         directory = (
             f"<style>{SATELLITE}</style>"
@@ -151,7 +150,7 @@ def render_shell(
             f'<div id="ci-headers">{headers}</div>'
             f'<div id="ci-controls">{controls}</div></template>'
         )
-        return render_atlas(app, directory, interval, selection)
+        return source(app).render_atlas(app, directory, interval, selection)
     return _plain(app, active or app.pages[0], state, view, menu, controls, token)
 
 

@@ -15,9 +15,10 @@ from math import isnan
 import numpy as np
 import xarray as xr
 
-from ..config.catalog import ROOT
-from ..science.volcanology import nearby
+from constellation_insights.config.catalog import ROOT
+
 from ..storage.lake import Lake
+from ..volcanology import nearby
 from .weekly_common import (
     FIRES,
     GOOD,

@@ -144,7 +144,7 @@ uv run --locked python scripts/install_dags.py "$LAKEHOUSE_ROOT/dags" \
   --catalog .local/catalog/verified.json
 ```
 
-The installer validates the entire declared source set and writes `constellation/catalog.json` with [`deployment_route`](../src/constellation_insights/storage/huron.py). This reduced file contains the verification status, realm, catalog, namespace, prefix, binding fingerprint and repository lists. The DAG passes its path as `CONSTELLATION_INSIGHTS_CATALOG` and sets `CONSTELLATION_INSIGHTS_WORKLOAD=writer`. Supply `--catalog` on subsequent installs to retain the binding. The dataviz container mounts the reduced route read-only at `/etc/constellation/catalog.json` and runs as a reader. Neither deployment needs the operator's grant plan or registration evidence.
+The installer validates the entire declared source set and writes `constellation/catalog.json` with [`deployment_route`](../src/constellation_data/storage/huron.py). This reduced file contains the verification status, realm, catalog, namespace, prefix, binding fingerprint and repository lists. The DAG passes its path as `CONSTELLATION_INSIGHTS_CATALOG` and sets `CONSTELLATION_INSIGHTS_WORKLOAD=writer`. Supply `--catalog` on subsequent installs to retain the binding. The dataviz container mounts the reduced route read-only at `/etc/constellation/catalog.json` and runs as a reader. Neither deployment needs the operator's grant plan or registration evidence.
 
 Each workload still requires its own data authorization. Rerun inventory and review for new models and newly populated sources. Recheck the route after changes to identities, bindings or grants.
 

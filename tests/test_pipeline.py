@@ -15,11 +15,11 @@ from types import SimpleNamespace
 import pytest
 from test_fetch import Feed
 
-from constellation_insights.cli import legacy as cli
-from constellation_insights.collection import adapter_host, fetch, pipeline
+from constellation_data import cli
+from constellation_data.collection import adapter_host, fetch, pipeline
+from constellation_data.storage.lake import Lake
 from constellation_insights.config import validate
 from constellation_insights.config.declare import Column
-from constellation_insights.storage.lake import Lake
 
 NOW = datetime(2026, 12, 16, 12, 30, tzinfo=UTC)
 CSV = "time,platform,value\n2026-12-16T12:00:00Z,G19,1\n2026-12-16T12:01:00Z,G18,2\n"
@@ -302,7 +302,7 @@ def test_products_follow_a_commit_and_fail_on_their_own(feed, monkeypatch):
 
     fake = SimpleNamespace(materialize=materialize)
     monkeypatch.setattr(pipeline, "find_spec", lambda _: True)
-    monkeypatch.setitem(sys.modules, "constellation_insights.derive", fake)
+    monkeypatch.setitem(sys.modules, "constellation_data.derive", fake)
     result = pipeline.run_once("demo", now=NOW)
     assert told == [({"demo/readings"}, NOW)]
     assert (result.state, result.added) == ("ok", 2)
@@ -345,7 +345,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from test_fetch import _dial
-from constellation_insights.collection import fetch, pipeline
+from constellation_data.collection import fetch, pipeline
 
 def connect(host, timeout):
     connection = HTTPConnection(host, timeout=timeout)
@@ -503,7 +503,7 @@ def test_rolling_repair_ignores_stale_validator_and_preserves_other_rows(feed):
 def test_remote_poll_and_repair_share_durable_state_across_workers(feed, monkeypatch):
     import icechunk as ic
 
-    from constellation_insights.storage import polaris
+    from constellation_data.storage import polaris
 
     repos = {}
 
@@ -1059,7 +1059,7 @@ def test_the_loop_collects_until_told_to_stop(feed, monkeypatch):
 
 def test_the_command_stops_on_sigterm(tmp_path):
     environment = os.environ | {"CONSTELLATION_INSIGHTS_LAKE": str(tmp_path / "lake")}
-    code = "from constellation_insights.cli import legacy as cli; from constellation_insights.collection import pipeline; from pathlib import Path; "
+    code = "from constellation_data import cli; from constellation_data.collection import pipeline; from pathlib import Path; "
     code += f"pipeline.ROOT = Path({str(tmp_path)!r}); cli.main()"
     command = [sys.executable, "-c", code, "pipeline", "run"]
     with subprocess.Popen(command, env=environment) as process:

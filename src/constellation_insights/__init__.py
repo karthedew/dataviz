@@ -5,16 +5,19 @@ from .geography import places
 __all__ = ["app", "page", "places", "project", "satellite", "state", "ui"]
 
 
-def project(root=None, *, fixtures: bool = False):
-    """Open a trusted project directory containing page declarations."""
+def project(root=None, *, read=None):
+    """Open a trusted project directory containing page declarations.
+
+    ``read(root, address, interval)`` is your own loader. Without it pages show no data.
+    """
     from .science.page import project as load_project
 
-    return load_project(root, fixtures=fixtures)
+    return load_project(root, read=read)
 
 
-def page(name: str, *, window: str | None = None, state=None, fixtures: bool = False):
-    """Open a page for a preset window or ci.state(). Samples require opt-in."""
-    return project(fixtures=fixtures).page(name, window=window, state=state)
+def page(name: str, *, window: str | None = None, state=None, read=None):
+    """Open a page for a preset window or ci.state(), with the data ``read`` returns."""
+    return project(read=read).page(name, window=window, state=state)
 
 
 def __getattr__(name):

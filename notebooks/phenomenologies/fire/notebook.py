@@ -19,13 +19,15 @@ def _():
     import marimo as mo
 
     import constellation_insights as ci
+    from constellation_data.fixtures import sample
     from notebooks.phenomenologies.fire import detections as fire
     from notebooks.shared import publication
 
+    offline = publication.atlas() is None
     project = ci.project(
-        Path(__file__).resolve().parents[3], fixtures=publication.atlas() is None
+        Path(__file__).resolve().parents[3], read=sample if offline else None
     )
-    origin = "Offline sample" if project.fixtures else "Published detections"
+    origin = "Offline sample" if offline else "Published detections"
     return ci, fire, mo, origin, project
 
 

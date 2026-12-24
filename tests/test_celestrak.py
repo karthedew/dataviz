@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 from test_fetch import Feed
 
-from constellation_insights.collection import fetch, pipeline
+from constellation_data.collection import fetch, pipeline
+from constellation_data.storage import lake
+from constellation_data.storage.contract import build
 from constellation_insights.config.declare import load
-from constellation_insights.storage import lake
-from constellation_insights.storage.contract import build
 
 ELEMENTS = Path(__file__).with_name("payloads") / "adapters/celestrak.json"
 NOW = datetime(2026, 12, 17, 5, 45, tzinfo=UTC)

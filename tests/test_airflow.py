@@ -10,10 +10,10 @@ from datetime import UTC, datetime, timedelta
 import icechunk as ic
 import pytest
 
-from constellation_insights.collection import pipeline
-from constellation_insights.publishing import jobs, weekly
-from constellation_insights.storage import lake, polaris, store
-from constellation_insights.storage.contract import build
+from constellation_data.collection import pipeline
+from constellation_data.publishing import jobs, weekly
+from constellation_data.storage import lake, polaris, store
+from constellation_data.storage.contract import build
 from scripts.install_dags import install
 
 
@@ -34,7 +34,7 @@ def test_installed_bundle_supports_the_task_cli_without_a_checkout(tmp_path):
 import sys
 from pathlib import Path
 sys.path.insert(0, "src")
-from constellation_insights import __main__
+from constellation_data import __main__
 assert Path(__main__.__file__).is_relative_to(Path.cwd())
 __main__.main()
 """

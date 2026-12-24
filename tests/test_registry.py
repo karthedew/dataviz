@@ -3,9 +3,9 @@ import json
 import icechunk as ic
 import pytest
 
+from constellation_data import plots
+from constellation_data.storage.store import SAMPLES, Atlas, ingest
 from constellation_insights.config.registry import apply_registry, load_registry
-from constellation_insights.storage.store import SAMPLES, Atlas, ingest
-from constellation_insights.ui import plots
 
 PACKAGE = """
 name = "Example"

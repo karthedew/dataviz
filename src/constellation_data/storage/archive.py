@@ -14,8 +14,9 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from ..config.declare import load as declarations
-from ..science import analysis
+from constellation_insights.config.declare import load as declarations
+from constellation_insights.science import analysis
+
 from . import reads
 from .lake import ROOT, DatasetInfo, Lake
 
@@ -264,8 +265,8 @@ def code(queries: dict[str, dict], pins: dict[str, str] | None = None) -> str:
     any notebook.
     """
     lines = [
-        "from constellation_insights.storage import archive as _archive",
-        "from constellation_insights.storage.lake import Lake as _Lake",
+        "from constellation_data.storage import archive as _archive",
+        "from constellation_data.storage.lake import Lake as _Lake",
         "",
     ]
     used = {query["id"].split("/")[0] for query in queries.values()}

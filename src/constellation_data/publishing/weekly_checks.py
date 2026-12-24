@@ -8,7 +8,8 @@ though. Each document therefore goes through the checks of the store beforehand.
 import json
 from collections.abc import Callable
 
-from ..science import solar
+from constellation_insights.science import solar
+
 from ..storage import store
 
 # The lists of each document, in an order where each may refer to the ones before.

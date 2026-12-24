@@ -19,10 +19,9 @@ app = marimo.App(
 def _():
     import marimo as mo
 
-    from constellation_insights.science import volcanology
-    from constellation_insights.storage.live import watch_snapshots
-    from constellation_insights.ui import plots
-    from constellation_insights.ui.studio import studio_views
+    from constellation_data import plots, volcanology
+    from constellation_data.storage.live import watch_snapshots
+    from constellation_data.studio import studio_views
 
     return mo, plots, studio_views, volcanology, watch_snapshots
 

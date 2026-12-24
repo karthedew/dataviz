@@ -8,15 +8,16 @@ from typing import TYPE_CHECKING
 import numpy as np
 import xarray as xr
 
-from ..config.catalog import PAGES
-from ..config.registry import load_registry
-from ..geography.outlines import hull
-from .missions import mission_profile
+from constellation_insights.config.catalog import PAGES
+from constellation_insights.config.registry import load_registry
+from constellation_insights.geography.outlines import hull
+from constellation_insights.science.missions import mission_profile
 
 if TYPE_CHECKING:
-    from ..config.application import OverviewLayer
-    from ..config.declare import Platform
-    from ..storage.store import Atlas
+    from constellation_insights.config.application import OverviewLayer
+    from constellation_insights.config.declare import Platform
+
+    from .storage.store import Atlas
 
 
 def _latest(atlas: Atlas) -> dict:
@@ -176,7 +177,7 @@ def _summit_notices(reports: xr.Dataset) -> xr.Dataset:
 
 def overview_layers(atlas: Atlas):
     """Omitted groups stay queryable in analysis and their own notebook."""
-    from ..ui.plots import Layer
+    from .plots import Layer
 
     for slug, study in PAGES.items():
         if study.overview == "skip":
@@ -267,7 +268,7 @@ class ProductLayer:
         }
 
     def _points(self, start, end):
-        from ..ui.plots import rows_between
+        from .plots import rows_between
 
         product = self.layer.product
         data = self.atlas._optional(product.source)
@@ -310,7 +311,7 @@ class ProductLayer:
         return None
 
     def _events(self, atlas, start, end, stop):
-        from ..storage.samples import PRACTICE_STORMS
+        from .storage.samples import PRACTICE_STORMS
 
         name, version = self.layer.product.source.removeprefix("derived/").split("@")
         try:

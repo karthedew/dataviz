@@ -22,6 +22,7 @@ from starlette.routing import Mount, Route
 from ..config.application import load_app
 from ..config.session import KEY, describe
 from .assets import Assets, NotebookAssets, workspace_runtime
+from .overview import source
 from .shell import ASSETS, NOTEBOOK_HEAD, page_path, render_shell
 
 
@@ -164,10 +165,8 @@ def mount_app(app, *, start=None):
     studio, ordinary, describe_path = _mount_notebooks(app)
 
     def prepare():
-        from .atlas import warm
-
         try:
-            warm(app)
+            overview.warm(app)
         except Exception:
             # The page that needs the Overview repeats the work and the error.
             logging.getLogger("uvicorn.error").exception("Overview not prepared")
@@ -206,13 +205,8 @@ def mount_app(app, *, start=None):
     pages = {page.id: page for page in app.pages}
     remembered = {choice.key: choice for choice in app.choices if choice.persist}
 
-    live = None
-    if app.shell == "atlas":
-        from ..storage.mode import enabled
-        from .atlas import Publications
-
-        if enabled():
-            live = Publications()
+    overview = source(app) if app.shell == "atlas" else None
+    live = overview.publications() if overview else None
 
     class PublicationUnavailable(Exception):
         """Report a service outage without returning configuration details."""
