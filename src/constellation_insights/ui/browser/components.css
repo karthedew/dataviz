@@ -86,6 +86,8 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; t
 svg text { fill: #bdbdc6; font-size: 11px; }
 .grid { stroke: #e2e1e723; }
 .line { fill: none; stroke: var(--series-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; color: #c3cbd9; font-size: 12px; }
+.legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; border-radius: 2px; vertical-align: middle; background: var(--series-color); }
 .band { fill: color-mix(in srgb, var(--series-color) 16%, transparent); }
 .band.applied { stroke: var(--series-color); }
 .line, .grid, .band, .cursor, .sample, .stem { pointer-events: none; }

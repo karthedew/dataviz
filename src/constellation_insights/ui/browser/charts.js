@@ -86,6 +86,19 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
       return [id, t, x, level, top ? pile : -1];
     });
   }
+  // One line or several: each has a label, a color and its own points.
+  const lines = (view) => view.series ?? [{ label: view.label, color: view.color, points: view.points }];
+  const tint = (color) => (color ? ` style="--series-color:${esc(color)}"` : "");
+  // What the chart says about the samples nearest to the cursor, one per line.
+  function reading(found, unit, tolerance) {
+    const known = found.filter(({ sample }) => sample);
+    if (!known.length) return `No sample within ${tolerance}`;
+    const words = (v) => `${short(v)}${unit ? ` ${unit}` : ""}`;
+    const together = known.every(({ sample }) => sample[0] === known[0].sample[0]);
+    const each = found.map(({ label, sample }) => `${found.length > 1 ? `${label} ` : ""}${sample ? words(sample[1]) : "—"}${sample && !together ? ` at ${stamp(sample[0])}` : ""}`);
+    return each.join(" · ") + (together ? ` at ${stamp(known[0].sample[0])}` : "");
+  }
+
   class Series extends Component {
     connectedCallback() {
       super.connectedCallback();
@@ -101,19 +114,20 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
       super.disconnectedCallback();
     }
     draw() {
-      const { points, marks, label, unit, brush } = this.view;
+      const { marks, label, unit, brush } = this.view, series = lines(this.view);
       this.content(`<div class="bar"><b>${esc(label)}${unit ? ` <span class="note">${esc(unit)}</span>` : ""}</b>
           <span class="readout"></span><span class="grow"></span>
           <span class="note message" role="status"></span>
           <button class="filter" hidden>Filter</button><button class="clear" hidden>Clear filter</button>
           <button class="apply" hidden>Use as application time range</button></div>
+        ${series.length > 1 ? `<div class="legend">${series.map((s) => `<span${tint(s.color)}><i></i>${esc(s.label)}</span>`).join("")}</div>` : ""}
         <p class="note unavailable" hidden></p>
         <div class="plot" tabindex="-1"><svg role="group" aria-label="${esc(label)} over time"></svg></div>`);
-      const times = [...points, ...marks.map(([, t]) => [t])].map(([t]) => t);
+      const times = [...series.flatMap((s) => s.points), ...marks.map(([, t]) => [t])].map(([t]) => t);
       this.from = times.reduce((a, b) => Math.min(a, b), Infinity);
       this.to = times.reduce((a, b) => Math.max(a, b), -Infinity);
       if (this.from === this.to) [this.from, this.to] = [this.from - minute, this.to + minute];
-      const values = points.map((p) => p[1]).filter((v) => v !== null);
+      const values = series.flatMap((s) => s.points.map((p) => p[1])).filter((v) => v !== null);
       let low = values.reduce((a, b) => Math.min(a, b), Infinity), high = values.reduce((a, b) => Math.max(a, b), -Infinity);
       const room = (high - low) * 0.06 || Math.abs(high) * 0.1 || 1;
       [this.low, this.high] = values.length ? [low - room, high + room] : [0, 1];
@@ -180,7 +194,7 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
         svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle">${this.empty}</text>`;
         return;
       }
-      const { points, marks, tolerance } = this.view, bottom = height - 18;
+      const { marks, tolerance } = this.view, series = lines(this.view), bottom = height - 18;
       const ticks = this.empty ? [] : valueTicks(this.low, this.high, Math.max(2, Math.floor(bottom / 45)));
       this.left = 12 + 7 * Math.max(3, ...ticks.map((v) => short(v).length));
       const levels = Math.max(1, Math.floor((bottom * 0.4) / 11));
@@ -198,7 +212,7 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
       const y = (v) => bottom - lane - 4 - ((v - this.low) / (this.high - this.low)) * Math.max(0, bottom - lane - 10);
       this.y = y;
       this.bottom = bottom;
-      const line = segments(points, tolerance?.[0]).map((run) =>
+      const line = (points) => segments(points, tolerance?.[0]).map((run) =>
         `M${run.map(([t, v]) => `${this.x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("L")}${run.length === 1 ? "h0" : ""}`).join("");
       const name = this.spec?.name ?? "";
       svg.innerHTML = `${ticks.map((v) => `<path class="grid" d="M${this.left} ${y(v)}H${width - 8}"/><text x="${this.left - 6}" y="${y(v) + 4}" text-anchor="end">${esc(short(v))}</text>`).join("")}
@@ -209,9 +223,9 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
         }).join("")}
         <text x="0" y="${height - 3}">UTC</text><path class="grid" d="M${this.left} ${bottom}H${width - 8}"/>
         <rect class="band applied" y="1" height="${bottom - 2}" visibility="hidden"/><rect class="band preview" y="0" height="${bottom}" visibility="hidden"/>
-        <path class="line" d="${line}"/>
+        ${series.map((s) => `<path class="line"${tint(s.color)} d="${line(s.points)}"/>`).join("")}
         ${this.empty ? `<text x="${width / 2}" y="${height / 3}" text-anchor="middle">${this.empty}</text>` : ""}
-        <line class="cursor" y1="0" y2="${bottom}" visibility="hidden"/><circle class="sample" r="5" visibility="hidden"/>
+        <line class="cursor" y1="0" y2="${bottom}" visibility="hidden"/>${series.map((s) => `<circle class="sample"${tint(s.color)} r="5" visibility="hidden"/>`).join("")}
         <g>${piles.filter(({ ids }) => ids.length > 1).map(({ ids, at, level }) => {
           const right = at > width - 24;
           return `<text class="count" x="${right ? at - 7 : at + 7}" y="${bottom - 3 - level * 11}" text-anchor="${right ? "end" : "start"}">${ids.length}</text>`;
@@ -249,25 +263,27 @@ function workspaceCharts({ Component, host, esc, text, onPick, stepThrough, pres
       rect.setAttribute("width", Math.max(0, b - a));
     }
     time(t) {
-      const cursor = this.$(".cursor"), sample = this.$(".sample"), readout = this.$(".readout");
-      const { points, tolerance, unit } = this.view;
+      const cursor = this.$(".cursor"), samples = this.shadowRoot.querySelectorAll(".sample"), readout = this.$(".readout");
+      const { tolerance, unit } = this.view;
       const inside = t !== null && t >= this.from && t <= this.to;
-      const found = t !== null && tolerance ? nearest(points, t, tolerance[0]) : null;
+      const found = t !== null && tolerance
+        ? lines(this.view).map(({ label, points }) => ({ label, sample: nearest(points, t, tolerance[0]) })) : [];
       let words = t === null ? "" : `${stamp(Math.round(t / second) * second)} UTC`;
-      if (t !== null && tolerance)
-        words += found ? ` · ${short(found[1])}${unit ? ` ${unit}` : ""} at ${stamp(found[0])}`
-          : ` · No sample within ${tolerance[1]}`;
+      if (found.length) words += ` · ${reading(found, unit, tolerance[1])}`;
       readout.textContent = words;
       this.toggleAttribute("data-cursor", t !== null);
       if (t !== null) this.dataset.cursor = t;
       if (!cursor) return;
       cursor.setAttribute("visibility", inside ? "visible" : "hidden");
       if (inside) for (const end of ["x1", "x2"]) cursor.setAttribute(end, this.x(t));
-      sample.setAttribute("visibility", found ? "visible" : "hidden");
-      if (!found) return;
-      sample.setAttribute("cx", this.x(found[0]));
-      sample.setAttribute("cy", this.y(found[1]));
+      samples.forEach((circle, i) => {
+        const sample = found[i]?.sample;
+        circle.setAttribute("visibility", sample ? "visible" : "hidden");
+        if (!sample) return;
+        circle.setAttribute("cx", this.x(sample[0]));
+        circle.setAttribute("cy", this.y(sample[1]));
+      });
     }
   }
-  return { short, timeTicks, valueTicks, segments, nearest, stack, tags: { series: Series } };
+  return { short, timeTicks, valueTicks, segments, nearest, stack, reading, tags: { series: Series } };
 }

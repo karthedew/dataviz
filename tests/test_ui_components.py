@@ -66,8 +66,14 @@ def test_metric_preserves_missing_value_behavior_and_escapes_markup():
         result._repr_html_() == "<dl><dt>&lt;median&gt;</dt><dd>3 &lt;W&gt;</dd></dl>"
     )
     assert result._repr_html_() in ci.ui.dashboard("Statistics", result).text
-    with pytest.raises(ValueError, match="Invalid x values"):
-        ci.ui.hist(data, id="h", title="X", x="x", bin=1)
+    chart = ci.ui.hist(data, id="h", title="X", x="x", bin=1)
+    assert (sum(chart.counts), chart.missing) == (2, 1)
+    assert "Missing values not shown: 1" in chart._repr_html_()
+    same = ci.ui.hist({"x": [1, None, 5]}, id="h", title="X", x="x", bin=1)
+    assert same == chart
+    for bad in (float("inf"), "text"):
+        with pytest.raises(ValueError):
+            ci.ui.hist({"x": [1, bad]}, id="h", title="X", x="x", bin=1)
 
 
 def test_unit_aware_selections_keep_their_measurement_constraints():

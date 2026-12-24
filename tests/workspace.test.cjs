@@ -395,6 +395,18 @@ test("the nearest sample must have a value and be within the tolerance", () => {
   assert.equal(nearest([], 0, 5), null);
 });
 
+test("a chart with several lines reads each one at the cursor", () => {
+  const { reading } = setup();
+  const t = Date.UTC(2026, 11, 10, 5), later = t + 60_000;
+  const one = [{ label: "A", sample: [t, 1.5] }];
+  assert.equal(reading(one, "V", "5 min"), "1.5 V at 10 Dec 05:00");
+  const both = [...one, { label: "B", sample: [t, 2] }];
+  assert.equal(reading(both, "V", "5 min"), "A 1.5 V · B 2 V at 10 Dec 05:00");
+  const apart = [...one, { label: "B", sample: [later, 2] }, { label: "C", sample: null }];
+  assert.equal(reading(apart, "", "5 min"), "A 1.5 at 10 Dec 05:00 · B 2 at 10 Dec 05:01 · C —");
+  assert.equal(reading([{ label: "A", sample: null }], "V", "5 min"), "No sample within 5 min");
+});
+
 test("records at one time get separate markers", () => {
   const { stack } = setup();
   const levels = stack([["a", 0, 5], ["b", 0, 5], ["c", 1, 9], ["d", 9, 40]], 10, 3).map(m => [m[0], m[3]]);

@@ -11,6 +11,7 @@ import re
 import time
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from html import escape
 
 import marimo as mo
 
@@ -61,6 +62,12 @@ def table_rows(data):
     rows = list(data)
     # An empty list says nothing about its columns.
     return rows, list(rows[0]) if rows else None
+
+
+def mark(key):
+    """The attribute that ties an element of your own HTML or SVG to a record."""
+    key = key.item() if hasattr(key, "item") else key
+    return f'data-ci-id="{escape(str(key), quote=True)}"'
 
 
 def _revision(text):
@@ -226,6 +233,17 @@ class Selection:
         if self.columns is not None and name not in self.columns:
             raise ValueError(f"Selection {self.name!r} has no field {name!r}.")
         return Field(self, name)
+
+    def mark(self, key):
+        """An attribute for one record's element in your own chart.
+
+        ``f'<circle {storm.mark(row.id)} cx="{x}" cy="{y}" r="5"/>'``. Then pass the
+        chart to ``ci.ui.link``.
+        """
+        key = key.item() if hasattr(key, "item") else key
+        if str(key) not in self.ids:
+            raise ValueError(f"Selection {self.name!r} has no record {key!r}.")
+        return mark(key)
 
     def spec(self):
         """What the browser needs to validate a choice."""

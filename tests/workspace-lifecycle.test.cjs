@@ -33,7 +33,7 @@ test("multiple notebook outputs reuse the bundle's registrations, styles and hos
   const { registered, listeners, styles, load } = setup();
   const first = [...registered];
   assert.deepEqual([...registered.keys()].sort(), [
-    "ci-details", "ci-disk", "ci-frame", "ci-link", "ci-open", "ci-planetary-kp",
+    "ci-details", "ci-disk", "ci-frame", "ci-link", "ci-marks", "ci-open", "ci-planetary-kp",
     "ci-result", "ci-series", "ci-share", "ci-solar-activity", "ci-space-weather-forecast",
     "ci-table", "ci-theme",
   ]);
@@ -68,6 +68,44 @@ test("a replaced Atlas port cannot publish a stale selection through its old han
   // A queued task can still invoke the detached handler after close().
   ports[0].onmessage({ data: { type: "select", scope: "data-1", id: "old" } });
   assert.deepEqual(selected, ["new"]);
+});
+
+test("marks in custom markup show the selection, and a pick on one publishes it", () => {
+  const { registered, observers } = setup();
+  const marks = new (registered.get("ci-marks"))(), handlers = {}, picked = [];
+  const mark = id => {
+    const attributes = {};
+    return {
+      dataset: { ciId: id }, attributes,
+      hasAttribute: name => name in attributes,
+      setAttribute(name, value) { attributes[name] = value; },
+      closest() { return this; },
+    };
+  };
+  let shown = [mark("a"), mark("b")];
+  const note = {}, slot = {};
+  let drawn = false;
+  marks.shadowRoot = {};
+  marks.$ = selector => selector === ".trouble" || selector === ".unavailable" ? note : drawn ? slot : null;
+  marks.content = () => { drawn = true; };
+  marks.addEventListener = (type, handler) => { handlers[type] = handler; };
+  marks.querySelectorAll = () => shown;
+  let state = { name: "event", id: "b", status: "selected" };
+  marks.store = { state: () => state, select: (_, id) => picked.push(id) };
+  marks.draw();
+  marks.show(state);
+  assert.deepEqual(shown.map(m => m.attributes["aria-pressed"]), ["false", "true"]);
+  assert.equal(shown[0].attributes.tabindex, "0");
+  const press = (type, target, key) => handlers[type]({ type, key, target, preventDefault() {} });
+  press("click", shown[0]);
+  press("keydown", shown[1], "Enter"); // the selected record again clears it
+  press("keydown", shown[0], "Tab");
+  assert.deepEqual(picked, ["a", null]);
+  // Python drew the chart again.
+  shown = [mark("b")];
+  marks.show(state);
+  assert.equal(shown[0].attributes["aria-pressed"], "true");
+  assert.equal(observers.length, 0);
 });
 
 test("the study theme releases removed Marimo shadow roots while retaining mounted controls", () => {

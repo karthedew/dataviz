@@ -4,17 +4,15 @@ They take finished values and any Marimo output. They never read or calculate da
 """
 
 import math
-import re
 from collections.abc import Mapping
 from html import escape
 
 import marimo as mo
 
-from .components import Metric
+from .components import Metric, series_colors
 from .layout import _html
 from .linked import Component
-
-COLORS = ("var(--ci-accent, #e2c28d)", "#7fb4ff", "#ffd27a", "#61dfb6")
+from .selections import mark
 
 
 def markup(value):
@@ -64,11 +62,13 @@ def _number(value, name):
     return value
 
 
-def bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,}"):
+def bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,}",
+         keys=None):  # fmt: skip
     """Horizontal bars on one shared scale, with every value written out.
 
     ``values`` is one sequence, or a mapping of series names to sequences to compare.
     A missing value shows a dash. Negative values extend left of a common zero.
+    ``keys`` gives each row a record's key, so ``ci.ui.link`` can connect the bars.
     """
     labels = [str(label) for label in labels]
     named = isinstance(values, Mapping)
@@ -83,12 +83,10 @@ def bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,
             raise ValueError(
                 f"ci.ui.bars: {name} has {len(column)} values for {len(labels)} labels."
             )
-    colors = [COLORS[n % len(COLORS)] for n in range(len(series))] if colors is None else list(colors)  # fmt: skip
-    if len(colors) != len(series):
-        raise ValueError(f"ci.ui.bars: pass {len(series)} colors, one for each series.")
-    for color in colors:
-        if color not in COLORS and not re.fullmatch("#[0-9a-fA-F]{6}", str(color)):
-            raise ValueError(f"ci.ui.bars: {color!r} is not a six-digit hex color.")
+    colors = series_colors("ci.ui.bars", colors, len(series))
+    keys = None if keys is None else list(keys)
+    if keys is not None and len(keys) != len(labels):
+        raise ValueError(f"ci.ui.bars: {len(keys)} keys for {len(labels)} labels.")
     known = [v for column in series.values() for v in column if v is not None]
     low, high = min([0, *known]), max([0, *known])
     span = (high - low) or 1
@@ -105,8 +103,9 @@ def bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,
                 f'<span class="ci-bar" title="{escape(said)}"><i style="margin-left:{left:.2f}%;'
                 f'width:{width:.2f}%;background:{color}"></i></span><b>{escape(text)}</b>'
             )
+        key = "" if keys is None else f" {mark(keys[n])}"
         rows.append(
-            f'<div class="ci-bar-row"><span>{escape(label)}</span>'
+            f'<div class="ci-bar-row"{key}><span>{escape(label)}</span>'
             f"<div>{''.join(marks)}</div></div>"
         )
     key = "".join(

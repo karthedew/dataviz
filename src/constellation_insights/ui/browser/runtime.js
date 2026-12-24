@@ -134,7 +134,7 @@ function workspaceRuntime(state, style) {
       const found = e.target.closest(selector);
       if (!found || (e.type === "keydown" && e.key !== "Enter")) return;
       e.preventDefault();
-      pick(found.dataset.id);
+      pick(found.dataset.id, found);
     };
     target.addEventListener("click", act);
     target.addEventListener("keydown", act);

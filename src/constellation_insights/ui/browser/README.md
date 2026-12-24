@@ -23,7 +23,7 @@ are private implementation boundaries, not new APIs for notebooks.
 | `runtime.js` | Mounting, Marimo control discovery, shadow-root themes and common selection gestures | Supplies `Component`, the host connection, formatting and interaction helpers |
 | `catalogs.js` | Catalog paging and selected-record details | Reads its own payload and selection state |
 | `charts.js` | UTC axes, time-series geometry, gaps, marker piles and brushing | Publishes cursor/brush changes through its workspace store |
-| `bindings.js` | Native table replies, Python result freshness, Atlas ports and URL/view adapters | Translates external protocols into store and host operations |
+| `bindings.js` | Native table replies, marks in custom HTML or SVG, Python result freshness, Atlas ports and URL/view adapters | Translates external protocols into store and host operations |
 | `solar.js` | Disk replay, forecast, Kp and activity components | Receives the shared replay/solar libraries explicitly |
 
 `components.css` holds shared controls and catalog/chart styles; `solar.css`

@@ -1,5 +1,5 @@
 // Adapters for native Marimo tables, asynchronous Python answers, Atlas ports and URL choices.
-function workspaceBindings({ Component, host, esc, isText }) {
+function workspaceBindings({ Component, host, esc, isText, onPick }) {
   // A native table publishes through its own value, which Python sends back.
   class Link extends Component {
     draw() {
@@ -24,6 +24,38 @@ function workspaceBindings({ Component, host, esc, isText }) {
       this.answer = false;
       // Someone chose another record since this click. The newer choice stays.
       if (s.revision === this.base && this.store.select(this, this.view.id)) this.base = s.revision;
+    }
+  }
+
+  // A scientist's own HTML or SVG. Elements with data-ci-id select and show a record.
+  class Marks extends Component {
+    connectedCallback() {
+      super.connectedCallback();
+      if (!this.store) return;
+      // Marimo can replace the chart while this element stays.
+      this.observer = new MutationObserver(() => this.store && this.show(this.store.state(this)));
+      this.observer.observe(this, { childList: true, subtree: true });
+    }
+    disconnectedCallback() {
+      this.observer?.disconnect();
+      super.disconnectedCallback();
+    }
+    draw() {
+      if (this.$("slot:not([name])")) return;
+      this.content('<slot></slot><p class="note unavailable" hidden></p>');
+      onPick(this, "[data-ci-id]", (_, mark) => this.pick(mark.dataset.ciId));
+    }
+    show(s) {
+      super.show(s);
+      const id = s?.status === "selected" ? s.id : null;
+      for (const mark of this.querySelectorAll("[data-ci-id]")) {
+        if (!mark.hasAttribute("tabindex")) mark.setAttribute("tabindex", "0");
+        if (!mark.hasAttribute("role")) mark.setAttribute("role", "button");
+        mark.setAttribute("aria-pressed", String(mark.dataset.ciId === id));
+      }
+      const missing = s ? this.missing(s) : "";
+      this.$(".unavailable").textContent = missing;
+      this.$(".unavailable").hidden = !missing;
     }
   }
 
@@ -123,5 +155,5 @@ function workspaceBindings({ Component, host, esc, isText }) {
       this.hidden = !host.window;
     }
   }
-  return { link: Link, result: Result, frame: Frame, share: Share, open: Open };
+  return { link: Link, marks: Marks, result: Result, frame: Frame, share: Share, open: Open };
 }

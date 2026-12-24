@@ -478,7 +478,7 @@ ci.ui.study(
 | --- | --- |
 | `ci.ui.value(initial)` | State that cells share. Read `.value`, change it with `.set(new)`, or build a control with `.bind(control, *args, **options)`. Controls bound to one value follow each other. |
 | `ci.ui.metrics(*items, columns=3)` | Headline numbers from `ci.ui.metric(...)`, `(label, value)` or `(label, value, note)`. |
-| `ci.ui.bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,}")` | Horizontal bars. Pass a mapping of names to sequences to compare several series on one scale. |
+| `ci.ui.bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,}", keys=None)` | Horizontal bars. `keys=` names each row's record for `ci.ui.link`. Pass a mapping of names to sequences to compare several series on one scale. |
 | `ci.ui.panel(title, output, *, actions=(), note="", collapsed=None)` | An output under a heading with controls. `collapsed=True` or `False` makes it foldable. |
 
 - Give each `ci.ui.value` its own variable in its own cell. Marimo reruns the cells that
@@ -558,7 +558,7 @@ ci.ui.result(answer, selection=chosen)
 | `ci.ui.table(data, *, selection, columns=None, filter=None, time=None, page_size=100)` | Rows that select. Previous and Next page through them, and the page with the selected row opens. Set `page_size=None` for one scrollable list without paging buttons. With `filter=` and `time=`, an applied filter hides rows outside it and says how many remain. |
 | `ci.ui.details(data, *, selection, columns=None, title=None, subtitle=None, summary=None, secondary=(), layout="default")` | The fields of the selected record. Optional `title`, `subtitle` and `summary` name text columns for a summary card; `columns` lists visible facts and `secondary` places source fields under Report details. `layout="compact"` uses a small heading, an inline summary, and a two-column fact grid. Without presentation options, every field is shown by default, including the key. All values are escaped text. |
 | `ci.ui.solar_disk(data, *, selection, lat="lat", lon="lon")` | Pins on the Sun. Records without a position stay selectable elsewhere, and the disk counts them. |
-| `ci.ui.time_series(data, *, time="time", value="value", label="", unit="", marker=None, brush=None, tolerance=None)` | One measurement over UTC time. `marker=` puts a selection's records on the chart. `brush=` lets a scientist apply an interval. `tolerance="5min"` reads the nearest sample within that time and breaks the line across longer gaps. |
+| `ci.ui.time_series(data, *, time="time", value="value", label="", unit="", marker=None, brush=None, tolerance=None, colors=None)` | Measurements over UTC time. `value=` is a column, a list of columns or a mapping of columns to legend names. They share one time column, unit and scale, and a missing value breaks its own line. `colors=` is a hex color or one for each column. `marker=` puts a selection's records on the chart. `brush=` lets a scientist apply an interval. `tolerance="5min"` reads the nearest sample within that time and breaks the line across longer gaps. |
 | `ci.ui.link(output, *, selection, layer=None)` | Links an output that CI did not build. See below. |
 | `ci.ui.result(output, *, selection)` | Marks an output that Python computed for a selection. It shows `Updating` while it answers an older choice. Pass the bound control, `selection=chosen`. |
 
@@ -587,8 +587,38 @@ report's controls are scoped to its own component, so several reports can coexis
   selection made elsewhere. Call it outside the cell that builds the table. On an
   [Earth view](#earth-views) it publishes and receives. Link it again for a second
   selection, and pass `layer=` when two layers use the same key.
+- An interactive chart from a plotting library links the same way as a native table when
+  it is a Marimo control whose value is the selected rows and they include the key column.
+- Your own HTML or SVG publishes and highlights. See [Link your own chart](#link-your-own-chart).
 - Each selection name is used once in a notebook. Names use lowercase letters, digits and
   underscores. An ID or a version has at most 200 characters.
+
+### Link your own chart
+
+Put `selection.mark(key)` on the element that stands for a record, then pass the chart to
+`ci.ui.link`. A click or Enter selects the record everywhere, and a selection made
+elsewhere highlights the element. No JavaScript is needed.
+
+```python
+import marimo as mo
+
+import constellation_insights as ci
+
+passes = [{"id": "p1", "x": 20, "y": 30}, {"id": "p2", "x": 70, "y": 12}]
+orbit_pass = ci.ui.selection("orbit_pass", source=passes, key="id")
+dots = "".join(
+    f'<circle {orbit_pass.mark(p["id"])} cx="{p["x"]}" cy="{p["y"]}" r="4" fill="#7fb4ff"/>'
+    for p in passes
+)
+sketch = mo.Html(f'<svg viewBox="0 0 100 45" width="100%">{dots}</svg>')
+ci.ui.workspace(
+    main=ci.ui.link(sketch, selection=orbit_pass),
+    right=ci.ui.table(passes, selection=orbit_pass),
+)
+```
+
+The selected element has `aria-pressed="true"`, so your own CSS can style it. Bars link
+the same way: `ci.ui.link(ci.ui.bars(labels, values, keys=ids), selection=...)`.
 
 ## Shared choices and views
 

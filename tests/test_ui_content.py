@@ -1,17 +1,25 @@
 """Content pieces, shared values and headings accept live Marimo controls."""
 
 import ast
+import json
+import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 
 import marimo as mo
+import pandas as pd
 import pytest
 
 import constellation_insights as ci
 
 ui = ci.ui
 UI = Path(ui.__file__).parent
+
+
+def view(component):
+    return json.loads(unescape(re.search(r"data-view='([^']*)'", component.text)[1]))
 
 
 def test_metrics_take_metrics_pairs_and_controls():
@@ -86,7 +94,75 @@ def test_any_single_value_control_can_drive_a_selection():
     with pytest.raises(ValueError, match="9 is not a key"):
         ui.link(mo.ui.number(value=9), selection=chosen)
     with pytest.raises(TypeError, match="list value"):
-        ui.link(mo.ui.multiselect(["1"]), selection=chosen)
+        ui.link(mo.ui.multiselect(["1"], value=["1"]), selection=chosen)
+
+
+class Chart(mo.ui.number):
+    """Stands in for a plotting library's control, whose value is the selected rows."""
+
+    rows = ()
+
+    @property
+    def value(self):
+        return self.rows
+
+
+@pytest.mark.parametrize(
+    "rows, key",
+    [
+        (pd.DataFrame({"id": [2, 1], "x": [5, 6]}), "2"),
+        ([{"id": 1}], "1"),
+        ([], None),
+        (pd.DataFrame({"id": []}), None),
+    ],
+)
+def test_an_interactive_chart_publishes_its_selected_row(rows, key):
+    chosen = ui.selection("event", source=[{"id": 1}, {"id": 2}], key="id")
+    chart = Chart()
+    chart.rows = rows
+    assert view(ui.link(chart, selection=chosen)) == {"id": key}
+    chart.rows = [{"other": 1}]
+    with pytest.raises(ValueError, match="no 'id' column"):
+        ui.link(chart, selection=chosen)
+
+
+def test_own_markup_links_by_record_key():
+    chosen = ui.selection("event", source=[{"id": 'a"<'}, {"id": "b"}], key="id")
+    svg = mo.Html(f"<svg><circle {chosen.mark('a"<')}/></svg>")
+    linked = ui.link(svg, selection=chosen).text
+    assert linked.startswith("<ci-marks") and "a&quot;&lt;" in linked
+    with pytest.raises(ValueError, match="no record 'c'"):
+        chosen.mark("c")
+    with pytest.raises(ValueError, match="'z' is not a key"):
+        ui.link(mo.Html('<i data-ci-id="z"></i>'), selection=chosen)
+    with pytest.raises(ValueError, match="only supported for an Earth view"):
+        ui.link(svg, selection=chosen, focus=True)
+
+
+def test_bars_link_when_they_carry_keys():
+    chosen = ui.selection("event", source=[{"id": 1}, {"id": 2}], key="id")
+    linked = ui.link(ui.bars(["One", "Two"], [3, 4], keys=[1, 2]), selection=chosen)
+    assert linked.text.count("data-ci-id=") == 2
+    assert "data-ci-id" not in ui.bars(["One"], [3]).text
+    with pytest.raises(ValueError, match="1 keys for 2 labels"):
+        ui.bars(["One", "Two"], [3, 4], keys=[1])
+
+
+def test_one_chart_draws_several_columns():
+    data = {"time": ["2026-12-11", "2026-12-10"], "a": [2, 1], "b": [None, 5.0]}
+    shown = view(ui.time_series(data, value={"a": "Bus A", "b": "Bus B"}, unit="V"))
+    assert shown["label"] == "Bus A, Bus B" and "points" not in shown
+    first, second = shown["series"]
+    assert [v for _, v in first["points"]] == [1, 2]
+    assert [v for _, v in second["points"]] == [5, None]
+    assert first["color"] != second["color"]
+    one = view(ui.time_series(data, value="a", colors="#112233"))
+    assert one["color"] == "#112233" and "series" not in one
+    assert "color" not in view(ui.time_series(data, value="a"))
+    with pytest.raises(ValueError, match="pass 2 colors"):
+        ui.time_series(data, value=["a", "b"], colors="#112233")
+    with pytest.raises(ValueError, match="no 'c' column"):
+        ui.time_series(pd.DataFrame(data), value=["a", "c"])
 
 
 def test_public_components_never_import_data_loading():

@@ -69,6 +69,10 @@ details.ci-panel > .ci-actions { margin-bottom: 10px; }
 .ci-bar { background: #ffffff09; border-radius: 4px; }
 .ci-bar i { display: block; height: 9px; border-radius: 4px; }
 .ci-bar-row b { font-weight: 400; text-align: right; }
+ci-marks [data-ci-id] { cursor: pointer; }
+ci-marks [data-ci-id][aria-pressed=true] { outline: 2px solid var(--ci-accent, #e2c28d); outline-offset: 2px; border-radius: 3px; }
+ci-marks svg [data-ci-id][aria-pressed=true] { outline: none; stroke: #f3f2ef; stroke-width: 2; }
+ci-marks [data-ci-id]:focus-visible { outline: 2px solid #f3f2ef; outline-offset: 2px; }
 .ci-bar-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .9em; }
 .ci-bar-key i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; }
 /* Until the script arrives, a component would flash its fallback message. */

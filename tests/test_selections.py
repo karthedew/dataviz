@@ -191,7 +191,8 @@ def test_a_new_time_range_drops_what_it_lacks_without_calling_it_missing(address
             TypeError,
             (
                 "ci.ui.link: a _md cannot publish or receive a selection. "
-                "Show it directly, or use ci.ui.table."
+                "Put selection.mark(key) on the elements of your own HTML or SVG, "
+                "show it directly, or use ci.ui.table."
             ),
         ),
         (

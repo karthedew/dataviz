@@ -8,9 +8,10 @@ know from content it cleans, such as ``mo.lazy``, so components cannot go there.
 import hashlib
 import json
 import math
+import re
 from datetime import datetime, timedelta
 from functools import cache
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 
 import marimo as mo
@@ -20,6 +21,7 @@ from marimo._plugins.ui._core.ui_element import UIElement
 
 from ..config.session import context
 from .assets import content_url
+from .components import series_colors
 from .selections import Interval, SelectedID, Selection, table_rows
 
 # The browser hides this once it draws a component. It remains where the script is
@@ -350,8 +352,13 @@ def time_series(
     marker=None,
     brush=None,
     tolerance=None,
+    colors=None,
 ):
-    """Draw one measurement over UTC time.
+    """Draw measurements over UTC time.
+
+    ``value`` is a column, a list of columns, or a mapping of columns to the names in
+    the legend. Several columns share the unit and scale. A missing value breaks its
+    own line. ``colors`` is a hex color, or one for each column.
 
     ``marker`` is a time field of a selection. Each record gets its own marker, also
     when two share a time. ``brush`` is the interval that **Filter** applies. With
@@ -362,18 +369,36 @@ def time_series(
     _check_interval(caller, "brush", brush)
     if marker is not None and not hasattr(marker, "selection"):
         raise TypeError(f'{caller}: pass marker=<selection>.field("<time column>").')
-    rows, _ = _records(caller, data, [time, value])
+    if isinstance(value, dict):
+        names = {column: str(name) for column, name in value.items()}
+    elif isinstance(value, (list, tuple)):
+        names = {column: str(column) for column in value}
+    else:
+        names = {value: str(value)}
+    if not names:
+        raise ValueError(f"{caller}: value needs at least one column.")
+    shades = series_colors(caller, colors, len(names))
+    rows, _ = _records(caller, data, [time, *names])
     times = _milliseconds(row[time] for row in rows)
     if None in times:
         raise ValueError(f"{caller}: row {times.index(None)} has no time.")
-    points = sorted(
-        ([t, _plain(row[value])] for t, row in zip(times, rows, strict=True)),
-        key=lambda point: point[0],
-    )
-    bad = next((v for _, v in points if isinstance(v, str)), None)
-    if bad is not None:
-        raise ValueError(f"{caller}: {value}={bad!r} is not a number.")
-    view = {"points": points, "label": label or str(value), "unit": unit, "marks": []}
+    lines = []
+    for (column, name), color in zip(names.items(), shades, strict=True):
+        points = sorted(
+            ([t, _plain(row[column])] for t, row in zip(times, rows, strict=True)),
+            key=lambda point: point[0],
+        )
+        bad = next((v for _, v in points if isinstance(v, str)), None)
+        if bad is not None:
+            raise ValueError(f"{caller}: {column}={bad!r} is not a number.")
+        lines.append({"label": name, "color": color, "points": points})
+    view = {"label": label or ", ".join(names.values()), "unit": unit, "marks": []}
+    if len(lines) > 1:
+        view["series"] = lines
+    else:
+        view["points"] = lines[0]["points"]
+        if colors is not None:
+            view["color"] = shades[0]
     selection = None
     if marker is not None:
         selection = marker.selection
@@ -392,28 +417,57 @@ def time_series(
     )
 
 
-def _link_control(output, selection, focus):
+def _chosen_key(output, selection):
+    """The key that a Marimo control's value names, or None for no record.
+
+    The value is one key, or the selected rows of a table or an interactive chart.
+    """
     kind = type(output).__name__
-    if focus:
-        raise ValueError("ci.ui.link: focus=True is only supported for an Earth view.")
     value = output.value
+    if isinstance(output, mo.ui.table) and value is None:
+        return None
+    records = isinstance(value, list) and all(isinstance(row, dict) for row in value)
+    if hasattr(value, "columns") or records:
+        rows, known = table_rows(value)
+        if known is not None and selection.key not in known:
+            raise ValueError(
+                f"ci.ui.link: the {kind} has no {selection.key!r} column "
+                f"for selection {selection.name!r}."
+            )
+        chosen = _ids(rows[:1], selection)
+        return chosen[0] if chosen else None
     value = value.item() if hasattr(value, "item") else value
-    if value is not None and type(value) not in (str, int):
+    if value is None:
+        return None
+    if type(value) not in (str, int):
         raise TypeError(
             f"ci.ui.link: this {kind} has a {type(value).__name__} value. "
-            "Link a control whose value is one record's key."
+            "Link a control whose value is one record's key, or selected rows."
         )
-    if value is not None and str(value) not in selection.ids:
+    if str(value) not in selection.ids:
         raise ValueError(
             f"ci.ui.link: {value!r} is not a key of selection {selection.name!r}. "
             "Use None for no record."
         )
-    return component(
-        "ci-link",
-        {"id": None if value is None else str(value)},
-        selection=selection,
-        inner=output.text,
-    )
+    return str(value)
+
+
+def _link_marks(output, selection):
+    """HTML or SVG whose elements carry ``selection.mark(key)``."""
+    html = mo.as_html(output).text
+    keys = {unescape(key) for key in re.findall('data-ci-id="([^"]*)"', html)}
+    if not keys:
+        raise TypeError(
+            f"ci.ui.link: a {type(output).__name__} cannot publish or receive a "
+            "selection. Put selection.mark(key) on the elements of your own HTML or "
+            "SVG, show it directly, or use ci.ui.table."
+        )
+    if unknown := sorted(keys - selection.ids.keys()):
+        raise ValueError(
+            f"ci.ui.link: mark {unknown[0]!r} is not a key of selection "
+            f"{selection.name!r}."
+        )
+    return component("ci-marks", {}, selection=selection, inner=html)
 
 
 def link(output, *, selection, layer=None, focus=False):
@@ -421,40 +475,36 @@ def link(output, *, selection, layer=None, focus=False):
 
     A native ``mo.ui.table`` publishes its selected row but cannot show a selection
     made elsewhere. Any other Marimo control whose value is one record's key, such as
-    a dropdown, publishes it in the same way. None clears the selection. Call this
-    outside the cell that builds the table or control. An Earth view
+    a dropdown, publishes it in the same way, and so does an interactive chart whose
+    value is the selected rows. None or no rows clears the selection. Call this
+    outside the cell that builds the table or control.
+
+    Your own HTML or SVG publishes and highlights records when its elements carry
+    ``selection.mark(key)``. An Earth view
     publishes and receives. Link it again to connect a second selection. Set
     ``focus=True`` to move an Earth view's camera to a newly selected record.
     """
     _check("ci.ui.link", selection)
     if type(focus) is not bool:
         raise TypeError("ci.ui.link: focus must be True or False.")
-    if isinstance(output, mo.ui.table):
+    if isinstance(output, UIElement):
         if focus:
             raise ValueError(
                 "ci.ui.link: focus=True is only supported for an Earth view."
             )
-        rows, known = table_rows([] if output.value is None else output.value)
-        if known is not None and selection.key not in known:
-            raise ValueError(
-                f"ci.ui.link: the table has no {selection.key!r} column "
-                f"for selection {selection.name!r}."
-            )
-        chosen = _ids(rows[:1], selection)
         return component(
             "ci-link",
-            {"id": chosen[0] if chosen else None},
+            {"id": _chosen_key(output, selection)},
             selection=selection,
             inner=output.text,
         )
-    if isinstance(output, UIElement):
-        return _link_control(output, selection, focus)
     layers = getattr(output, "ci_layers", None)
     if layers is None:
-        raise TypeError(
-            f"ci.ui.link: a {type(output).__name__} cannot publish or receive a "
-            "selection. Show it directly, or use ci.ui.table."
-        )
+        if focus:
+            raise ValueError(
+                "ci.ui.link: focus=True is only supported for an Earth view."
+            )
+        return _link_marks(output, selection)
     # A record is named by its key, so another key would select the wrong record.
     matching = [name for name, key in layers.items() if key == selection.key]
     if layer in layers and layer not in matching:
