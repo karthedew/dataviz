@@ -23,12 +23,11 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.lightning import charts, models
+    from notebooks.phenomenologies.lightning import models
     from notebooks.shared.window import interval
 
     root = Path(__file__).resolve().parents[3]
     return (
-        charts,
         ci,
         functools,
         interval,
@@ -333,7 +332,7 @@ def _(ci, flash, flashes, models, source, span, storm):
 
 
 @app.cell
-def _(mo, result, source):
+def _(ci, mo, result, source):
     def headline():
         """The numbers that describe this model's result."""
         if not result.covered:
@@ -347,12 +346,10 @@ def _(mo, result, source):
             )
         _n, _m = source.flashes.sizes["obs"], result.active.sizes["obs"]
         _visible = int(result.events.visible.sum())
-        return mo.Html(
-            '<div class="ci-study-metrics">'
-            f"<dl><dt>Active measurements</dt><dd>{_m:,}</dd><small>of {_n:,}</small></dl>"
-            f"<dl><dt>Events</dt><dd>{len(result.events)}</dd><small>clusters</small></dl>"
-            f"<dl><dt>Visible members</dt><dd>{_visible:,}</dd>"
-            f"<small>of {len(result.members):,}</small></dl></div>"
+        return ci.ui.metrics(
+            ("Active measurements", f"{_m:,}", f"of {_n:,}"),
+            ("Events", len(result.events), "clusters"),
+            ("Visible members", f"{_visible:,}", f"of {len(result.members):,}"),
         )
 
     def method():
@@ -518,18 +515,14 @@ def _(
     tabs,
     timeline,
 ):
-    _filters = mo.Html(
-        "<details><summary>Display filters</summary>"
-        + mo.vstack(
+    _filters = ci.ui.panel(
+        "Display filters",
+        mo.vstack(
             [shown, energy, mo.md("The energy filter changes only what is shown.")]
-        ).text
-        + "</details>"
+        ),
+        collapsed=True,
     )
-    _about = mo.Html(
-        "<details><summary>About these observations</summary>"
-        + about.text
-        + "</details>"
-    )
+    _about = ci.ui.panel("About these observations", about, collapsed=True)
     _sidebar = [model, mo.md(method()), headline(), tabs]
     # Keep one table mounted so switching tabs preserves its filters. Tabs keep
     # a second copy of their contents that can issue stale requests on model changes.
@@ -577,9 +570,7 @@ def _(mo, models):
 
 
 @app.cell
-def _(
-    candidate, charts, ci, energy_steps, itertools, mo, model, resolve, result, source
-):
+def _(candidate, ci, energy_steps, itertools, mo, model, resolve, result, source):
     _pair = (resolve("baseline"), resolve(candidate.value))
     _names = tuple(r.model.title for r in _pair)
 
@@ -609,22 +600,26 @@ def _(
     # Both series use the same bins and the same vertical scale.
     _bins = list(itertools.pairwise(energy_steps))
     _regions = source.flashes.attrs["storms"]
-    _energy = charts.paired(
-        "Active flashes by energy",
+    _colors = ("#b29aff", "#ffd27a")
+    _energy = ci.ui.bars(
         [f"{a:,}–{b:,}" for a, b in _bins],
-        *(
-            [int(r.active.value.where((r.active.value >= a) & (r.active.value < b))
-                 .count()) for a, b in _bins]
-            for r in _pair
-        ),
-        names=_names,
+        {
+            name: [int(r.active.value.where((r.active.value >= a) & (r.active.value < b))
+                       .count()) for a, b in _bins]
+            for name, r in zip(_names, _pair, strict=True)
+        },
+        title="Active flashes by energy",
         unit="fJ",
+        colors=_colors,
     )  # fmt: skip
-    _events = charts.paired(
-        "Events by region",
+    _events = ci.ui.bars(
         [s["title"].split(",")[0] for s in _regions],
-        *([int((r.events.region == s["id"]).sum()) for s in _regions] for r in _pair),
-        names=_names,
+        {
+            name: [int((r.events.region == s["id"]).sum()) for s in _regions]
+            for name, r in zip(_names, _pair, strict=True)
+        },
+        title="Events by region",
+        colors=_colors,
     )
     # Another detector run has other clusters, so the chosen one cannot follow.
     _values = {"model": (_pair[1].model.id, _pair[1].version)}

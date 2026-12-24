@@ -78,16 +78,17 @@
   letter-spacing: -.035em;
   text-wrap: balance;
 }
-.ci-study-heading p {
+.ci-study-heading :is(p, .ci-study-text) {
   margin: 4px 0 0;
   color: #bac3d2;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-wrap: pretty;
 }
+.ci-study-heading :is(strong, b, em) { color: inherit; }
 .ci-study-source { padding-left: 20px; border-left: 1px solid #ffffff26; max-width: 40%; }
 .ci-study-source > span { color: #a6b1c4; font-size: 10px; text-transform: uppercase; letter-spacing: .11em; }
-.ci-study-source p { margin-top: 3px; color: #d2d8e3; font-size: 12px; text-wrap: balance; }
+.ci-study-source :is(p, .ci-study-text) { margin-top: 3px; color: #d2d8e3; font-size: 12px; text-wrap: balance; }
 .ci-study .ci-workspace { background: transparent; color: inherit; font: inherit; }
 .ci-study :is(.ci-top, .ci-grid, .ci-row, .ci-areas) { gap: var(--ci-gap); }
 .ci-study .ci-top + .ci-grid { margin-top: var(--ci-gap); }
@@ -115,6 +116,8 @@
   overflow: hidden;
   background: #080b12;
 }
+/* Maps reach the edge of the main area. Panels and bars need its usual inset. */
+.ci-study .ci-main > :is(.ci-panel, .ci-bars, .ci-study-metrics) { padding: var(--ci-inset); }
 .ci-study .ci-main iframe { height: var(--ci-map-height) !important; }
 .ci-study .ci-top[data-regions="main right"] > .ci-right,
 .ci-study .ci-areas > .ci-right {

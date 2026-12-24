@@ -14,6 +14,8 @@ _HOMES = {
     "layout": ("region", "row", "grid", "workspace", "open_view", "shared"),
     "selections": ("selection", "interval"),
     "linked": ("table", "time_series", "details", "solar_disk", "link", "result"),
+    "content": ("metrics", "bars", "panel"),
+    "values": ("value",),
     "earth": ("atlas", "map", "points", "outlines", "hull"),
     "components": ("hist", "metric"),
     "solar_views": ("space_weather_forecast", "planetary_kp", "solar_activity"),

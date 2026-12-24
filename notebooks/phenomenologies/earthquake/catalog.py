@@ -8,6 +8,7 @@ from pathlib import Path
 import marimo as mo
 import pandas as pd
 
+import constellation_insights as ci
 from constellation_insights.science.stories import weekly_story
 from constellation_insights.storage.samples import observations
 from notebooks.shared import publication
@@ -90,22 +91,17 @@ def story(rows):
     for record in records:
         record["time"] = int(record["time"].timestamp() * 1000)
     chapters = weekly_story("earthquake", records)["chapters"]
-    outputs = []
-    for chapter in chapters:
-        peak = max((bar["value"] for bar in chapter["bins"]), default=1) or 1
-        bars = "".join(
-            '<div style="display:grid;grid-template-columns:110px 1fr 60px;gap:12px;align-items:center;margin:12px 0">'
-            f'<span>{escape(bar["label"])}</span><div style="background:#61dfb6;height:8px;border-radius:6px;width:{100 * bar["value"] / peak:.3f}%"></div>'
-            f'<span style="text-align:right">{bar["value"]:,}</span></div>'
-            for bar in chapter["bins"]
+    return [
+        ci.ui.bars(
+            [bar["label"] for bar in chapter["bins"]],
+            [bar["value"] for bar in chapter["bins"]],
+            title=chapter["title"],
+            unit=chapter["metric"],
+            note=chapter["text"],
+            colors=["#61dfb6"],
         )
-        outputs.append(
-            mo.Html(
-                f"<article><h2>{escape(chapter['title'])}</h2><p>{escape(chapter['text'])}</p>"
-                f"<h3>{escape(chapter['metric'])}</h3>{bars}</article>"
-            )
-        )
-    return outputs
+        for chapter in chapters
+    ]
 
 
 def bulletin(rows):

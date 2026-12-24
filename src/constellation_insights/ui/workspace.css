@@ -54,6 +54,23 @@
   border-radius: 0;
   background: transparent;
 }
+.ci-study-metrics { display: grid; grid-template-columns: repeat(var(--ci-metric-columns, 3), minmax(0, 1fr)); gap: 3px 10px; }
+.ci-study-metrics dl, .ci-study-metrics dd { margin: 0; }
+.ci-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ci-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.ci-panel { min-width: 0; }
+.ci-panel .ci-panel-head h3 { margin: 0; }
+details.ci-panel > summary { cursor: pointer; }
+details.ci-panel > .ci-actions { margin-bottom: 10px; }
+.ci-panel-note, .ci-bars p { color: #a8b5c8; font-size: .9em; }
+.ci-bars { font-variant-numeric: tabular-nums; }
+.ci-bar-row { display: grid; grid-template-columns: minmax(85px, 1fr) 4fr; gap: 12px; align-items: center; margin: 8px 0; }
+.ci-bar-row > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(52px, auto); gap: 3px 12px; align-items: center; }
+.ci-bar { background: #ffffff09; border-radius: 4px; }
+.ci-bar i { display: block; height: 9px; border-radius: 4px; }
+.ci-bar-row b { font-weight: 400; text-align: right; }
+.ci-bar-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .9em; }
+.ci-bar-key i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; }
 /* Until the script arrives, a component would flash its fallback message. */
 .ci-workspace :not(:defined) > [slot=fallback] { display: none; }
 @container ci-workspace (max-width: 760px) {

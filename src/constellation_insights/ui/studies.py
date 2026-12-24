@@ -12,6 +12,7 @@ import marimo as mo
 from ..config.session import context
 from .assets import read
 from .assets import url as asset_url
+from .content import markup
 from .layout import _Layout
 
 
@@ -44,32 +45,51 @@ def _emblem(icon):
     )
 
 
+def _line(value):
+    """A paragraph of text, or a block for Marimo output, which <p> cannot hold."""
+    if isinstance(value, str):
+        return f"<p>{escape(value)}</p>"
+    return f'<div class="ci-study-text">{markup(value)}</div>'
+
+
+def _content(value):
+    """Marimo outputs stay live. Everything else is text."""
+    return value if isinstance(value, mo.Html) else str(value)
+
+
+def _present(value):
+    return not isinstance(value, str) or bool(value)
+
+
 @dataclass(frozen=True)
 class Title:
-    title: str
-    subtitle: str
-    source: str
-    eyebrow: str
+    title: object
+    subtitle: object
+    source: object
+    eyebrow: object
+    controls: tuple = ()
 
     def _body(self, icon=None):
-        subtitle = f"<p>{escape(self.subtitle)}</p>" if self.subtitle else ""
+        subtitle = _line(self.subtitle) if _present(self.subtitle) else ""
         source = (
             '<div class="ci-study-source"><span>Observing source</span>'
-            f"<p>{escape(self.source)}</p></div>"
-            if self.source
+            f"{_line(self.source)}</div>"
+            if _present(self.source)
             else ""
         )
         eyebrow = (
-            f'<span class="ci-study-eyebrow">{escape(self.eyebrow)}</span>'
-            if self.eyebrow
+            f'<span class="ci-study-eyebrow">{markup(self.eyebrow)}</span>'
+            if _present(self.eyebrow)
             else ""
         )
+        controls = "".join(f"<div>{markup(item)}</div>" for item in self.controls)
+        controls = f'<div class="ci-actions">{controls}</div>' if controls else ""
         return (
             '<header class="ci-study-heading">'
             '<div class="ci-study-identity">'
             f"{_emblem(icon)}"
-            f"<div>{eyebrow}<h1>{escape(self.title)}</h1>{subtitle}</div>"
-            f"</div>{source}</header>"
+            f"<div>{eyebrow}<h1>{markup(self.title)}</h1>{subtitle}</div>"
+            f"</div>{controls}{source}</header>"
         )
 
     def _display_(self):
@@ -79,27 +99,43 @@ class Title:
         return self._display_().text
 
 
-def title(text, *, subtitle="", source="", eyebrow=""):
+def _checked(caller, controls):
+    if isinstance(controls, (str, mo.Html)) or not hasattr(controls, "__iter__"):
+        raise TypeError(f"{caller}: pass controls as a list.")
+    return tuple(controls)
+
+
+def title(text, *, subtitle="", source="", eyebrow="", controls=()):
     """A standalone study title that can occupy any workspace area.
 
-    All arguments are plain text. It owns no state or layout, so it can appear
+    Each argument is plain text or a Marimo output, and ``controls`` lists Marimo
+    controls to show beside the heading. It owns no state or layout, so it can appear
     above a forecast, beside a summary, or inside a custom notebook composition.
     """
-    return Title(str(text), str(subtitle), str(source), str(eyebrow))
+    return Title(
+        *(_content(part) for part in (text, subtitle, source, eyebrow)),
+        _checked("ci.ui.title", controls),
+    )
 
 
 @dataclass(frozen=True)
 class Study:
-    title: str
+    title: object
     layout: _Layout
-    subtitle: str
-    source: str
+    subtitle: object
+    source: object
     accent: str
     icon: str | None = None
     wide_sidebar: bool = False
+    controls: tuple = ()
 
     def _display_(self):
-        heading = title(self.title, subtitle=self.subtitle, source=self.source)
+        heading = title(
+            self.title,
+            subtitle=self.subtitle,
+            source=self.source,
+            controls=self.controls,
+        )
         stars = asset_url("textures/stars.webp", (context() or {}).get("assets"))
         presentation = escape(
             f"--ci-accent:{self.accent};--ci-star-map:url('{stars}')", quote=True
@@ -127,12 +163,15 @@ def study(
     accent="#e2c28d",
     icon=None,
     wide_sidebar=False,
+    controls=(),
 ):
     """Frame a workspace or grid in the science dashboard's visual style.
 
     Native controls and linked outputs keep their identity. The frame adds no
     navigation, data reads or shared state; ordinary workspaces stay unstyled.
     Set icon to a bundled icon name or omit it for the orbit emblem.
+    The title, subtitle and source take text or Marimo outputs. List Marimo controls
+    in ``controls`` to show them in the heading.
     Set wide_sidebar=True for a wider right panel beside the main scene.
     """
     if not isinstance(layout, _Layout):
@@ -144,5 +183,6 @@ def study(
     if not isinstance(wide_sidebar, bool):
         raise TypeError("ci.ui.study: wide_sidebar must be True or False.")
     return Study(
-        str(title), layout, str(subtitle), str(source), accent, icon, wide_sidebar
-    )
+        _content(title), layout, _content(subtitle), _content(source), accent, icon,
+        wide_sidebar, _checked("ci.ui.study", controls),
+    )  # fmt: skip

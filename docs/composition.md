@@ -438,6 +438,59 @@ subtitle="Solar activity", source="NOAA SWPC", eyebrow="Phenomenology")` is also
 available as a standalone output. Put it in any named workspace area. Its text is
 escaped and it owns no selection state, navigation or data reads.
 
+## Panels, metrics and shared values
+
+These pieces take finished values and any Marimo output. None of them reads data: load
+it in the notebook or a module beside it, then pass the result in.
+
+```python
+import marimo as mo
+
+import constellation_insights as ci
+
+threshold = ci.ui.value(5)  # its own cell
+```
+
+```python
+slider = threshold.bind(mo.ui.slider, 1, 10, label="Threshold")
+```
+
+```python
+box = threshold.bind(mo.ui.number, 1, 10, label="Exact")
+```
+
+```python
+kept = [v for v in (2, 4, 6, 8) if v >= threshold.value]
+ci.ui.study(
+    "Example",
+    ci.ui.workspace(
+        main=ci.ui.panel(
+            "Values",
+            ci.ui.bars([str(v) for v in kept], kept, unit="W"),
+            actions=[slider, box],
+        ),
+        right=ci.ui.metrics(("Kept", len(kept), "of 4")),
+    ),
+)
+```
+
+| Function | What it does |
+| --- | --- |
+| `ci.ui.value(initial)` | State that cells share. Read `.value`, change it with `.set(new)`, or build a control with `.bind(control, *args, **options)`. Controls bound to one value follow each other. |
+| `ci.ui.metrics(*items, columns=3)` | Headline numbers from `ci.ui.metric(...)`, `(label, value)` or `(label, value, note)`. |
+| `ci.ui.bars(labels, values, *, title="", unit="", note="", colors=None, format="{:,}")` | Horizontal bars. Pass a mapping of names to sequences to compare several series on one scale. |
+| `ci.ui.panel(title, output, *, actions=(), note="", collapsed=None)` | An output under a heading with controls. `collapsed=True` or `False` makes it foldable. |
+
+- Give each `ci.ui.value` its own variable in its own cell. Marimo reruns the cells that
+  name that variable, so separate values rerun only what depends on them. One held inside
+  a dictionary or an object reruns nothing.
+- Use a value for a filter, model or threshold. Use a
+  [selection](#selections-and-linked-components) for one record that charts and maps
+  highlight. `ci.ui.link(control, selection=...)` lets a dropdown or other control whose
+  value is a record's key drive a selection.
+- `ci.ui.study` and `ci.ui.title` take Marimo outputs as text parts, and `controls=[...]`
+  shows controls in the heading.
+
 ## Selections and linked components
 
 A selection is one record that several outputs show and change together. Declare it with

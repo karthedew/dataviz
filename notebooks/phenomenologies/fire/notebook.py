@@ -143,11 +143,7 @@ def _(anomalies, anomaly, ci):
 
 @app.cell
 def _(anomaly, anomaly_details, ci, detections, fire_map, mo, origin, spec, view):
-    _metrics = mo.Html(
-        '<div class="ci-study-metrics">'
-        + "".join(mo.as_html(metric).text for metric in vars(view.metrics).values())
-        + "</div>"
-    )
+    _metrics = ci.ui.metrics(*vars(view.metrics).values())
     _rail = mo.vstack(
         [
             mo.md("### Sample overview"),

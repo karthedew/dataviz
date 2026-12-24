@@ -189,11 +189,7 @@ def _(airports, ci, end, measured, mo, observations, source, start):
             unit="°C",
         ),
     ]
-    metrics = mo.Html(
-        '<div class="ci-study-metrics" style="--ci-metric-columns:3">'
-        + "".join(mo.as_html(fact).text for fact in _facts)
-        + "</div>"
-    )
+    metrics = ci.ui.metrics(*_facts)
     _origin = "Published METAR sample" if "snapshot" in source else "Offline sample"
     coverage = mo.md(
         f"**[{source['agency']}]({source['source_url']}) · {_origin}.** {source['description']} "
@@ -270,15 +266,15 @@ def _(
     latitude_plot,
     metrics,
     mo,
-    reports,
     source_label,
     story,
 ):
     _chapters = [
-        reports.bars(
-            chapter["title"],
+        ci.ui.bars(
             [bar["label"] for bar in chapter["bins"]],
             [bar["value"] for bar in chapter["bins"]],
+            title=chapter["title"],
+            format="{:,.1f}",
             unit=chapter["metric"],
             note=chapter["text"],
         )
@@ -292,10 +288,11 @@ def _(
                 mo.md(
                     f"### {finding['question']}\n\n**{finding['answer']}**\n\n{finding['method']}"
                 ),
-                reports.bars(
-                    "Morning-to-afternoon change",
+                ci.ui.bars(
                     [label for label, _ in finding["bars"]],
                     [value for _, value in finding["bars"]],
+                    title="Morning-to-afternoon change",
+                    format="{:,.1f}",
                     unit=finding["unit"],
                 ),
             ]

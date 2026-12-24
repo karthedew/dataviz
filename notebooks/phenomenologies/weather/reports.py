@@ -2,7 +2,6 @@
 
 import json
 from functools import lru_cache
-from html import escape
 
 import marimo as mo
 import pandas as pd
@@ -118,23 +117,6 @@ def comparisons(rows):
             }
         )
     return groups
-
-
-def bars(title, labels, values, *, unit="", note=""):
-    """Small readable bars with a shared scale and text values, including empty data."""
-    maximum = max([abs(value) for value in values] + [1])
-    items = "".join(
-        '<div style="display:grid;grid-template-columns:minmax(85px,1fr) 3fr 70px;gap:12px;align-items:center;margin:10px 0">'
-        f'<span>{escape(str(label))}</span><span style="background:#ffffff09;border-radius:4px">'
-        f'<i style="display:block;height:9px;width:{100 * abs(value) / maximum:.2f}%;background:#59c8ff;border-radius:4px"></i></span>'
-        f'<span style="text-align:right;font-variant-numeric:tabular-nums">{value:,.1f}</span></div>'
-        for label, value in zip(labels, values, strict=True)
-    )
-    return mo.Html(
-        f'<section style="font:13px/1.5 system-ui"><h3 style="margin:0 0 6px">{escape(title)}</h3>'
-        f'<p style="color:#a8b5c8;margin:0">{escape(unit)}</p>{items or "<p>No reports in this range.</p>"}'
-        f'<p style="color:#a8b5c8">{escape(note)}</p></section>'
-    )
 
 
 def latitude_plot(groups):

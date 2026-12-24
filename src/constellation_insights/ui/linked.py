@@ -16,6 +16,7 @@ from pathlib import Path
 import marimo as mo
 import numpy as np
 import pandas as pd
+from marimo._plugins.ui._core.ui_element import UIElement
 
 from ..config.session import context
 from .assets import content_url
@@ -391,11 +392,37 @@ def time_series(
     )
 
 
+def _link_control(output, selection, focus):
+    kind = type(output).__name__
+    if focus:
+        raise ValueError("ci.ui.link: focus=True is only supported for an Earth view.")
+    value = output.value
+    value = value.item() if hasattr(value, "item") else value
+    if value is not None and type(value) not in (str, int):
+        raise TypeError(
+            f"ci.ui.link: this {kind} has a {type(value).__name__} value. "
+            "Link a control whose value is one record's key."
+        )
+    if value is not None and str(value) not in selection.ids:
+        raise ValueError(
+            f"ci.ui.link: {value!r} is not a key of selection {selection.name!r}. "
+            "Use None for no record."
+        )
+    return component(
+        "ci-link",
+        {"id": None if value is None else str(value)},
+        selection=selection,
+        inner=output.text,
+    )
+
+
 def link(output, *, selection, layer=None, focus=False):
     """Connect an output that CI did not build.
 
     A native ``mo.ui.table`` publishes its selected row but cannot show a selection
-    made elsewhere. Call this outside the cell that builds the table. An Earth view
+    made elsewhere. Any other Marimo control whose value is one record's key, such as
+    a dropdown, publishes it in the same way. None clears the selection. Call this
+    outside the cell that builds the table or control. An Earth view
     publishes and receives. Link it again to connect a second selection. Set
     ``focus=True`` to move an Earth view's camera to a newly selected record.
     """
@@ -420,6 +447,8 @@ def link(output, *, selection, layer=None, focus=False):
             selection=selection,
             inner=output.text,
         )
+    if isinstance(output, UIElement):
+        return _link_control(output, selection, focus)
     layers = getattr(output, "ci_layers", None)
     if layers is None:
         raise TypeError(
