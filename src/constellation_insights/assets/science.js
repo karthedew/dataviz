@@ -9,7 +9,7 @@ function scienceHeading(model) {
 
 // Keep the native link current for keyboard, middle-click and copy-link actions.
 function setAnalysisParameter(key, value) {
-  const links = document.querySelectorAll("#analyze, a.view-link");
+  const links = document.querySelectorAll("a.view-link");
   for (const link of links) {
     const offline = link.hash.startsWith("#");
     const params = new URLSearchParams(offline ? link.hash.split("?")[1] : link.search);

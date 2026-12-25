@@ -160,3 +160,16 @@ def test_one_chart_draws_several_columns():
         ui.time_series(data, value=["a", "b"], colors="#112233")
     with pytest.raises(ValueError, match="no 'c' column"):
         ui.time_series(pd.DataFrame(data), value=["a", "c"])
+
+
+def test_study_text_does_not_depend_on_the_marimo_theme():
+    page, tabs = (
+        (UI / file)
+        .read_text(encoding="utf-8")
+        .split(f"{scope} .prose {{")[1]
+        .split("}")[0]
+        for file, scope in (("study.css", ".ci-study"), ("study-controls.css", ":host"))
+    )
+    assert page == tabs
+    for name in ("body", "headings", "bold", "links", "code"):
+        assert f"--tw-prose-{name}: #" in page

@@ -45,6 +45,7 @@ def test_atlas_uses_the_overview_and_only_registered_notebooks():
         "earthquake",
         "space_weather",
         "volcanology",
+        "analysis",
     }
     for study in ("weather", "earthquake", "volcanology"):
         assert f"/p/{study}/" in directory
@@ -103,6 +104,7 @@ def project(tmp_path_factory):
         shutil.copytree(ROOT / name, root / name)
     for name in ("phenomenologies", "soh"):
         shutil.copytree(ROOT / "notebooks" / name, root / "notebooks" / name)
+    shutil.copy(ROOT / "notebooks/analysis.py", root / "notebooks")
     return root
 
 

@@ -1,10 +1,8 @@
 """SOH stays independent of science and uses the selected publication's records."""
 
-import asyncio
 import json
 import runpy
 import shutil
-from types import SimpleNamespace
 
 import icechunk as ic
 import numpy as np
@@ -12,11 +10,10 @@ import pytest
 import xarray as xr
 import zarr
 
-from constellation_data import cli, plots
-from constellation_data.health import collection
+from constellation_data import plots
 from constellation_data.storage.history import RangeAtlas, publications, utc
 from constellation_data.storage.store import SAMPLES, Atlas, ingest
-from constellation_insights.config.catalog import PAGES, ROOT, routes
+from constellation_insights.config.catalog import PAGES, ROOT
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +60,7 @@ def test_soh_retains_named_body_and_instrument_history(operational_atlas):
     model, data = figure.model, figure.model["soh"]
     assert model["kind"] == "soh" and model["bodyId"] == "60133"
     assert model["snapshot"] == operational_atlas.snapshot
-    assert "soh" not in PAGES and "soh" not in routes()
+    assert "soh" not in PAGES
     assert len(data["rows"]) == 5
     assert {row["body"] for row in data["rows"]} == {"60133"}
     assert [
@@ -178,55 +175,3 @@ async def _get(app, path, query=""):
     return messages[0]["status"], b"".join(
         message.get("body", b"") for message in messages[1:]
     ).decode()
-
-
-def test_soh_route_supports_live_pinned_range_and_missing_body(
-    operational_atlas, monkeypatch
-):
-    atlas = operational_atlas
-    overview = plots.Figure(
-        {"kind": "overview", "snapshot": atlas.snapshot, "soh": collection(atlas)},
-        atlas=atlas,
-    )
-    monkeypatch.setattr(cli, "run_notebooks", lambda: {"overview": overview})
-    monkeypatch.setattr(cli, "repository", lambda: atlas.repo)
-    monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
-    app = cli.build_app()
-    for query, expected in (
-        ("poll=30", 5),
-        (f"snapshot={atlas.snapshot}", 5),
-        ("from=2026-12-10T12:00Z&to=2026-12-10T13:00Z", 3),
-    ):
-        status, html = asyncio.run(_get(app, "/soh/60133/", query))
-        assert status == 200
-        model, _ = json.JSONDecoder().raw_decode(html.split("initial=", 1)[1])
-        assert model["bodyId"] == "60133" and len(model["soh"]["rows"]) == expected
-        assert ("snapshotUrl" in model) == query.startswith("poll=")
-    assert asyncio.run(_get(app, "/soh/not-a-body/"))[0] == 404
-    assert asyncio.run(_get(app, "/soh/60133/", "snapshot=unavailable"))[0] == 404
-    assert asyncio.run(_get(app, "/soh/60133/", "from=invalid&to=invalid"))[0] == 400
-
-
-def test_failed_render_keeps_soh_and_pages_on_one_publication(monkeypatch):
-    first = SimpleNamespace(
-        atlas=object(),
-        model={"snapshot": "original", "soh": {"rows": []}},
-        document=lambda **kwargs: "original document",
-    )
-    monkeypatch.setattr(cli, "run_notebooks", lambda: {"overview": first})
-    monkeypatch.setattr(cli, "repository", object)
-    cache = cli.DashboardCache()
-    original = cache.latest, cache.soh, cache.snapshot, cache.pages
-
-    def broken(**kwargs):
-        raise RuntimeError("Failed document")
-
-    second = SimpleNamespace(
-        atlas=object(),
-        model={"snapshot": "next", "soh": {"rows": [{"value": 1}]}},
-        document=broken,
-    )
-    monkeypatch.setattr(cli, "run_notebooks", lambda: {"overview": second})
-    with pytest.raises(RuntimeError, match="Failed document"):
-        cache.render()
-    assert (cache.latest, cache.soh, cache.snapshot, cache.pages) == original

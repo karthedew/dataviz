@@ -9,7 +9,7 @@ from pathlib import Path
 
 import marimo as mo
 
-from ..config.session import context
+from ..notebook_state.session import context
 from .assets import read
 from .assets import url as asset_url
 from .content import markup

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from ..config.declare import Phenomenon, load_pages
-from ..config.time_range import duration, state_interval
+from ..notebook_state.time_range import duration, state_interval
 from ..ui import dashboard
 from ..ui.components import PANELS, metric
 

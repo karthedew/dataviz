@@ -1,14 +1,18 @@
 """Project one snapshot's bodies, operational readbacks and science layers."""
 
+import logging
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from importlib import import_module
 from typing import TYPE_CHECKING
 
 import numpy as np
+import pandas as pd
 import xarray as xr
 
 from constellation_insights.config.catalog import PAGES
+from constellation_insights.config.declare import OWN_DATA
 from constellation_insights.config.registry import load_registry
 from constellation_insights.geography.outlines import hull
 from constellation_insights.science.missions import mission_profile
@@ -225,6 +229,13 @@ def _ms(text: str) -> int:
     return round(datetime.fromisoformat(text).timestamp() * 1000)
 
 
+def overview_layer(atlas: Atlas, layer: OverviewLayer):
+    """A layer of the Overview, from the study's own data.py or the publication."""
+    return (StudyLayer if layer.product.source == OWN_DATA else ProductLayer)(
+        atlas, layer
+    )
+
+
 @dataclass(frozen=True)
 class ProductLayer:
     """One declared product of a phenomenology, read from a finished publication."""
@@ -355,3 +366,48 @@ class ProductLayer:
         source |= {"variable": "Flashes", "unit": "flashes", "run": run["key"]}
         rows.sort(key=lambda row: row["time"])
         return source, rows, [list(w) for w in sorted(windows) if w[0] < w[1]]
+
+
+_SOURCE = ("title", "agency", "source_url", "description", "variable", "unit")
+
+
+@dataclass(frozen=True)
+class StudyLayer(ProductLayer):
+    """A product that its study reads. The publication only supplies the range.
+
+    ``layer(name, start, end)`` in the study's data.py returns a data frame with
+    ``time``, ``lat``, ``lon``, ``value`` and ``label``, and optionally ``url``.
+    """
+
+    def _points(self, start, end):
+        product = self.layer.product
+        study, name = product.id.split(".")
+        # Milliseconds include both ends. A study gets an exclusive end.
+        first, last = (pd.Timestamp(t, unit="ms", tz="UTC") for t in (start, end + 1))
+        source = dict.fromkeys(_SOURCE, "") | {"title": product.title}
+        try:
+            data = import_module(f"notebooks.phenomenologies.{study}.data")
+            table = data.layer(name, first.to_pydatetime(), last.to_pydatetime())
+            rows = _table_rows(table, first, last)
+        except Exception:
+            # One unreachable source must not take the globe away.
+            logging.getLogger("uvicorn.error").exception("%s not read", product.id)
+            source["description"] = "This source could not be read."
+            return source, [], None
+        source |= {"variable": product.title}
+        source |= {k: str(v) for k, v in table.attrs.items() if k in _SOURCE}
+        return source, rows, [[start, end]] if product.complete else None
+
+
+def _table_rows(table, first, last):
+    needed = ["time", "lat", "lon", "value", "label"]
+    if missing := [name for name in needed if name not in table]:
+        raise ValueError(f"layer() returned no {', '.join(missing)}")
+    rows = table[needed + (["url"] if "url" in table else [])].copy()
+    rows["time"] = pd.to_datetime(rows.time, utc=True)
+    rows = rows[(rows.time >= first) & (rows.time < last)]
+    rows = rows.dropna(subset=needed).sort_values("time", kind="stable")
+    rows["time"] = rows.time.dt.as_unit("ms").astype("int64")
+    if "url" in rows:
+        rows["url"] = rows.url.fillna("")
+    return rows.to_dict("records")

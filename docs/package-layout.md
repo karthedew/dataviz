@@ -5,9 +5,27 @@ are grouped by responsibility; callers import their implementations from those
 packages. The old flat import paths are removed. The public `ci.state()`, `ci.ui`,
 `ci.app()`, `ci.places`, `ci.page()`, `ci.project()` and `ci.satellite()` calls remain.
 
+The code is in two packages, and the data of a study is in neither:
+
+| Where | What |
+| --- | --- |
+| `src/constellation_insights/` | The UI library and the web application. It never reads observations and never imports the other package. |
+| `src/constellation_data/` | Optional tools: named locations, the collector, the lake and the weekly publication. |
+| `notebooks/phenomenologies/<study>/data.py` | The only file of a study that reads data. `notebooks/soh/data.py` does the same for State of Health. |
+| `storage.toml` | The S3 buckets and folders a `data.py` can open by name. |
+
+[Bring data into a notebook](data.md) shows how they fit together.
+
+In the next table, `storage`, `collection` and `publishing` belong to `constellation_data`.
+The rest belong to `constellation_insights`. There is one web
+application: `ci app` starts `server/application.py`, a Starlette application. It serves the
+globe, the studies, State of Health and `notebooks/analysis.py`. The `constellation-insights`
+command in `constellation_data/cli.py` collects, publishes and checks data.
+
 | Package | Responsibility | Dependency rule |
 | --- | --- | --- |
-| `config` | Application, constellation and product declarations, UTC intervals, platform/session metadata, Studio views, validation | Configuration loading uses only the standard library. Array schemas are plain values; array validation belongs in storage. |
+| `notebook_state` | State shared by cells, components and the page address: values, selections, UTC intervals and what the host tells a session | Reached through `ci.state()`, `ci.satellite()` and `ci.ui`. It is not called `state`, because importing such a package would replace the `ci.state()` function. |
+| `config` | Application, constellation and product declarations, Studio views, validation | Configuration loading uses only the standard library. Array schemas are plain values; array validation belongs in storage. |
 | `authoring` | Create, register and check notebooks; starter templates | Inspect and compile helper files without executing them. Run strict Marimo checks on entrypoints. |
 | `cli` | Notebook commands and existing operational commands | Load operational/storage code only for commands that use it. |
 | `server` | HTTP, cookies, notebook mounts, shell, Overview, tile routes | The host owns request transport. Reusable UI does not require a running host. |

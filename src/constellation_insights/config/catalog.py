@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Literal
 
 from .._paths import project_root
+from .declare import OWN_DATA
 
 ROOT = project_root()
 # The weekly State of Health page runs this notebook for every body.
-SOH_NOTEBOOK = ROOT / "notebooks/soh/generic/notebook.py"
 PHENOMENOLOGIES = ROOT / "phenomenologies"
 
 
@@ -111,9 +111,11 @@ def _study(slug: str, doc: dict) -> Study:
     doc["instruments"] = tuple(_strings(doc.get("instruments", []), "instruments"))
     primary = "volcanology/reports" if slug == "volcanology" else f"observations/{slug}"
     groups = _strings(doc.get("sources", [primary]), "sources")
-    if not groups or groups[0] != primary:
-        raise ValueError(f"first source must be {primary}")
-    for group in groups:
+    # A study can read everything itself and stay out of the weekly publication.
+    own = groups == [OWN_DATA]
+    if not own and (not groups or groups[0] != primary):
+        raise ValueError(f'first source must be {primary}, or only "{OWN_DATA}"')
+    for group in () if own else groups:
         if group not in SPECIAL_GROUPS and not re.fullmatch(
             "observations/[a-z][a-z0-9_]*", group
         ):
@@ -167,7 +169,9 @@ SPECIAL_GROUPS = {
     "volcanology/fire",
     "volcanology/earthquake",
 }
-PAGES = load_phenomenologies()
+CATALOG = load_phenomenologies()
+# The studies of the weekly publication.
+PAGES = {k: s for k, s in CATALOG.items() if s.sources != (OWN_DATA,)}
 STUDIES = {k: s for k, s in PAGES.items() if s.sources[0].startswith("observations/")}
 # Supplemental observation feeds can be shared without having their own notebook.
 OBSERVATIONS = tuple(
@@ -178,12 +182,3 @@ OBSERVATIONS = tuple(
         if group.startswith("observations/")
     )
 )
-
-
-def routes() -> dict[str, Path]:
-    notebooks = ROOT / "notebooks"
-    paths = {"overview": notebooks / "overview.py"}
-    for slug in PAGES:
-        file = notebooks / f"{slug}.py"
-        paths[slug] = file if file.is_file() else notebooks / "phenomenology.py"
-    return paths

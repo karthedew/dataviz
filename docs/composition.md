@@ -34,6 +34,9 @@ and radius choices persist in the URL across views through `workspace(share=...)
 
 ## Choose a data source
 
+To read your own files, a bucket or a network share, see
+[Bring data into a notebook](data.md). This section covers the bundled studies.
+
 For **published data**, [connect as a lakehouse reader](airflow.md#connect-from-the-host)
 and start `ci app` from this repository. Polaris resolves the Icechunk repository.
 Each page load pins the Overview and notebook to the same snapshot or set of
@@ -775,9 +778,9 @@ do it in Python and keep the observation IDs and the resolved place with the res
 from pathlib import Path
 
 import constellation_insights as ci
-from notebooks.phenomenologies.lightning import models
+from notebooks.phenomenologies.lightning import data
 
-flashes = models.load(Path(".")).flashes
+flashes = data.load(Path(".")).flashes
 place = ci.places.search("Cochabamba")
 nearby = ci.places.within(flashes, place, radius_km=100)
 saved = {
@@ -805,7 +808,7 @@ it loads no Earth view. See [State of Health notebooks](../notebooks/soh/README.
 ## Studio views
 
 A study can have several named views of one notebook, as native
-[Marimo Studio](../notebooks/studio/README.md) projects. The notebook's script header names
+[Marimo Studio](https://marimo-team.github.io/marimo-studio/) projects. The notebook's script header names
 them. `ci dev <id>` writes this header.
 
 ```python
@@ -927,7 +930,7 @@ The smoke check installs the wheel in a temporary directory and uses the locked 
 It builds a plain project with one notebook and one TOML file, checks the dashboard,
 calendar and place search, then opens a separate science project with the constellation
 packages, the Overview layers and the Fire notebook. It also creates a draft with `ci dev`.
-The distribution still includes dependencies of the weekly application. The plain project
+The distribution still includes dependencies of the collector and the weekly publication. The plain project
 loads independently of the science declarations, sample reader and lake readers.
 
 ## Optional science page preview
@@ -1001,4 +1004,4 @@ A new offline dataset needs a file under `data/samples` and a [fixture binding](
 
 ### Scope of the preview
 
-The renderer supports a single merged read, count, minimum, maximum, median and histogram panels. Each metric and panel has a stable ID. Maps, filters, event models, long-window summaries and live data remain future work in the preview. `ci app` has them for notebooks, through [workspaces](#layouts-and-workspaces), [Earth views](#earth-views) and [Studio views](#studio-views). The existing weekly application still runs separately through `constellation-insights serve`. Its State of Health page uses the [generic notebook](../notebooks/soh/generic/notebook.py).
+The renderer supports a single merged read, count, minimum, maximum, median and histogram panels. Each metric and panel has a stable ID. Maps, filters, event models, long-window summaries and live data remain future work in the preview. `ci app` has them for notebooks, through [workspaces](#layouts-and-workspaces), [Earth views](#earth-views) and [Studio views](#studio-views). 

@@ -19,10 +19,10 @@ import numpy as np
 import pandas as pd
 from marimo._plugins.ui._core.ui_element import UIElement
 
-from ..config.session import context
+from ..notebook_state.selections import Interval, SelectedID, Selection, table_rows
+from ..notebook_state.session import context
 from .assets import content_url
 from .components import series_colors
-from .selections import Interval, SelectedID, Selection, table_rows
 
 # The browser hides this once it draws a component. It remains where the script is
 # missing, as in a bare mo.vstack, and where Marimo removed the component's tag.

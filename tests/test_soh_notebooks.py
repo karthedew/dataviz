@@ -13,8 +13,10 @@ import pandas as pd
 import pytest
 
 from constellation_insights.config.application import load_app
-from constellation_insights.config.session import KEY, describe
+from constellation_insights.notebook_state.session import KEY, describe
 from notebooks.shared import health
+from notebooks.shared.window import interval
+from notebooks.soh import data as soh_data
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = load_app(ROOT / "constellation-insights.toml").satellites
@@ -33,7 +35,7 @@ def run(monkeypatch, satellite_id, root=ROOT):
     monkeypatch.setattr(mo, "running_in_notebook", lambda: True)
     params = SimpleNamespace(to_dict=lambda: query, get=query.get)
     monkeypatch.setattr(mo, "query_params", lambda: params)
-    monkeypatch.setattr(health, "ROOT", root)
+    monkeypatch.setattr(soh_data, "ROOT", root)
     path = CATALOG.notebook(satellite_id)
     _, defs = runpy.run_path(str(path))["app"].run()
     return defs["health_view"]._repr_html_()
@@ -55,8 +57,8 @@ def test_the_two_goes_grids_differ(monkeypatch):
 
 
 def test_track_is_the_bundled_model_within_a_half_open_range():
-    rows = health.track(ROOT, "60133", START, END)
-    assert list(rows) == health.TRACK
+    rows = soh_data.track(ROOT, "60133", START, END)
+    assert list(rows) == soh_data.TRACK
     assert START <= rows.time.min() and rows.time.max() < END
     assert len(rows) == 120  # every three minutes from 10:03 to 16:00
     document = json.loads((ROOT / "data/orbits.json").read_bytes())
@@ -67,9 +69,9 @@ def test_track_is_the_bundled_model_within_a_half_open_range():
 
 def test_nothing_is_made_up_for_missing_files(tmp_path):
     for rows, columns in (
-        (health.track(ROOT, "37849", START, END), health.TRACK),
-        (health.track(tmp_path, "60133", START, END), health.TRACK),
-        (health.readings(tmp_path, "60133", START, END), health.READINGS),
+        (soh_data.track(ROOT, "37849", START, END), soh_data.TRACK),
+        (soh_data.track(tmp_path, "60133", START, END), soh_data.TRACK),
+        (soh_data.readings(tmp_path, "60133", START, END), soh_data.READINGS),
     ):
         assert rows.empty and list(rows) == columns
 
@@ -104,14 +106,14 @@ def recorded(tmp_path):
 
 
 def test_readings_belong_to_one_satellite_and_range(recorded):
-    rows = health.readings(recorded, "60133", START, END)
-    assert list(rows) == health.READINGS
+    rows = soh_data.readings(recorded, "60133", START, END)
+    assert list(rows) == soh_data.READINGS
     assert rows.value.dropna().tolist() == [20.5, 21.5]
     assert rows.time.is_monotonic_increasing
 
 
 def test_recorded_readings_replace_the_notice(monkeypatch, recorded):
-    rows = health.readings(recorded, "60133", START, END)
+    rows = soh_data.readings(recorded, "60133", START, END)
     metric = "XRS circuit board 1 temperature"
     chart = health.chart(rows, metric, instrument="EXIS")
     assert "21.5" in chart._repr_html_() and "°C" in unescape(chart)
@@ -128,14 +130,14 @@ def test_recorded_readings_replace_the_notice(monkeypatch, recorded):
 
 def test_the_interval_is_the_one_of_the_calendar():
     chosen = {"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"}
-    assert health.interval(chosen) == (START, END)
-    start, end = health.interval({"window": "6h"})
+    assert interval(chosen) == (START, END)
+    start, end = interval({"window": "6h"})
     assert (end - start).total_seconds() == 6 * 3600
 
 
 def test_health_cannot_open_the_lakehouse():
     code = (
-        "import sys; import notebooks.shared.health; "
+        "import sys; import notebooks.soh.data; "
         "print([m for m in sys.modules if m.startswith('constellation_insights.')"
         " and m.split('.')[1] in ('live', 'store', 'lake')])"
     )

@@ -13,8 +13,10 @@ import pytest
 import constellation_insights as ci
 from constellation_data.storage.history import RangeAtlas
 from constellation_data.storage.store import Atlas, ingest
+from notebooks.phenomenologies.lightning import data as lightning_data
 from notebooks.phenomenologies.lightning import models
-from notebooks.shared import health, publication
+from notebooks.shared import publication
+from notebooks.soh import data as soh_data
 
 ROOT = Path(__file__).resolve().parents[1]
 END = datetime(2026, 12, 16, 4, tzinfo=UTC)
@@ -224,7 +226,10 @@ def test_published_storm_membership_survives_model_comparison(pin):
     assert study["resolve"]("bright").clusters is result.clusters
     assert study["resolve"]("compact").origin == "Notebook calculation"
     start, end = source.windows[0]
-    assert models.within(source, start + timedelta(minutes=5), end).baseline is None
+    assert (
+        lightning_data.within(source, start + timedelta(minutes=5), end).baseline
+        is None
+    )
     pin(1)
     missing = run("lightning")
     assert not missing["result"].covered and missing["measured"].empty
@@ -233,15 +238,15 @@ def test_published_storm_membership_survives_model_comparison(pin):
 
 def test_state_of_health_respects_publication_body_and_end(pin, tmp_path):
     pin()
-    readings = health.readings(tmp_path, "60133", START, END)
+    readings = soh_data.readings(tmp_path, "60133", START, END)
     assert readings.text.dropna().tolist() == ["Observing"]
     assert readings.value.dropna().tolist() == [280]
-    assert health.readings(tmp_path, "51850", START, END).empty
-    track = health.track(tmp_path, "60133", START, END)
+    assert soh_data.readings(tmp_path, "51850", START, END).empty
+    track = soh_data.track(tmp_path, "60133", START, END)
     assert track.time.min() == START and track.time.max() < END
-    assert health.track(tmp_path, "missing", START, END).empty
+    assert soh_data.track(tmp_path, "missing", START, END).empty
     pin(1)
-    assert health.readings(tmp_path, "60133", START, END).empty
+    assert soh_data.readings(tmp_path, "60133", START, END).empty
 
 
 def test_empty_intervals_still_offer_science_views(pin, monkeypatch):

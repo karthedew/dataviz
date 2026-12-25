@@ -1,31 +1,10 @@
 """The original flare and solar-wind plots, supplied with the notebook's interval."""
 
 import json
-from functools import cache
-
-import pandas as pd
 
 import constellation_insights as ci
-from constellation_data.storage.samples import observations
 from constellation_insights.science.solar import wind_model
-
-from .solar import ROOT
-
-
-@cache
-def _sources(root):
-    """Read bundled measurements without opening a lakehouse or a network feed."""
-    catalog = json.loads((root / "data/solar_events.json").read_bytes())
-    coverage = [
-        int(pd.Timestamp(catalog[name]).timestamp() * 1000) for name in ("start", "end")
-    ]
-    wind = {
-        name: observations(
-            json.loads((root / "data/samples" / f"{name}.json").read_bytes())
-        )
-        for name in ("solar_wind", "imf_bz")
-    }
-    return coverage, wind
+from notebooks.phenomenologies.space_weather.data import ROOT, wind_sample
 
 
 def view(shown, root=ROOT):
@@ -35,7 +14,7 @@ def view(shown, root=ROOT):
     Wind gaps remain null; an absent instrument reading is never interpolated.
     """
     if getattr(shown, "coverage", None) is None:
-        bounds, measurements = _sources(root)
+        bounds, measurements = wind_sample(root)
         coverage = [bounds]
     else:
         coverage, measurements = shown.coverage, shown.wind

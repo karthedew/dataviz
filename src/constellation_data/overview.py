@@ -8,11 +8,13 @@ from threading import Lock
 from time import monotonic
 from urllib.parse import urlencode
 
-from constellation_insights.config.time_range import Calendar, stamp
+from constellation_insights.config.declare import OWN_DATA
+from constellation_insights.notebook_state.time_range import Calendar, stamp
 
-from .storage.mode import enabled
+from .storage.mode import published, viewable
 
 _lock = Lock()
+REREAD = 300  # seconds that the globe keeps what a study's data.py returned
 
 
 @cache
@@ -59,8 +61,8 @@ class Publications:
             if self.latest and now - self.checked < 10:
                 return self.latest
             reader = Atlas()
-            if reader.publication.get("live") is not True:
-                raise LookupError("Waiting for the first live Airflow publication")
+            if not viewable(reader.publication):
+                raise LookupError("Waiting for the first live publication")
             if not self.latest or reader.snapshot != self.latest.snapshot:
                 cuts = publications(reader, pinned=bool(self.pinned))
                 end = utc(reader.publication["end"])
@@ -106,7 +108,7 @@ class Publications:
 
 
 @lru_cache(maxsize=5)
-def _document(satellites, layers, interval, selection=None):
+def _document(satellites, layers, interval, selection=None, fresh=0):
     from .plots import overview
     from .storage.history import RangeAtlas, publications
     from .storage.store import Atlas, repository
@@ -137,17 +139,25 @@ def _document(satellites, layers, interval, selection=None):
 
 def warm(app):
     """Warm the offline cache only. Never ingest examples on a live server."""
-    if not enabled():
+    if not published():
         with _lock:
             _sample()
 
 
+def _fresh(layers):
+    """A publication never changes. What a study reads itself is read again."""
+    own = any(item.product.source == OWN_DATA for item in layers or ())
+    return int(monotonic() // REREAD) if own else 0
+
+
 def render_atlas(app, directory, interval, selection=None):
     with _lock:
-        start, end = _document(app.satellites, app.layers, interval, selection)
+        start, end = _document(
+            app.satellites, app.layers, interval, selection, _fresh(app.layers)
+        )
     return start + directory + end
 
 
 def publications():
     """The live publications, or None when the app shows the bundled sample."""
-    return Publications() if enabled() else None
+    return Publications() if published() else None

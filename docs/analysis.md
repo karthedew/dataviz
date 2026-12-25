@@ -1,19 +1,18 @@
 # Editable analysis
 
-Open **Analysis** on the constellation view to explore the current Icechunk
-snapshot. On a science dashboard, choose **Analysis** to carry a selection into
-the same [marimo notebook](../notebooks/analysis.py). The dashboard server runs
-this notebook with reactive controls. Python source editing runs in a separate
-local process.
+Choose **Analysis** in the toolbar of `ci app`. The [marimo notebook](../notebooks/analysis.py)
+opens on the data and time range that the globe shows. Its controls are reactive, but
+visitors can't edit its Python. Editing runs in a separate local process.
 
 ## Open an editor
 
 The simplest option is to expand **Start a separate editor from the terminal**
 in Analysis. Run the generated command from the checkout. It pins the selected
-snapshot and reproduces the current controls.
+snapshot, or the bundled week, and reproduces the current controls.
+`uv run ci dev analysis` opens the notebook without a selection.
 
 To keep one editor available for repeated investigations, start it in one
-terminal and the dashboard server in another, both from the same checkout.
+terminal and the application in another, both from the same checkout.
 Use the same `CONSTELLATION_INSIGHTS_STORE` in both processes if you changed the default.
 
 ```sh
@@ -22,13 +21,13 @@ MARIMO_STUDIO_EDIT_ROOT=marimo uv run --locked marimo edit --headless \
 ```
 
 ```sh
-CONSTELLATION_INSIGHTS_EDITOR_PORT=8776 uv run --locked constellation-insights serve --port 8775
+CONSTELLATION_INSIGHTS_EDITOR_PORT=8776 uv run --locked ci app
 ```
 
 Open the editor's private launch link from the first terminal once to sign in.
-Return to [Analysis](http://127.0.0.1:8775/analysis/) and choose **Edit this
+Return to [Analysis](http://127.0.0.1:8766/p/analysis/) and choose **Edit this
 selection in marimo**. If the sign-in page opened first, reopen the selection
-link after signing in. The dashboard link contains the selection and the
+link after signing in. The link contains the selection and the
 snapshot ID. The editor authenticates separately.
 
 The editor can run Python and save changes to the notebook source. Keep it
@@ -41,7 +40,7 @@ Stop the editor to end access. Restart it with a fresh token to rotate it.
 
 ## Compare a storm with other sources
 
-1. Choose a thunderstorm on Lightning and open **Analyze**. The primary dataset
+1. Choose **Lightning storms** as the primary source, then a storm. The primary dataset
    contains only the tagged flashes from that case or versioned cluster.
 2. Under **Additional datasets**, choose published Icechunk groups. Storms
    start with the observing satellite's orbit and simultaneous weather reports.
@@ -68,7 +67,7 @@ data frame. Edit `summary` for a custom aggregation and `model` for a different
 baseline. The plot and export use the columns `value`, `count`, `trend`
 and `residual` in `results`.
 
-In **Space weather**, choose an event on the solar disk to load its catalog
+With **Space weather** as the source, choose a flare to load its catalog
 entry alongside the GOES flux series. The flare selection filters the event
 catalog. The flux series still represents the full disk during the chosen
 time window. A linked `sunspot` report matches the exact active region and
@@ -101,7 +100,7 @@ and the rest of the notebook works as before.
 4. Press **Load**. Choose a measurement, a series, an interval and a statistic for
    the plot. Bars show how many rows each interval holds, so gaps stay visible.
 
-A storm, a flare, a volcano or a single reading chosen on a page presets the
+A storm, a flare, a volcano or a single reading chosen above presets the
 datasets, the window and the box. A storm opens with the flashes from one hour
 before to one hour after it. An earthquake opens with one day before and three
 days after, within 100 km. If the archive does not reach back to the event, the

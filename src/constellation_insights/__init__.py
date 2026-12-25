@@ -37,7 +37,7 @@ def app(path="constellation-insights.toml"):
 
 def satellite():
     """The satellite whose State of Health page this notebook fills."""
-    from .config.session import satellite as current
+    from .notebook_state.session import satellite as current
 
     return current()
 
@@ -47,31 +47,6 @@ def state(controls=None):
 
     On a State of Health page ``satellite`` holds the NORAD ID.
     """
-    import os
-    from types import MappingProxyType
+    from .notebook_state.session import state as current
 
-    import marimo as mo
-
-    from .config.session import context, satellite_values
-
-    if controls is not None:
-        from .ui import control_values
-
-        values = dict(control_values(controls))
-    elif config := os.getenv("CONSTELLATION_INSIGHTS_DEV_CONFIG"):
-        from .config.application import load_app
-
-        values = dict(load_app(config).state({}).values)
-    else:
-        params = mo.query_params().to_dict() if mo.running_in_notebook() else {}
-        values = {
-            k.removeprefix("ci_"): str(v)
-            for k, v in params.items()
-            if k.startswith("ci_") and isinstance(v, (str, int, float))
-        }
-        if (context() or {}).get("satellites"):
-            # The host names the satellite. One in the address is not from us.
-            values.pop("satellite", None)
-    if current := satellite_values():
-        values["satellite"] = current["id"]
-    return MappingProxyType(values)
+    return current(controls)

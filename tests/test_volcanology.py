@@ -1,8 +1,6 @@
 """Regional cuts, summit distances and USGS notices on a pinned atlas clock."""
 
 import json
-import runpy
-from types import SimpleNamespace
 
 import icechunk as ic
 import numpy as np
@@ -11,7 +9,7 @@ import xarray as xr
 
 from constellation_data import plots, volcanology
 from constellation_data.storage.store import Atlas, ingest, volcano_reports
-from constellation_insights.config.catalog import STUDIES, routes
+from constellation_insights.config.catalog import STUDIES
 
 START = "2026-01-01T00:00:00Z"
 END = "2026-01-08T00:00:00Z"
@@ -106,11 +104,6 @@ def source(tmp_path, notices, regional):
     return tmp_path
 
 
-@pytest.fixture(scope="module")
-def app():
-    return runpy.run_path(str(routes()["volcanology"]))["app"]
-
-
 def test_nearby_crosses_dateline_and_measures_horizontal_distance():
     data = xr.Dataset(
         {"depth_km": ("obs", [40, 5, 1])},
@@ -151,7 +144,7 @@ def test_plot_pins_times_and_keeps_all_rows_for_interactive_radius(repo, source)
             plots.volcanology(atlas, **options)
 
 
-def test_optional_groups_are_removed_without_changing_pinned_reads(repo, source, app):
+def test_optional_groups_are_removed_without_changing_pinned_reads(repo, source):
     pinned = Atlas(repo, ingest(repo, source))
     assert ingest(repo, source) == pinned.snapshot
     (source / "volcanoes.json").unlink()
@@ -169,8 +162,7 @@ def test_optional_groups_are_removed_without_changing_pinned_reads(repo, source,
         "First bulletin",
         "Summit update",
     ]
-    _, defs = app.run(defs={"atlas": current})
-    assert defs["dashboard"].model["volcanology"] is None
+    assert plots.volcanology(current).model["volcanology"] is None
 
 
 def test_partial_coverage_uses_weekly_data_and_flags_incomplete_notices(
@@ -246,31 +238,9 @@ def test_invalid_regional_data_cannot_partially_publish_new_reports(
     assert repo.lookup_branch("main") == before
 
 
-def test_notebook_defaults_to_kilauea_and_exposes_local_analysis_inputs(
-    repo, source, app
-):
+def test_the_first_summit_shows_only_its_own_observations(repo, source):
     atlas = Atlas(repo, ingest(repo, source))
-    _, defs = app.run(defs={"atlas": atlas})
-    assert defs["dashboard"].model["snapshot"] == atlas.snapshot
-    assert defs["summit"] == SUMMIT
-    assert defs["radius"].value == 25
-    assert defs["thermal"].label.values.tolist() == ["summit"]
-    assert defs["earthquakes"].depth_km.values.tolist() == [3, 8]
-    assert defs["reports"].title.values.tolist() == ["Summit update"]
-
-
-def test_notebook_uses_editor_controls_for_the_figure_and_analysis(repo, source, app):
-    atlas = Atlas(repo, ingest(repo, source))
-    _, defs = app.run(
-        defs={
-            "atlas": atlas,
-            "catalog": volcanology.sites(atlas),
-            "volcano": SimpleNamespace(value="other"),
-            "radius": SimpleNamespace(value=10),
-        }
-    )
-    spec = defs["dashboard"].model["volcanology"]
-    assert (spec["initial"], spec["radius"]) == ("other", 10)
-    assert defs["summit"] == OTHER
-    assert defs["thermal"].sizes["obs"] == defs["earthquakes"].sizes["obs"] == 0
-    assert defs["reports"].title.values.tolist() == ["First bulletin"]
+    spec = plots.volcanology(atlas).model["volcanology"]
+    assert (spec["initial"], spec["radius"]) == ("kilauea", 25)
+    thermal = volcanology.nearby(atlas.volcano_observations("fire"), SUMMIT, 25)
+    assert "summit" in thermal.label.values and "outer" not in thermal.label.values

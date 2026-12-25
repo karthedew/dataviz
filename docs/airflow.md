@@ -13,7 +13,7 @@ export CONSTELLATION_INSIGHTS_STORAGE=polaris
 uv run --locked --env-file "$LAKEHOUSE_ROOT/k8s/.env.reader" ci app --port 8766
 ```
 
-`POLARIS_URL` or a MarimoHub `lakehouse.env` in `MARIMOHUB_WORKSPACE_DIR` selects Polaris. Set `CONSTELLATION_INSIGHTS_STORAGE=local` for offline samples, local tests or the local collector. The Airflow tasks set `CONSTELLATION_INSIGHTS_STORAGE=polaris` explicitly. A missing publication, permissions error or storage outage never initializes a remote repository with the example data.
+`POLARIS_URL` or a MarimoHub `lakehouse.env` in `MARIMOHUB_WORKSPACE_DIR` selects Polaris. Set `CONSTELLATION_INSIGHTS_STORAGE=collected` to show what this computer collected, or `local` for offline samples, local tests or the local collector. The Airflow tasks set `CONSTELLATION_INSIGHTS_STORAGE=polaris` explicitly. A missing publication, permissions error or storage outage never initializes a remote repository with the example data.
 
 The [client](../src/constellation_data/storage/polaris.py) uses the lakehouse's Polaris Icechunk extension and environment: `POLARIS_URL`, `POLARIS_REALM`, `POLARIS_CLIENT_ID`, `POLARIS_CLIENT_SECRET`, `CATALOG`, `NAMESPACE`, `S3_ENDPOINT` and, for registration, `S3_BUCKET`. It resolves locations through Polaris, requests read or read-write access, and renews scoped STS credentials. Use the endpoint reachable from each runtime. RustFS is accessed via path-style S3; no shared filesystem mount or root S3 keys are needed.
 

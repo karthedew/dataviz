@@ -13,7 +13,6 @@
   #atlas.science .study-heading.study-nav #study-period { grid-area:period; }
   #atlas.science .study-heading.study-nav .study-modes { grid-area:views; margin:0; justify-self:start; }
   #atlas.science .study-heading.study-nav .special { grid-area:extra; }
-  #atlas.science .study-heading.study-nav #analyze { grid-area:lab; }
 }
 @media(max-width:685px) {
   #atlas.science .study-heading.study-nav {

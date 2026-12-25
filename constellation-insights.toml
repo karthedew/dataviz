@@ -47,6 +47,13 @@ id = "volcanology"
 title = "Volcanology"
 notebook = "notebooks/phenomenologies/volcanology/notebook.py"
 
+# Compare sources, query the full archive and try your own models.
+[[app.pages]]
+id = "analysis"
+title = "Analysis"
+toolbar_icon = "chart-line"
+notebook = "notebooks/analysis.py"
+
 [app.state.window]
 kind = "time_range"
 # UTC coverage of the bundled replay and notebook samples. The end is exclusive.

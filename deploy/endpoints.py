@@ -26,9 +26,7 @@ def preview(argv, cwd):
         "constellation_insights",
         "constellation_data",
     }:
-        if not args or (len(args) == 2 and args[0] == "--port" and args[1].isdigit()):
-            return True
-        return args[0] in {"serve", "preview"}
+        return args[:1] == ["preview"]
     if not args:
         return False
     if command == "ci" and args[0] == "dev":

@@ -21,10 +21,10 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.earthquake import catalog
+    from notebooks.phenomenologies.earthquake import catalog, data
     from notebooks.shared.window import interval
 
-    return catalog, ci, interval, mo, pd
+    return catalog, ci, data, interval, mo, pd
 
 
 @app.cell
@@ -35,8 +35,8 @@ def _(ci):
 
 
 @app.cell
-def _(catalog, ci, mo):
-    week = catalog.load()
+def _(ci, data, mo):
+    week = data.load()
     strong = mo.ui.switch(
         label="Only magnitude 5 or higher",
         value=ci.ui.shared("magnitude", "all", ["all", "5+"]) == "5+",
@@ -45,9 +45,9 @@ def _(catalog, ci, mo):
 
 
 @app.cell
-def _(catalog, ci, controls, interval, pd, strong, week):
+def _(ci, controls, data, interval, pd, strong, week):
     start, end = map(pd.Timestamp, interval(ci.state(controls)))
-    shown = catalog.within(week, start, end, strong=strong.value)
+    shown = data.within(week, start, end, strong=strong.value)
     events = shown.rows
     choices = {"magnitude": "5+" if strong.value else "all"}
     return choices, end, events, shown, start

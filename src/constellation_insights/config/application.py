@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
-from .time_range import Calendar, stamp
+from ..notebook_state.time_range import Calendar, stamp
 from .views import Views, studio_views
 
 if TYPE_CHECKING:

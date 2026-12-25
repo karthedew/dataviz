@@ -14,12 +14,13 @@ from test_page_composition import request
 import constellation_insights as ci
 from constellation_insights.config.application import load_app
 from constellation_insights.config.views import studio_views
-from notebooks.phenomenologies.space_weather import solar
+from notebooks.phenomenologies.space_weather import data, solar
+from notebooks.shared.window import interval
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "constellation-insights.toml"
 NOTEBOOK = ROOT / "notebooks/phenomenologies/space_weather/notebook.py"
-WEEK = solar.load(ROOT)
+WEEK = data.load(ROOT)
 
 
 def views(html, tag):
@@ -54,6 +55,7 @@ def test_the_menu_lists_all_studies_and_the_space_weather_view():
         "weather",
         "earthquake",
         "volcanology",
+        "analysis",
     }
     page = next(page for page in app.pages if page.id == "space_weather")
     assert page.views == studio_views(NOTEBOOK)
@@ -78,11 +80,11 @@ def test_the_bundled_week_has_its_catalog_and_flux():
 def test_the_range_keeps_flares_by_peak_and_flux_by_time():
     start = datetime(2026, 12, 11, 10, 1, tzinfo=UTC)
     end = datetime(2026, 12, 11, 16, 2, tzinfo=UTC)
-    assert solar.interval({"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"}) == (
+    assert interval({"from": "2026-12-11T10:01Z", "to": "2026-12-11T16:02Z"}) == (
         start,
         end,
     )
-    shown = solar.within(WEEK, start, end)
+    shown = data.within(WEEK, start, end)
     assert shown.flares["id"].tolist() == ["20261211T130600-640"]
     assert len(shown.flux) == 24
     assert shown.flux["time"].between(start, end, inclusive="left").all()
@@ -91,7 +93,7 @@ def test_the_range_keeps_flares_by_peak_and_flux_by_time():
 
 
 def test_an_empty_state_uses_the_declared_default_window():
-    assert solar.interval({}) == solar.interval({"window": "24h"})
+    assert interval({}) == interval({"window": "24h"})
 
 
 def test_the_region_comes_from_the_flares_own_id_and_report():
@@ -407,17 +409,17 @@ def test_geomagnetic_timeline_preserves_measured_and_full_forecast_products():
 
 
 def test_three_hour_forecast_intervals_remain_distinct_from_daily_maxima(tmp_path):
-    data = tmp_path / "data"
-    (data / "samples").mkdir(parents=True)
+    folder = tmp_path / "data"
+    (folder / "samples").mkdir(parents=True)
     document = json.loads((ROOT / "data/solar_events.json").read_bytes())
     document["forecast"]["kp_intervals"] = {
         "2026-12-16T00:00Z": 1,
         "2026-12-16T03:00Z": 2.67,
     }
-    (data / "solar_events.json").write_text(json.dumps(document))
+    (folder / "solar_events.json").write_text(json.dumps(document))
     for name in ("kp.json", "samples/space_weather.json"):
-        (data / name).write_bytes((ROOT / "data" / name).read_bytes())
-    sample = solar.load(tmp_path)
+        (folder / name).write_bytes((ROOT / "data" / name).read_bytes())
+    sample = data.load(tmp_path)
     (view,) = views(solar.geomagnetic(sample)._repr_html_(), "ci-planetary-kp")
     assert view["kp"]["intervals"] == [
         {"time": "2026-12-16T00:00:00Z", "kp": 1},

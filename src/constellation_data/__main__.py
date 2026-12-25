@@ -1,4 +1,4 @@
-"""Collect, publish and serve data. Notebook commands pass through to ``ci``."""
+"""Collect and publish data. Notebook commands pass through to ``ci``."""
 
 import sys
 

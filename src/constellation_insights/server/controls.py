@@ -4,7 +4,7 @@ import json
 from html import escape
 from urllib.parse import urlencode
 
-from ..config.time_range import duration, stamp
+from ..notebook_state.time_range import duration, stamp
 
 
 def control_panel(app, state):

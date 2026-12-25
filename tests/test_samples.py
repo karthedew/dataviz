@@ -69,12 +69,13 @@ def test_notebook_models_and_solar_wind_run_without_storage(tmp_path):
         """
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root))
+from notebooks.phenomenologies.lightning import data as lightning
 from notebooks.phenomenologies.lightning import models
-from notebooks.phenomenologies.space_weather import activity, solar
+from notebooks.phenomenologies.space_weather import activity, data, solar
 from constellation_data import volcanology
 from constellation_data.storage.samples import volcano_reports
 
-source = models.load(root)
+source = lightning.load(root)
 detector = models.detector(root)
 def detect(cutoff, radius_km):
     return detector(models.screen(source.flashes, cutoff), radius_km)
@@ -82,8 +83,8 @@ result = models.resolve(source, models.MODELS[0], detect)
 assert result.active.sizes['obs'] == source.flashes.sizes['obs']
 assert len(result.events) > 0
 
-week = solar.load(root)
-shown = solar.within(week, week.start, week.end)
+week = data.load(root)
+shown = data.within(week, week.start, week.end)
 html = activity.view(shown, root=root)._repr_html_()
 assert '<ci-solar-activity' in html
 

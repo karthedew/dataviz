@@ -1,4 +1,4 @@
-"""Simulation-free smoke checks for the committed marimo notebooks and exports."""
+"""Smoke checks for the figures that notebooks and the HTML export share."""
 
 import base64
 import hashlib
@@ -9,20 +9,19 @@ import icechunk as ic
 import numpy as np
 import pytest
 
-from constellation_data import plots
-from constellation_data.cli import run_notebooks
+from constellation_data import cli, plots
 from constellation_data.storage.store import Atlas
 from constellation_insights.config.catalog import PAGES, STUDIES
 from constellation_insights.geography import places
 
 
-def test_all_notebooks_share_a_snapshot_and_use_the_registered_routes(
-    tmp_path, monkeypatch
-):
+def test_the_exported_globe_holds_every_study_of_one_snapshot(tmp_path, monkeypatch):
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_STORE", str(tmp_path / "atlas"))
     monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT", raising=False)
-    figures = run_notebooks()
-    assert set(figures) == {"overview", *PAGES}
+    atlas = Atlas()
+    figures = {"overview": plots.overview(atlas)}
+    for slug in STUDIES:
+        figures[slug] = plots.dashboard(atlas, slug, atlas.study(slug))
     home = figures["overview"].model
     for slug, figure in figures.items():
         assert figure.model["snapshot"] == home["snapshot"]
@@ -33,7 +32,11 @@ def test_all_notebooks_share_a_snapshot_and_use_the_registered_routes(
             assert len(figure.model["story"]["chapters"]) == 3
     assert {s["name"] for s in home["orbits"]["satellites"]} >= {"GOES-18", "GOES-19"}
     assert any(s["mission"]["summary"] for s in home["orbits"]["satellites"])
-    html = figures["overview"].document()
+    output = tmp_path / "globe.html"
+    command = ["constellation-insights", "export", "--output", str(output)]
+    monkeypatch.setattr("sys.argv", command)
+    cli.main()
+    html = output.read_text()
     assert "data:image/webp;base64," in html
     assert not re.search(r'<script src=|<link rel="stylesheet"', html)
     assert all(json.dumps(study.title) in html for study in PAGES.values())

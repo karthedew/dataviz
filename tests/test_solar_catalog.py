@@ -1,7 +1,6 @@
 """Keep observational coordinates, dated region reports and forecasts distinguishable."""
 
 import json
-import runpy
 import shutil
 
 import icechunk as ic
@@ -11,7 +10,6 @@ import xarray as xr
 
 from constellation_data import plots
 from constellation_data.storage.store import SAMPLES, Atlas, ingest
-from constellation_insights.config.catalog import routes
 from constellation_insights.science import solar
 
 
@@ -19,26 +17,23 @@ def catalog():
     return json.loads((SAMPLES / "solar_events.json").read_bytes())
 
 
-def test_solar_publication_and_notebook_are_lossless_and_optional(tmp_path):
+def test_solar_publication_is_lossless_and_optional(tmp_path):
     repo = ic.Repository.create(ic.in_memory_storage())
     source = shutil.copytree(SAMPLES, tmp_path / "data")
     original = Atlas(repo, snapshot=ingest(repo, source))
     assert original.snapshot == ingest(repo, source)
-    app = runpy.run_path(str(routes()["space_weather"]))["app"]
-    _, defs = app.run(defs={"atlas": original})
-    model = defs["dashboard"].model
+    week = original.study("space_weather")
+    model = plots.dashboard(original, "space_weather", week).model
     assert model["solarEvents"] == catalog()
     assert len(model["kp"]["outlook"]) == 27
     assert model["kp"]["outlook"][-1] == {"date": "2027-01-09", "kp": 2}
     assert len(model["solarWind"]["speed"]) == len(model["solarWind"]["bz"]) == 7 * 144
-    assert defs["forecast"].m.attrs["units"] == "%"
-    assert (
-        defs["sunspot_regions"].area.attrs["units"]
-        == "millionths of a solar hemisphere"
-    )
-    assert defs["flares"].lon.attrs["positive"] == "west"
-    assert defs["flares"].peak.dtype.kind == "M"
-    assert len(defs["flares"].peak) == len(catalog()["events"])
+    data = original.solar()
+    assert data["forecast"].m.attrs["units"] == "%"
+    assert data["regions"].area.attrs["units"] == "millionths of a solar hemisphere"
+    assert data["flares"].lon.attrs["positive"] == "west"
+    assert data["flares"].peak.dtype.kind == "M"
+    assert len(data["flares"].peak) == len(catalog()["events"])
     page = plots.solar_disk(original)
     assert page.model["defaultView"] == "observations"
     markup = page.document(assets_url="/assets")
@@ -74,8 +69,8 @@ def test_solar_publication_and_notebook_are_lossless_and_optional(tmp_path):
     assert legacy.solar() is None
     with pytest.raises(ValueError, match="solar event catalog"):
         plots.solar_disk(legacy)
-    _, defs = app.run(defs={"atlas": legacy})
-    assert "solarEvents" not in defs["dashboard"].model
+    week = plots.dashboard(legacy, "space_weather", legacy.study("space_weather"))
+    assert "solarEvents" not in week.model
     assert plots.solar_disk(original).model["solarEvents"] == catalog()
 
 

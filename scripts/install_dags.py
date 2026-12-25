@@ -99,6 +99,7 @@ def stage_bundle(stage, catalog, writer_env):
         "README.md",
         ".python-version",
         "constellation-insights.toml",
+        "storage.toml",
     ):
         shutil.copyfile(ROOT / name, stage / name)
     for tree in TREES:

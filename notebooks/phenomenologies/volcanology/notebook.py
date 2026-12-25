@@ -20,15 +20,15 @@ def _():
     import marimo as mo
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.volcanology import regional
+    from notebooks.phenomenologies.volcanology import data, regional
     from notebooks.shared.window import interval
 
-    return ci, interval, mo, regional
+    return ci, data, interval, mo, regional
 
 
 @app.cell
-def _(ci, mo, regional):
-    week = regional.load()
+def _(ci, data, mo):
+    week = data.load()
     # All Studio views render this cell even when there is no summit to select.
     controls = (
         ci.ui.controls()
@@ -58,8 +58,8 @@ def _(ci, mo, week):
 
 
 @app.cell
-def _(ci, controls, interval, radius, regional, volcano, week):
-    local = regional.within(
+def _(ci, controls, data, interval, radius, volcano, week):
+    local = data.within(
         week, volcano.value, radius.value, *interval(ci.state(controls))
     )
     readings = local.readings

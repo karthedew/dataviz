@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.ui import selections
+from constellation_insights.notebook_state import selections
 
 ui = ci.ui
 FLARES = pd.DataFrame(

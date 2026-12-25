@@ -20,7 +20,7 @@ from starlette.responses import (
 from starlette.routing import Mount, Route
 
 from ..config.application import load_app
-from ..config.session import KEY, describe
+from ..notebook_state.session import KEY, describe
 from .assets import Assets, NotebookAssets, workspace_runtime
 from .overview import source
 from .shell import ASSETS, NOTEBOOK_HEAD, page_path, render_shell
@@ -220,7 +220,7 @@ def mount_app(app, *, start=None):
                 {"error": "Publication unavailable"}, status_code=503, headers=private
             )
         return HTMLResponse(
-            "The published atlas is unavailable. Check Polaris, RustFS and the Airflow publication, then reload.",
+            "The published atlas is unavailable. Check its storage and the last publication, then reload.",
             status_code=503,
             headers=private,
         )

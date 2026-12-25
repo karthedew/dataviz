@@ -10,8 +10,8 @@ from pathlib import Path
 
 import marimo as mo
 
+from ..notebook_state.selections import LONGEST, _check_name, carried, link_value
 from .linked import component, runtime
-from .selections import LONGEST, _check_name, carried, link_value
 
 
 @cache

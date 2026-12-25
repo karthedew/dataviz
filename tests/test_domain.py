@@ -1,7 +1,6 @@
 """Exercise discovery and replay with isolated Icechunk publications."""
 
 import json
-import runpy
 import shutil
 from dataclasses import replace
 
@@ -15,7 +14,6 @@ from constellation_insights.config.catalog import (
     PAGES,
     STUDIES,
     load_phenomenologies,
-    routes,
 )
 from constellation_insights.config.registry import load_registry
 
@@ -95,9 +93,7 @@ def test_invalid_study_is_rejected_at_discovery(tmp_path, extra, match):
         load_phenomenologies(tmp_path)
 
 
-def test_new_study_uses_the_shared_notebook_and_tagged_events(
-    tmp_path, monkeypatch, repo
-):
+def test_new_study_publishes_its_sources_and_tagged_events(tmp_path, monkeypatch, repo):
     (tmp_path / "local.toml").write_text(
         STUDY
         + 'events = [{name = "Sample", group = "observations/local", tag = "event"}]'
@@ -113,13 +109,9 @@ def test_new_study_uses_the_shared_notebook_and_tagged_events(
     ]
     (root / "samples" / "local.json").write_text(json.dumps(sample))
     atlas = Atlas(repo, ingest(repo, root))
-    assert routes()["local"].name == "phenomenology.py"
     assert atlas.event("local", "Sample", "1").sizes["obs"] == 4
-    app = runpy.run_path(str(routes()["local"]))["app"]
-    _, cells = app.run(defs={"atlas": atlas, "study_key": "local"})
-    assert set(cells["sources"]) == set(spec.sources)
-    assert cells["observations"].sizes["obs"] == 8
-    assert all(key in cells for key in ("observations_view", "briefing", "bulletin"))
+    assert set(atlas.sources("local")) == set(spec.sources)
+    assert atlas.study("local").sizes["obs"] == 8
 
 
 def test_engineering_readbacks_are_pinned_and_validated(tmp_path, repo):

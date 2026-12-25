@@ -137,7 +137,6 @@ class Figure:
         *,
         assets_url: str | None = None,
         pages: dict | None = None,
-        analysis_url: str | None = None,
         snapshot_url: str | None = None,
         notebook_shell: str = "",
     ) -> str:
@@ -151,8 +150,6 @@ class Figure:
 
         kind = self.model["kind"]
         model = self.model
-        if analysis_url and (kind in PAGES or kind in {"overview", "soh"}):
-            model = {**model, "analysisUrl": analysis_url}
         if snapshot_url and not pages:
             model = {**model, "snapshotUrl": snapshot_url}
         solar = self.model.get("body") == "sun"
@@ -453,10 +450,10 @@ def overview(atlas: Atlas | None = None, *, satellites=None, layers=None) -> Fig
     """
     atlas = atlas or Atlas()
     from .domain import (
-        ProductLayer,
         attach_operations,
         fleet,
         ground_groups,
+        overview_layer,
         overview_layers,
     )
     from .health import collection
@@ -468,7 +465,7 @@ def overview(atlas: Atlas | None = None, *, satellites=None, layers=None) -> Fig
     selected = (
         overview_layers(atlas)
         if layers is None
-        else [ProductLayer(atlas, item) for item in layers]
+        else [overview_layer(atlas, item) for item in layers]
     )
     composite = replay(
         atlas, selected, satellites=tuple(satellites or ()) or True

@@ -36,8 +36,8 @@ instruments = ["GLM"]
 3. Add `summary` and an HTTPS `url` together. Declare sensors under `[instruments.<code>]`, giving each a `name` and `slug`. `description` and an external HTTPS `url` are optional. Slugs use lowercase letters and digits separated by single hyphens, start with a letter, and must be unique within the constellation. Keep the code stable: observations, health readings and calibration join on that code. By default a member uses every declared sensor. An explicit list selects a subset. Instrument aliases support older sensor codes. Satellite aliases match observation platform labels and `?sat=` links. Use exact spelling. IDs, names and aliases must be unambiguous across the fleet.
 4. Set `phenomena` to keys from the [phenomenology catalog](../phenomenologies/README.md) to describe observing capabilities. Collecting a new instrument product requires its own observation adapter. Set [related phenomenologies](#related-phenomenologies) separately to choose links. Members can override agency, phenomena, links, model settings and instrument selection.
 5. Set `enabled = false` at the top of a file to switch a group off. Its satellites are not collected, listed or drawn. The file is still checked. Set it back to `true`, or remove the line, to restore the group.
-6. Add the NORAD ID of a new satellite to the `each` list in [sources/celestrak_gp/source.toml](../sources/celestrak_gp/source.toml). The pipeline asks CelesTrak by number and only for those listed there, whatever `feed` says. Take the ID out again when you remove the satellite. Himawari-9, Meteosat-12 and both Sentinel-3 are listed already, so `enabled` is all their groups need.
-7. Validate offline, then collect the orbits and publish from the repository root. `validate` names an ID that is missing or no longer declared. A running pipeline reads the change by itself and asks for the new orbits at its next check, within six hours.
+6. Orbits need no other file. [sources/celestrak_gp/source.toml](../sources/celestrak_gp/source.toml) asks CelesTrak by number for every satellite that an enabled package declares, whatever `feed` says.
+7. Validate offline, then collect the orbits and publish from the repository root.  A running pipeline reads the change by itself and asks for the new orbits at its next check, within six hours.
 
 ```sh
 uv run --locked constellation-insights validate
@@ -60,7 +60,7 @@ overview = "constellation_data.overview"
 constellations = ["goes-r", "jpss", "eos", "landsat", "gpm", "sdo"]
 ```
 
-Without `constellations`, `ci app` has no satellite pages and Bodies behaves as on the weekly server. The list may name a package with `enabled = false`, because `enabled` only decides what is collected. `ci app --check` names an unknown folder and suggests the nearest one. A package without `[satellites.<NORAD id>]`, such as `metar`, is rejected. Ground stations come from the published inventory.
+Without `constellations`, `ci app` has no satellite pages and Bodies lists the satellites of the publication. The list may name a package with `enabled = false`, because `enabled` only decides what is collected. `ci app --check` names an unknown folder and suggests the nearest one. A package without `[satellites.<NORAD id>]`, such as `metar`, is rejected. Ground stations come from the published inventory.
 
 ## Platforms without an Earth orbit
 
@@ -126,7 +126,7 @@ name = "GOES-19"
 soh_notebook = "notebooks/soh/goes_19/notebook.py"
 ```
 
-This optional field has the form `notebooks/soh/<name>/notebook.py`. The folder name uses lowercase letters, digits and underscores and starts with a letter. The loader rejects other forms, including the old flat `notebooks/soh/<name>.py`, a missing file and a link that leaves the project. Set the field on each satellite; it is not a shared group default. Several satellites can name the same file. No path is inferred from a satellite's name or NORAD ID. All ten enabled satellites declare one. These notebooks are separate from `related_notebooks` and the phenomenology catalog. `ci app` serves each at `/soh/<NORAD_ID>/` below a common header. There, Bodies links to it only when the field is set. The weekly server's `/soh/<NORAD_ID>/` always runs the generic notebook. See [State of Health notebooks](../notebooks/soh/README.md).
+This optional field has the form `notebooks/soh/<name>/notebook.py`. The folder name uses lowercase letters, digits and underscores and starts with a letter. The loader rejects other forms, including the old flat `notebooks/soh/<name>.py`, a missing file and a link that leaves the project. Set the field on each satellite; it is not a shared group default. Several satellites can name the same file. No path is inferred from a satellite's name or NORAD ID. All ten enabled satellites declare one. These notebooks are separate from `related_notebooks` and the phenomenology catalog. `ci app` serves each at `/soh/<NORAD_ID>/` below a common header. There, Bodies links to it only when the field is set. See [State of Health notebooks](../notebooks/soh/README.md).
 
 A prepared batch may include an optional `operations.json` next to `orbits.json`. Its top level contains an HTTPS `source_url` and a nonempty `records` array. Each record has these fields.
 

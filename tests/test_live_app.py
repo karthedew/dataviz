@@ -107,12 +107,18 @@ def test_rollout_verifies_each_study_and_its_served_pin(live, monkeypatch, capsy
 
     repo = ic.Repository.create(ic.in_memory_storage())
     pin = store.ingest(repo, live=True)
-    monkeypatch.setattr(store.polaris, "repository", lambda name, create: repo)
+
+    def repository(name, *, write=False, create=False):
+        return repo if name == "atlas" else None  # Analysis also asks for the archive
+
+    monkeypatch.setattr(store.polaris, "repository", repository)
     monkeypatch.setenv("CONSTELLATION_INSIGHTS_CATALOG", "test-route")
     end = datetime.fromisoformat(store.Atlas().publication["end"])
     app = ci.app()
+    # The check pins a snapshot for its own process. Undo that after this test.
+    monkeypatch.setenv("CONSTELLATION_INSIGHTS_SNAPSHOT", "")
     verify.check(end)
-    assert capsys.readouterr().out.count(" OK") == 6
+    assert capsys.readouterr().out.count(" OK") == 7
     monkeypatch.delenv("CONSTELLATION_INSIGHTS_SNAPSHOT")
 
     def get(url, **kwargs):

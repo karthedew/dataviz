@@ -4,7 +4,7 @@ import os
 import re
 from functools import lru_cache
 
-from constellation_data.storage.mode import enabled
+from constellation_data.storage.mode import published, viewable
 
 
 def _query():
@@ -22,7 +22,7 @@ def _read():
         if "_ci_host" in params:
             raise LookupError("The dashboard has no publication. Reload the page.")
         current = Atlas()
-        if current.publication.get("live") is not True:
+        if not viewable(current.publication):
             raise LookupError("Waiting for the first live publication")
         return current.repo, {current.publication["end"]: current.snapshot}
     if not isinstance(pins, str) or not re.fullmatch(
@@ -42,7 +42,7 @@ def _publications(pins, configured):
     cuts = {}
     for snapshot in pins.split(","):
         reader = Atlas(repo, snapshot=snapshot)
-        if reader.publication.get("live") is not True:
+        if not viewable(reader.publication):
             raise LookupError("Select a live publication")
         cuts[reader.publication["end"]] = snapshot
     return repo, cuts
@@ -50,11 +50,11 @@ def _publications(pins, configured):
 
 def atlas():
     """The full week for event membership, or the selected multiweek history."""
-    if not enabled():
+    if not published():
         return None
     from constellation_data.storage.history import RangeAtlas
     from constellation_data.storage.store import Atlas
-    from constellation_insights.config.time_range import parse_interval
+    from constellation_insights.notebook_state.time_range import parse_interval
 
     repo, cuts = _read()
     if len(cuts) == 1:
@@ -66,9 +66,41 @@ def atlas():
 
 def selected(start, end):
     """Read exactly [start, end) from the same pins as Overview."""
-    if not enabled():
+    if not published():
         return None
     from constellation_data.storage.history import RangeAtlas
 
     repo, cuts = _read()
     return RangeAtlas(repo, cuts, start, end)
+
+
+def shown():
+    """The data and time range of the app around this notebook, or None outside it."""
+    from constellation_insights import state
+
+    if not (values := state()):
+        return None
+    from notebooks.shared.window import interval
+
+    start, end = interval(values)
+    if published():
+        return selected(start, end)
+    from constellation_data.storage.history import RangeAtlas, publications
+
+    week = sample()
+    return RangeAtlas(week.repo, publications(week, pinned=True), start, end)
+
+
+def sample():
+    """The bundled week. It is kept in memory, so its snapshot ID works nowhere else."""
+    from constellation_data.overview import _sample
+
+    return _sample()
+
+
+def is_sample(atlas):
+    if published():
+        return False
+    from constellation_data.overview import _sample
+
+    return bool(_sample.cache_info().currsize) and atlas.repo is _sample().repo

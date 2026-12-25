@@ -105,7 +105,7 @@ test("the title is the single home link and the responsive menu contains one sha
   const context = vm.createContext({esc: String, icon: () => "", btn: id => '<button id="' + id + '"></button>'});
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   const link = (key, text) => '<a href="/' + key + '">' + text + '</a>';
-  const html = context.insightsHeader({studies:{}, kind:"overview",analysisUrl:"/analysis/"}, {link,camera:true});
+  const html = context.insightsHeader({studies:{}, kind:"overview"}, {link,camera:true});
   assert.equal(html.match(/href="\/"/g).length, 1);
   assert.match(html, /Constellation <b>Insights/);
   assert.match(html, /popovertarget="toolbar-items"/);
@@ -178,31 +178,11 @@ test("Briefing accepts legacy served, exported and Studio defaults without dropp
   }
 });
 
-test("an older history service and page shell still allow loading a published week", async () => {
-  const end = "2026-12-17T22:00:00Z";
-  const nodes = {
-    "#week-status": { classList: { toggle() {} } },
-    "#week-choices": { isConnected: true }, "#week-pick": { value: "saved" }, "#week-open": {},
-  };
-  let destination;
-  const context = vm.createContext({
-    $: key => nodes[key], URL, dateLabel: String, esc: String, number: String,
-    location: { href: "http://localhost/weather/", assign: url => { destination = url; } },
-    fetch: async () => ({ ok: true, json: async () => ({ weeks: { [end]: "saved" }, sources: [] }) }),
-  });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
-  context.bindWeeks({ publication: { end, published: end }, analysisUrl: "/analysis/" }, () => {});
-  await nodes["#week-status"].onclick();
-  assert.doesNotMatch(nodes["#week-choices"].textContent || "", /Could not load history/);
-  nodes["#week-open"].onclick();
-  assert.equal(destination.searchParams.get("snapshot"), "saved");
-});
-
 test("one combined time status stays visible outside the collapsed menu with no separate calendar button", () => {
   const context = vm.createContext({esc: String, icon: () => "", btn: () => "", URLSearchParams});
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets/navigation.js"), "utf8"), context);
   for (const kind of ["overview", "weather", "soh"]) {
-    const model = {kind, studies:{}, publication:{}, analysisUrl:"/analysis/", snapshot:"week",
+    const model = {kind, studies:{}, publication:{}, snapshot:"week",
       period:{start:Date.UTC(2026,10,18), end:Date.UTC(2026,11,18)}};
     const html = context.insightsHeader(model, {link: () => ""});
     const visible = html.split('id="toolbar-items"')[0];
@@ -210,13 +190,11 @@ test("one combined time status stays visible outside the collapsed menu with no 
     assert.doesNotMatch(visible.match(/<button\b[^>]*id="week-status"[^>]*>/)[0], /\bhidden\b/);
     assert.equal(html.match(/id="week-status"/g).length, 1);
     assert.doesNotMatch(html, /id="calendar"/);
-    if (kind === "overview") assert.match(html, /analysis\/\?snapshot=week.*from=2026-11-18.*to=2026-12-18/);
   }
 });
 
 test("Live shows its browser refresh interval while Historic and native notebooks retain accurate status", async () => {
   const end = "2026-12-18T12:00:00Z";
-  const history = {latest:"latest", weeks:{[end]:"latest"}, sources:[], pinned:false};
   for (const {following, browser, search, rate} of [
     {following:true, browser:true, search:"?view=briefing&poll=30", rate:"30 seconds"},
     {following:true, browser:true, search:"?view=briefing", rate:"1 minute"},
@@ -228,27 +206,20 @@ test("Live shows its browser refresh interval while Historic and native notebook
     const classes = new Set();
     const button = {classList:{toggle(name, on) { on ? classes.add(name) : classes.delete(name); }},
       setAttribute(key, value) { this[key] = value; }};
-    const nodes = {"#week-status":button, "#week-choices":{isConnected:true}, "#time-picker":{},
-      "#week-open":{}, "#week-pick":{value:"latest"}};
-    const model = {kind:"weather", analysisUrl:"/analysis/", snapshot:"saved",
+    const nodes = {"#week-status":button};
+    const model = {kind:"weather", snapshot:"saved",
       publication:{end, published:end, live:true, following},
       ...(browser ? {snapshotUrl:"/api/snapshot"} : {}),
       ...(!following ? {period:{start:Date.parse(end) - 86400000, end:Date.parse(end)}} : {})};
-    let picker, dialog;
+    let dialog;
     const context = vm.createContext({
       $:key => nodes[key], URL, URLSearchParams, dateLabel:String, esc:String, number:String,
       Date:class extends Date { static now() { return now; } },
       location:{href:"http://localhost/weather/" + search, search},
-      fetch:async (url, options) => {
-        assert.equal(url, "/api/history");
-        assert.equal(options.cache, "no-store");
-        return {ok:true, json:async () => history};
-      },
     });
     for (const file of ["time-picker", "navigation"]) {
       vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/constellation_insights/assets", file + ".js"), "utf8"), context);
     }
-    context.timePicker = (host, selectedModel, available, open) => { picker = {host, selectedModel, available, open}; };
     const checkRate = () => {
       if (rate) {
         assert.ok(button.innerHTML.includes("Refresh every " + rate));
@@ -262,13 +233,9 @@ test("Live shows its browser refresh interval while Historic and native notebook
     if (following) assert.ok(button.innerHTML.includes(end + " UTC"));
     checkRate();
     assert.equal(classes.has("fresh"), following);
-    await button.onclick();
+    button.onclick();
     assert.match(dialog.title, /Time range/);
-    assert.equal(picker.host, nodes["#time-picker"]);
-    assert.equal(picker.selectedModel, model);
-    assert.equal(picker.available, history);
-    assert.equal(typeof picker.open, "function");
-    assert.doesNotMatch(nodes["#week-choices"].innerHTML, /Reload the page|Restart the dashboard/);
+    assert.match(dialog.html, /time controls/);
     now += 3 * 3600000;
     button.refresh();
     assert.match(button.innerHTML, /<svg\b[^>]*>[\s\S]*<rect\b/);

@@ -9,10 +9,10 @@ from html import escape
 
 import marimo as mo
 
+from ..notebook_state.selections import mark
 from .components import Metric, series_colors
 from .layout import _html
 from .linked import Component
-from .selections import mark
 
 
 def markup(value):

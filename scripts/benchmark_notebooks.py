@@ -34,7 +34,7 @@ def summarize(samples):
 def execution(subject, args):
     import marimo as mo
 
-    from constellation_insights.config.session import KEY
+    from constellation_insights.notebook_state.session import KEY
 
     path = ROOT / "notebooks" / "phenomenologies" / subject / "notebook.py"
     params = {"ci_window": args.window}

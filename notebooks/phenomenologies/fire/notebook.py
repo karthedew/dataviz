@@ -14,21 +14,13 @@ app = marimo.App(width="full", app_title="Fire & Thermal Anomalies")
 
 @app.cell
 def _():
-    from pathlib import Path
-
     import marimo as mo
 
     import constellation_insights as ci
-    from constellation_data.fixtures import sample
-    from notebooks.phenomenologies.fire import detections as fire
-    from notebooks.shared import publication
+    from notebooks.phenomenologies.fire import data
 
-    offline = publication.atlas() is None
-    project = ci.project(
-        Path(__file__).resolve().parents[3], read=sample if offline else None
-    )
-    origin = "Offline sample" if offline else "Published detections"
-    return ci, fire, mo, origin, project
+    project, origin = data.source()
+    return ci, data, mo, origin, project
 
 
 @app.cell
@@ -40,8 +32,8 @@ def _(ci, project):
 
 
 @app.cell
-def _(ci, controls, fire, project):
-    page = fire.load(project, ci.state(controls))
+def _(ci, controls, data, project):
+    page = data.load(project, ci.state(controls))
     return (page,)
 
 

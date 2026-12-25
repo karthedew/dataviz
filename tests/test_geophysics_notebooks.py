@@ -10,6 +10,8 @@ from marimo._runtime.dataflow import transitive_closure
 
 from constellation_insights.ui import layout
 from notebooks.phenomenologies.earthquake import catalog
+from notebooks.phenomenologies.earthquake import data as earthquake_data
+from notebooks.phenomenologies.volcanology import data as volcano_data
 from notebooks.phenomenologies.volcanology import regional
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,12 +20,12 @@ END = pd.Timestamp("2026-12-16T04:00Z")
 
 
 def test_earthquake_filter_preserves_provider_ids_and_excludes_interval_end():
-    week = catalog.load()
+    week = earthquake_data.load()
     first, next_event = week.rows.iloc[:2].itertuples(index=False)
-    selected = catalog.within(week, first.time, next_event.time)
+    selected = earthquake_data.within(week, first.time, next_event.time)
     assert selected.rows.id.tolist() == [first.id]
     assert selected.rows.iloc[0].url.endswith("/" + first.id)
-    strong = catalog.within(week, START, END, strong=True)
+    strong = earthquake_data.within(week, START, END, strong=True)
     assert not strong.rows.empty and (strong.rows.value >= 5).all()
     assert set(strong.rows.id) <= set(week.rows.id)
     assert len(week.rows) > len(strong.rows)
@@ -32,7 +34,9 @@ def test_earthquake_filter_preserves_provider_ids_and_excludes_interval_end():
 
 
 def test_earthquake_empty_window_has_an_honest_report():
-    empty = catalog.within(catalog.load(), END, END + pd.Timedelta(days=1)).rows
+    empty = earthquake_data.within(
+        earthquake_data.load(), END, END + pd.Timedelta(days=1)
+    ).rows
     assert empty.empty
     assert "No earthquakes" in catalog.bulletin(empty).text
     assert len(catalog.story(empty)) == 1
@@ -40,7 +44,7 @@ def test_earthquake_empty_window_has_an_honest_report():
 
 
 def test_volcano_radius_and_publication_time_keep_the_original_science():
-    week = regional.load()
+    week = volcano_data.load()
     assert {site["id"] for site in week.sites} == {
         "kilauea",
         "mauna-loa",
@@ -50,14 +54,14 @@ def test_volcano_radius_and_publication_time_keep_the_original_science():
         "lassen",
         "long-valley",
     }
-    wide = regional.within(week, "kilauea", 50, START, END)
-    narrow = regional.within(week, "kilauea", 5, START, END)
+    wide = volcano_data.within(week, "kilauea", 50, START, END)
+    narrow = volcano_data.within(week, "kilauea", 5, START, END)
     assert set(narrow.readings.id) <= set(wide.readings.id)
     assert (narrow.readings.distance_km <= 5).all()
     assert not wide.readings.id.duplicated().any()
     first = wide.reports.sort_values("time").iloc[0]
-    excluded = regional.within(week, "kilauea", 25, START, first.time)
-    included = regional.within(
+    excluded = volcano_data.within(week, "kilauea", 25, START, first.time)
+    included = volcano_data.within(
         week, "kilauea", 25, first.time, first.time + pd.Timedelta(seconds=1)
     )
     assert excluded.reports.empty
@@ -70,18 +74,20 @@ def test_volcano_radius_and_publication_time_keep_the_original_science():
 
 
 def test_volcano_regions_with_no_data_and_missing_alert_levels_remain_valid():
-    week = regional.load()
+    week = volcano_data.load()
     for site in week.sites:
-        local = regional.within(week, site["id"], 5, END, END + pd.Timedelta(days=1))
+        local = volcano_data.within(
+            week, site["id"], 5, END, END + pd.Timedelta(days=1)
+        )
         assert local.readings.empty and local.reports.empty
         assert local.coverage is None
         assert "does not establish" in regional.bulletin(local.reports).text
     assert "Not reported" in set(week.reports.alert)
     assert "Not reported" in regional.bulletin(week.reports).text
     with pytest.raises(ValueError, match="Unknown volcano"):
-        regional.within(week, "missing", 5, START, END)
+        volcano_data.within(week, "missing", 5, START, END)
     with pytest.raises(ValueError, match="radius"):
-        regional.within(week, "kilauea", 51, START, END)
+        volcano_data.within(week, "kilauea", 51, START, END)
 
 
 @pytest.mark.parametrize(
@@ -159,7 +165,7 @@ def test_magnitude_choice_restores_the_filter_and_is_shared_by_every_view(
     )["app"]
     _, definitions = app.run()
     assert definitions["strong"].value is (magnitude == "5+")
-    expected = catalog.within(
+    expected = earthquake_data.within(
         definitions["week"],
         definitions["start"],
         definitions["end"],
@@ -196,7 +202,7 @@ def test_volcano_choices_restore_validated_inputs_and_are_shared_by_every_view(
     assert definitions["volcano"].value == expected["volcano"]
     assert definitions["radius"].value == int(expected["radius"])
     local = definitions["local"]
-    restored = regional.within(
+    restored = volcano_data.within(
         definitions["week"],
         expected["volcano"],
         int(expected["radius"]),

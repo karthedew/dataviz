@@ -1,6 +1,6 @@
 // One navigation contract for served, embedded and exported notebook views.
 function notebookViews(model, { link, query, view, storm, report }) {
-  const { kind, snapshot, analysisUrl, rows, solarEvents, volcanology } = model;
+  const { kind, rows, solarEvents, volcanology } = model;
   const lightning = kind === "lightning";
   const event = storm || (report && stormReportSelected(model, query));
   const flares = solarEvents && view !== "story" && (!report || query.has("flares"));
@@ -40,13 +40,6 @@ function notebookViews(model, { link, query, view, storm, report }) {
     model.storms && modes("storm", "Storm replay", storm),
     model.story && modes("story", "Story", view === "story"),
   ].filter(Boolean).join("");
-  const analyze = new URLSearchParams({study:event ? "storms" : kind, snapshot});
-  if (model.period) {
-    analyze.set("from", new Date(start).toISOString());
-    analyze.set("to", new Date(end).toISOString());
-  }
-  if (flares) analyze.set("flares", "1");
-  for (const [key,value] of selected) analyze.set(key,value);
   return `<div class="study-heading study-nav">
     <div class="study-title">${icon(model.icon || model.studies[kind]?.icon,23)}
       <h1>${esc(model.title || model.studies[kind].title)}</h1></div>
@@ -57,7 +50,6 @@ function notebookViews(model, { link, query, view, storm, report }) {
       ${modes("bulletin", "Bulletin", view === "bulletin")}
     </div>
     ${special ? `<div class="special">${special}</div>` : ""}
-    ${analysisUrl ? `<a id="analyze" target="_blank" rel="noopener noreferrer" href="${esc(analysisUrl + "?" + analyze)}">Analysis ${icon("arrow-up-right",15)}</a>` : ""}
   </div>${model.period?.partial ? coverageNotice(model.period) : ""}`;
 }
 

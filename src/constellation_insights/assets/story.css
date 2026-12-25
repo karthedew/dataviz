@@ -273,9 +273,6 @@
     grid-area: 2 / 2;
     justify-self: end;
   }
-  .study-heading:has(.study-modes) #analyze {
-    justify-self: end;
-  }
   .story .caption {
     font-size: 10px;
   }

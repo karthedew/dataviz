@@ -42,6 +42,8 @@ the first one. The application draws them in its toolbar instead.
 ```python
 import constellation_insights as ci
 from notebooks.shared import health
+from notebooks.shared.window import interval
+from notebooks.soh import data
 
 controls = ci.ui.controls()
 controls
@@ -49,9 +51,9 @@ controls
 
 ```python
 satellite = ci.satellite()  # name, constellation, agency and instruments
-period = health.interval(ci.state(controls))
-track = health.track(health.ROOT, satellite.id, *period)
-readings = health.readings(health.ROOT, satellite.id, *period)
+period = interval(ci.state(controls))
+track = data.track(data.ROOT, satellite.id, *period)
+readings = data.readings(data.ROOT, satellite.id, *period)
 ```
 
 `ci.satellite()` raises `LookupError` in a notebook that no satellite uses. `ci.state()` also holds the NORAD ID as
@@ -59,7 +61,8 @@ readings = health.readings(health.ROOT, satellite.id, *period)
 
 ## Data
 
-[`notebooks/shared/health.py`](../shared/health.py) reads only the project's files and never opens the lakehouse.
+[`data.py`](data.py) is the only file here that reads measurements. Offline it reads the project's files, otherwise the
+selected publication. [`notebooks/shared/health.py`](../shared/health.py) draws what a notebook has loaded.
 
 - `track` gives positions modelled from orbital elements with SGP4 in `data/orbits.json`. The charts label them as
   modelled. They are not telemetry. Suomi NPP has no track in the bundled sample.
@@ -71,12 +74,11 @@ readings = health.readings(health.ROOT, satellite.id, *period)
 
 The notebooks never invent telemetry or a health verdict.
 
-## The weekly server
+## The generic notebook
 
-`uv run constellation-insights serve` does not use these notebooks. Its `/soh/<NORAD ID>/` page always runs the generic
-[`generic/notebook.py`](generic/notebook.py) with the body as an argument. It reads the weekly publication with
-`watch_snapshots(ranges=True)` and draws `plots.soh(atlas, body_id, data=soh_data)`. To open it for one body in the
-editor, run this.
+[`generic/notebook.py`](generic/notebook.py) shows the recorded history of any body, including airports and other
+ground stations. The application does not serve it. It reads the publication with `watch_snapshots(ranges=True)` and draws
+`plots.soh(atlas, body_id, data=soh_data)`. To open it for one body in the editor, run this.
 
 ```sh
 uv run marimo edit notebooks/soh/generic/notebook.py -- --body 60133

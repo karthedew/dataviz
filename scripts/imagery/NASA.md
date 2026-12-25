@@ -58,7 +58,7 @@ requests, run
 CONSTELLATION_INSIGHTS_STORAGE=local \
 CONSTELLATION_INSIGHTS_BLUE_MARBLE="$PWD/.local/blue-marble" \
 CONSTELLATION_INSIGHTS_IMAGERY=offline \
-  uv run --offline --locked constellation-insights serve
+  uv run --offline --locked ci app
 ```
 
 Use `CONSTELLATION_INSIGHTS_IMAGERY=hybrid` to allow online imagery at

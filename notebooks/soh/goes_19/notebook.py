@@ -12,8 +12,10 @@ app = marimo.App(width="full", app_title="State of Health")
 def _():
     import constellation_insights as ci
     from notebooks.shared import health
+    from notebooks.shared.window import interval
+    from notebooks.soh import data
 
-    return ci, health
+    return ci, data, health, interval
 
 
 @app.cell
@@ -24,11 +26,11 @@ def _(ci):
 
 
 @app.cell
-def _(ci, controls, health):
+def _(ci, controls, data, interval):
     satellite = ci.satellite()
-    period = health.interval(ci.state(controls))
-    track = health.track(health.ROOT, satellite.id, *period)
-    readings = health.readings(health.ROOT, satellite.id, *period)
+    period = interval(ci.state(controls))
+    track = data.track(data.ROOT, satellite.id, *period)
+    readings = data.readings(data.ROOT, satellite.id, *period)
     return readings, track
 
 

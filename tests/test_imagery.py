@@ -69,11 +69,13 @@ def test_invalid_archive_mode_reports_the_setting(regional, monkeypatch):
 
 
 def test_app_serves_the_archive_without_disclosing_its_path(regional, monkeypatch):
-    from constellation_data import cli, plots
+    import constellation_insights as ci
+    from constellation_data import plots
 
-    monkeypatch.setattr(cli, "DashboardCache", object)
-    app = cli.build_app()
-    route = next(r for r in app.routes if r.path.startswith("/imagery/"))
+    app = ci.app()
+    route = next(
+        r for r in app.routes if getattr(r, "path", "").startswith("/imagery/")
+    )
     assert route.path_format == "/imagery/{z}/{x}/{y}"
     html = plots.earth().document(assets_url="/assets")
     assert '"url":"/imagery/{z}/{x}/{y}"' in html

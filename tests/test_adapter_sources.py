@@ -121,7 +121,7 @@ def test_a_group_is_switched_on_in_its_own_file_alone(feed, monkeypatch, tmp_pat
     assert {"Himawari-9", "Meteosat-12", "Sentinel-3A", "Sentinel-3B"} <= shown
 
 
-def test_a_new_satellite_needs_its_number_in_the_source(feed, monkeypatch, tmp_path):
+def test_a_new_satellite_is_declared_in_one_file(feed, monkeypatch, tmp_path):
     shutil.copytree(pipeline.ROOT / "constellations", tmp_path / "constellations")
     shutil.copytree(pipeline.ROOT / "sources", tmp_path / "sources")
     (tmp_path / "constellations/terra").mkdir()
@@ -129,17 +129,7 @@ def test_a_new_satellite_needs_its_number_in_the_source(feed, monkeypatch, tmp_p
         'name = "Terra"\nagency = "NASA"\n[satellites.25994]\nname = "Terra"\n'
     )
 
-    def problems():
-        return [str(p) for p in validate.run(tmp_path) if "celestrak" in p.file]
-
-    (problem,) = problems()
-    assert "add CATNR=25994 for Terra" in problem
-    source = tmp_path / "sources/celestrak_gp/source.toml"
-    text = source.read_text().replace(
-        "each = { norad = [", 'each = { norad = ["25994", '
-    )
-    source.write_text(text)
-    assert problems() == []
+    assert [str(p) for p in validate.run(tmp_path) if "celestrak" in p.file] == []
     monkeypatch.setattr(pipeline, "ROOT", tmp_path)
     elements = orbits(feed)
     elements["25994"] = elements["27424"] | {"NORAD_CAT_ID": 25994}

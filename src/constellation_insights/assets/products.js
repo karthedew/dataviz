@@ -8,21 +8,6 @@ function productTitle(product) {
   return `${product.name} · v${product.version}`;
 }
 
-function productAnalysisLink(model, product) {
-  if (!model.analysisUrl) return "";
-  const params = new URLSearchParams({
-    study: "products",
-    product: product.key,
-    snapshot: model.snapshot,
-  });
-  if (model.period) {
-    params.set("from", new Date(model.period.start).toISOString());
-    params.set("to", new Date(model.period.end).toISOString());
-  }
-  return `<a href="${esc(model.analysisUrl + "?" + params)}" target="_blank" rel="noopener noreferrer">
-    Analyze ${icon("arrow-up-right", 14)}</a>`;
-}
-
 function productDetails(product, snapshot) {
   const fields = [
     ["Algorithm", product.key],
@@ -92,7 +77,7 @@ function showProductSeries(host, model, product) {
   }
   const { low, high, points, populated, path } = plot;
   host.innerHTML = `<div class="product-legend">
-      <h3>${esc(variable)} · ${esc(unit)}</h3>${productAnalysisLink(model, product)}
+      <h3>${esc(variable)} · ${esc(unit)}</h3>
     </div>
     <div class="product-graph">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

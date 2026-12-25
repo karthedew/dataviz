@@ -8,10 +8,12 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "h5py>=3.15",
     "icechunk>=2.4.2",
     "marimo==0.25.2",
     "marimo-studio==0.4.2",
     "numpy>=2.5.5",
+    "obstore>=0.8",
     "pandas>=3",
     "starlette>=1.10.0",
     "uvicorn>=0.57.0",

@@ -50,9 +50,9 @@ test("an event product takes priority over the weekly sample and a saved storm o
   assert.equal(data.metrics[0][0],"2");
 });
 
-test("lightning Events remains an Observations tab and keeps the event in report and analysis links", () => {
+test("lightning Events remains an Observations tab and keeps the event in report links", () => {
   const lightning = {...model, kind:"lightning", title:"Lightning", icon:"zap", finding:{}, story:{}, storms:{},
-    analysisUrl:"/analysis/", period:{start, end:start + 86400000}};
+    period:{start, end:start + 86400000}};
   for (const exported of [false, true]) {
     const links = [];
     const link = (kind, text, cls, search) => {
@@ -72,12 +72,6 @@ test("lightning Events remains an Observations tab and keeps the event in report
       assert.equal(params.get("product"), "clusters@2");
       for (const key of ["min", "row", "story"]) assert.ok(!params.has(key));
     }
-    const analysis = new URL(html.match(/id="analyze"[^>]+href="([^"]+)"/)[1], "http://localhost");
-    assert.equal(analysis.searchParams.get("study"), "storms");
-    assert.equal(analysis.searchParams.get("snapshot"), "one");
-    assert.equal(analysis.searchParams.get("from"), new Date(start).toISOString());
-    assert.equal(analysis.searchParams.get("tab"), "events");
-    assert.equal(analysis.searchParams.get("product"), "clusters@2");
   }
 });
 
@@ -132,14 +126,13 @@ test("flare reports use the location and date filters and preserve the selected 
   assert.ok(data.sections[2][1].includes(target.region));
 });
 
-test("native, exported and analysis links update without dropping their destination", () => {
+test("native and exported links update without dropping their destination", () => {
   const links = [new URL("http://localhost/weather/?view=bulletin"),
-    new URL("file:///demo.html#weather?view=presentation"),new URL("http://localhost/analysis/?snapshot=one")];
+    new URL("file:///demo.html#weather?view=presentation")];
   const c = components({document:{querySelectorAll:() => links}});
   c.setAnalysisParameter("min", 4);
   assert.equal(links[0].searchParams.get("view"),"bulletin");
   assert.equal(links[1].hash, "#weather?view=presentation&min=4");
-  assert.equal(links[2].searchParams.get("snapshot"),"one");
   c.setAnalysisParameter("min", null);
   assert.equal(links[1].hash, "#weather?view=presentation");
   assert.ok(!links[0].searchParams.has("min"));

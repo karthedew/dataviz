@@ -99,8 +99,8 @@ The existing weekly catalog and the science preview use separate declarations in
 `phenomenologies/`. Those files describe scientific data and displays. The app
 menu comes from the reviewed configuration. When migrating, update the starter,
 registry, spacecraft paths, Studio projects, CSS references and tests together.
-Preserve the original [Lightning](notebooks/lightning.py) and
-[Space Weather](notebooks/space_weather.py) experiences as the visual references.
+Preserve the original [Lightning](notebooks/phenomenologies/lightning/notebook.py) and
+[Space Weather](notebooks/phenomenologies/space_weather/notebook.py) experiences as the visual references.
 
 All six original phenomenologies now have registered notebook entry points. The
 Weather, Earthquake and Volcanology notebooks retain their reporting views;
@@ -115,7 +115,7 @@ transfer reductions and the remaining session startup costs.
 The application serves `/p/overview/` directly when the Atlas shell is enabled.
 It owns the main globe, the 2D map option, Bodies, satellite tracks, the layer
 controls and replay. A visitor can open Overview before any study notebook runs.
-The existing [weekly overview notebook](notebooks/overview.py) is a separate
+The existing [weekly overview](src/constellation_data/overview.py) is a separate
 client of the renderer. The hosted home page needs no notebook registration.
 
 | Responsibility | Defined by |
@@ -373,7 +373,7 @@ lines inside the notebook's inline script metadata.
 ```
 
 Each named folder holds a `view.toml` and, for the existing vanilla projects,
-an `index.html` with [Studio output bindings](notebooks/studio/README.md) such as
+an `index.html` with [Studio output bindings](https://marimo-team.github.io/marimo-studio/) such as
 `<marimo-output value="observations_view"></marimo-output>`. Generate the default
 Observations project with the starter. Scientists can compose the workspace in
 Python and keep the standard template.
@@ -1583,7 +1583,7 @@ goes-r = ["goes-19", "goes-18"]
 ## Deployment, checks and previews
 
 Build one image from the reviewed commit for pages and Airflow, including adapters and
-declarations. Use `constellation-insights run --follow` and `constellation-insights serve`
+declarations. Use `constellation-insights run --follow` and `ci app`
 locally. Use the chart and single DAG on the active kind lakehouse. OpenShift uses another
 set of values.
 

@@ -36,9 +36,8 @@ def test_science_pages_discover_products_from_their_snapshot(atlas):
         assert products
         assert {p["key"] for p in products} == {p["key"] for p in atlas.products(page)}
         assert all(page in p["pages"] and p["input_hashes"] for p in products)
-        html = figure.document(assets_url="/assets", analysis_url="/analysis/")
+        html = figure.document(assets_url="/assets")
         assert "products.js" in html and "products.css" in html
-        assert '"analysisUrl":"/analysis/"' in html
 
 
 def test_custom_series_cannot_hide_gaps_or_misstate_the_replay_interval(atlas):

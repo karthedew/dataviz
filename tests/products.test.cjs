@@ -22,16 +22,6 @@ test("series preserve zeroes and break the line at empty intervals", () => {
   assert.equal(single.points[0].y, 50);
 });
 
-test("analysis links pin the product version and snapshot only on the served site", () => {
-  const product = { key: "energy@2.1.0" };
-  assert.equal(ui.productAnalysisLink({}, product), "");
-  const html = ui.productAnalysisLink({ analysisUrl: "/analysis/", snapshot: "ABC" }, product);
-  const url = new URL(html.match(/href="([^"]+)"/)[1], "http://localhost");
-  assert.deepEqual(Object.fromEntries(url.searchParams), {
-    study: "products", product: product.key, snapshot: "ABC",
-  });
-});
-
 test("cluster IDs resolve within the selected version and empty catalogs stay hidden", () => {
   const original = { initial: "region", choices: [{ id: "region" }] };
   function recipe(version) {

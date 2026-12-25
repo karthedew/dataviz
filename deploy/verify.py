@@ -51,7 +51,8 @@ def check(at=None):
     print("Overview", atlas.snapshot, info["end"])
     for page in app.pages:
         _, values = runpy.run_path(str(page.notebook))["app"].run()
-        if "Offline sample" in values["observations_view"]._repr_html_():
+        view = values.get("observations_view")  # Analysis has cells, not a view
+        if view is not None and "Offline sample" in view._repr_html_():
             raise RuntimeError(f"{page.id} selected example data")
         print(page.id, "OK")
 

@@ -11,6 +11,6 @@ def test_stop_recognizes_local_previews_only():
         assert not preview(["python", "-m", "pytest", "ci", "app"], root)
         assert not preview(["ci", "check"], root)
         assert preview(["ci", "dev", "weather", "--preview"], root)
-        assert preview(["constellation-insights", "--port", "8765"], root)
+        assert preview(["constellation-insights", "preview"], root)
         assert not preview(["constellation-insights", "publish"], root)
         assert not preview(["constellation-insights", "pipeline", "run"], root)

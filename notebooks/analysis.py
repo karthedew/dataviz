@@ -18,6 +18,7 @@ def _():
     from constellation_data.storage.store import Atlas
     from constellation_insights.config.catalog import STUDIES
     from constellation_insights.science import analysis
+    from notebooks.shared import publication
 
     return (
         Atlas,
@@ -32,6 +33,7 @@ def _():
         np,
         pd,
         plots,
+        publication,
         volcanology,
     )
 
@@ -64,7 +66,7 @@ def _(mo, params):
 
         The notebook selection uses published samples. The
         [Full archive](#full-archive) below holds the collected rows themselves, for any
-    window they cover, up to seven days per query.
+        window they cover, up to seven days per query.
         """),
             mo.accordion({"Change snapshot": version}),
         ]
@@ -73,11 +75,15 @@ def _(mo, params):
 
 
 @app.cell
-def _(Atlas, ic, mo, params, version):
+def _(Atlas, ic, mo, params, publication, version):
     from constellation_data.storage import history as _history
 
     try:
-        atlas = Atlas(snapshot=version.value.strip() or None)
+        _pin = version.value.strip()
+        atlas = None if _pin else publication.shown()  # what the app shows
+        if atlas is None:
+            _sampled = "sample" in params and not _pin
+            atlas = publication.sample() if _sampled else Atlas(snapshot=_pin or None)
         if (
             "from" in params
             and "to" in params
@@ -542,6 +548,7 @@ def _(
     mo,
     positions,
     product_key,
+    publication,
     radius,
     row,
     solar_disk,
@@ -555,6 +562,8 @@ def _(
     import os as _os
     import shlex as _shlex
 
+    # The bundled week has no snapshot that another process could open.
+    _sampled = publication.is_sample(atlas)
     _settings = {
         "study": study,
         "story": story_key,
@@ -570,7 +579,8 @@ def _(
         "volcano": volcano.value if volcano is not None else None,
         "variable": variable.value if variable is not None else None,
         "radius": radius.value if radius is not None else None,
-        "snapshot": atlas.snapshot,
+        "snapshot": None if _sampled else atlas.snapshot,
+        "sample": "1" if _sampled else None,
         "interval": interval.value,
         "statistic": statistic.value,
         "degree": degree.value,

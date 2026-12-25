@@ -1,4 +1,14 @@
 /* Keep Marimo's accessible native inputs, with the same study visual language. */
+/* Text inside tabs. The same colors as .ci-study .prose in study.css. */
+:host .prose {
+  --tw-prose-body: #c6cdd9; --tw-prose-headings: #eef1f6; --tw-prose-bold: #eef1f6;
+  --tw-prose-links: #eef1f6; --tw-prose-quotes: #c6cdd9; --tw-prose-code: #eef1f6;
+  --tw-prose-kbd: #eef1f6; --tw-prose-kbd-shadows: #ffffff1a;
+  --tw-prose-lead: #a6b1c4; --tw-prose-counters: #a6b1c4; --tw-prose-captions: #a6b1c4;
+  --tw-prose-bullets: #a6b1c4; --tw-prose-hr: #ffffff1a; --tw-prose-quote-borders: #ffffff26;
+  --tw-prose-th-borders: #ffffff26; --tw-prose-td-borders: #ffffff1a;
+  --tw-prose-pre-code: #eef1f6; --tw-prose-pre-bg: #15151b;
+}
 :host .markdown.prose { font: inherit; line-height: 1.5; }
 :host .mo-label:has(> select) {
   display: grid;

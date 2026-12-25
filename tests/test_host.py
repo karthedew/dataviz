@@ -21,7 +21,7 @@ from websockets.sync.client import connect
 
 import constellation_insights as ci
 from constellation_insights.config.application import load_app
-from constellation_insights.config.session import KEY
+from constellation_insights.notebook_state.session import KEY
 from constellation_insights.server.application import Hosted, mount_app
 
 ROOT = Path(__file__).resolve().parents[1]

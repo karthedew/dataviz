@@ -40,9 +40,9 @@ algorithm or version, and outlines that do not come from a storms result. `ci ap
 reports the same for an app with `[app.atlas]`, and also unknown, repeated and
 non-geographic layers.
 
-## Weekly application
+## Studies of the weekly publication
 
-A file named `<key>.toml` in this directory registers a notebook. Keys start with a lowercase letter and use lowercase letters, digits or underscores. The key is also the URL path. Choose a unique key such as `station_temperature`. The shared [marimo notebook](../notebooks/phenomenology.py) supplies Observations, Presentation and Bulletin. Create `notebooks/<key>.py` to replace it with a custom calculation, event player or plot.
+A file named `<key>.toml` in this directory adds a study to the weekly publication and to the choices in **Analysis**. Keys start with a lowercase letter and use lowercase letters, digits or underscores. A study that reads only its own files uses `sources = ["data.py"]` instead. See [Bring data into a notebook](../docs/data.md#4-draw-it-on-the-overview).
 
 ### Example
 
@@ -62,13 +62,13 @@ sources = ["observations/station_temperature", "stations"]
 instruments = ["TEMP"]
 ```
 
-Validate the files offline. For a development store that uses the bundled week, publish with `uv run --locked constellation-insights ingest`, then restart the dashboard server to discover the new route. The example shares the existing weather sites. Declare a new [ground constellation](../constellations/README.md#ground-systems) only for a new set of bodies.
+Validate the files offline. For a development store that uses the bundled week, publish with `uv run --locked constellation-insights ingest`, then choose the study in Analysis. The example shares the existing weather sites. Declare a new [ground constellation](../constellations/README.md#ground-systems) only for a new set of bodies.
 
 ```sh
 uv run --locked constellation-insights validate
 uv run --locked constellation-insights refresh --from-dir data --dry-run
 uv run --locked constellation-insights ingest
-uv run --locked marimo edit notebooks/phenomenology.py -- --study=station_temperature
+uv run --locked marimo edit notebooks/analysis.py -- --study=station_temperature
 ```
 
 - `overview = "on"` draws the layer initially. `"off"` lets the viewer enable it. `"skip"` omits it from the main globe while retaining the notebook and its data. The [volcanology](volcanology.toml) layer, when enabled, places USGS notices at summit coordinates by publication time. A notice can be a routine update.
@@ -107,7 +107,7 @@ group = "observations/station_temperature"
 tag = "event"
 ```
 
-The event group must be listed in `sources`. A tag names a one-dimensional coordinate or variable in that group. The [Lightning notebook](../notebooks/lightning.py) uses a dedicated `storms` group with a `storm` coordinate for detailed flash replay.
+The event group must be listed in `sources`. A tag names a one-dimensional coordinate or variable in that group. The [Lightning notebook](../notebooks/phenomenologies/lightning/notebook.py) uses a dedicated `storms` group with a `storm` coordinate for detailed flash replay.
 
 ```python
 from constellation_data.storage.store import Atlas

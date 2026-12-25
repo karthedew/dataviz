@@ -85,7 +85,7 @@ from scientific observations and stays outside the analytical bucket.
    ```sh
    CONSTELLATION_INSIGHTS_STORAGE=local \
    CONSTELLATION_INSIGHTS_MBTILES="$PWD/.local/region.mbtiles" \
-     uv run --offline --locked constellation-insights serve
+     uv run --offline --locked ci app
    ```
 
    Select **Places → View offline imagery** or search within the region.
@@ -117,7 +117,7 @@ storage credentials for the scientific data.
 CONSTELLATION_INSIGHTS_IMAGERY=hybrid \
 CONSTELLATION_INSIGHTS_BLUE_MARBLE="$PWD/.local/blue-marble" \
 CONSTELLATION_INSIGHTS_MBTILES="$PWD/.local/denver.mbtiles" \
-  uv run --locked constellation-insights serve
+  uv run --locked ci app
 ```
 
 Reload open pages after restarting. The 2D and 3D views draw the regional

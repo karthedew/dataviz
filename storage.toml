@@ -1,0 +1,18 @@
+# Where notebooks can read data. Each table is one location, opened by name:
+#
+#     from constellation_data.storage.locations import location
+#     location("noaa_goes19").files("GLM-L2-LCFA/2026/349/07/")
+#
+# Keys and passwords never go in this file. See docs/data.md.
+
+# NOAA's public archive of GOES-19 files.
+[noaa_goes19]
+url = "s3://noaa-goes19"
+region = "us-east-1"
+credentials = "anonymous"
+
+# The sample files in this repository. A network share works the same way:
+#     [campaign]
+#     path = "/mnt/campaign"
+[samples]
+path = "data"

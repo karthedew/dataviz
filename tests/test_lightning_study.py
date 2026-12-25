@@ -11,8 +11,8 @@ import marimo as mo
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.config.session import KEY
 from constellation_insights.config.views import studio_views
+from constellation_insights.notebook_state.session import KEY
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "notebooks/phenomenologies/lightning"

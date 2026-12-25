@@ -135,6 +135,16 @@
   border-radius: 0;
   background: transparent;
 }
+/* Studies are always dark. Marimo's light theme would draw Markdown dark on dark. */
+.ci-study .prose {
+  --tw-prose-body: #c6cdd9; --tw-prose-headings: #eef1f6; --tw-prose-bold: #eef1f6;
+  --tw-prose-links: #eef1f6; --tw-prose-quotes: #c6cdd9; --tw-prose-code: #eef1f6;
+  --tw-prose-kbd: #eef1f6; --tw-prose-kbd-shadows: #ffffff1a;
+  --tw-prose-lead: #a6b1c4; --tw-prose-counters: #a6b1c4; --tw-prose-captions: #a6b1c4;
+  --tw-prose-bullets: #a6b1c4; --tw-prose-hr: #ffffff1a; --tw-prose-quote-borders: #ffffff26;
+  --tw-prose-th-borders: #ffffff26; --tw-prose-td-borders: #ffffff1a;
+  --tw-prose-pre-code: #eef1f6; --tw-prose-pre-bg: #15151b;
+}
 .ci-study .markdown.prose {
   color: #c6cdd9;
   font: inherit;

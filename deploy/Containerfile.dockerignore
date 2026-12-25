@@ -3,6 +3,7 @@
 !uv.lock
 !README.md
 !constellation-insights.toml
+!storage.toml
 !algorithms/**
 !constellations/**
 !data/**

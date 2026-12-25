@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
-from .catalog import PAGES, ROOT, STUDIES, _fields, _strings, _text
+from .catalog import CATALOG, ROOT, STUDIES, _fields, _strings, _text
 from .instruments import https_url, instrument_slug, legacy_slug
 
 REGISTRY = ROOT / "constellations"
@@ -55,7 +55,7 @@ def _model(table):
 
 def _phenomena(values):
     pages = _strings(values, "phenomena")
-    if unknown := set(pages) - PAGES.keys():
+    if unknown := set(pages) - CATALOG.keys():
         raise ValueError(f"unknown phenomenon {sorted(unknown)}")
     return pages
 
@@ -86,7 +86,7 @@ def _related(values):
             title = item.get("title")
         else:
             page = _text(item.get("page"), "notebook page")
-            if page not in PAGES:
+            if page not in CATALOG:
                 raise ValueError(f"unknown notebook page {page!r}")
             params = item.get("params", {})
             if not isinstance(params, dict) or any(
@@ -96,7 +96,7 @@ def _related(values):
                     "notebook params must map names to strings or integers"
                 )
             destination = {"page": page, "query": urlencode(sorted(params.items()))}
-            title = item.get("title", PAGES[page].title)
+            title = item.get("title", CATALOG[page].title)
         key = tuple(destination.items())
         if key in seen:
             raise ValueError("duplicate related notebook")

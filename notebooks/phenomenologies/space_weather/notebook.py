@@ -20,9 +20,10 @@ def _():
     import marimo as mo
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.space_weather import activity, solar
+    from notebooks.phenomenologies.space_weather import activity, data, solar
+    from notebooks.shared.window import interval
 
-    return activity, ci, mo, solar
+    return activity, ci, data, interval, mo, solar
 
 
 @app.cell
@@ -33,15 +34,15 @@ def _(ci):
 
 
 @app.cell
-def _(solar):
-    week = solar.load()
+def _(data):
+    week = data.load()
     return (week,)
 
 
 @app.cell
-def _(ci, controls, solar, week):
+def _(ci, controls, data, interval, solar, week):
     # Flares count when they peak inside the application's UTC range.
-    shown = solar.within(week, *solar.interval(ci.state(controls)))
+    shown = data.within(week, *interval(ci.state(controls)))
     flares = solar.catalog(shown.flares)
     return flares, shown
 

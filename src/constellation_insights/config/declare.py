@@ -21,9 +21,9 @@ from pathlib import Path
 from string import Formatter
 from urllib.parse import urlsplit
 
+from ..notebook_state.time_range import duration
 from .instruments import https_url, instrument_slug, legacy_slug
 from .schema import DATUMS, EPOCH_FORMATS, FIXED, FRAMES, GRID_AXES
-from .time_range import duration
 
 DESIGNS = (
     "complete",
@@ -56,6 +56,10 @@ class Instrument:
     aliases: tuple[str, ...] = ()
     slug: str = ""
     url: str = ""
+
+
+# The source of a study, or of one product, that its own data.py reads.
+OWN_DATA = "data.py"
 
 
 @dataclass(frozen=True)
@@ -226,7 +230,7 @@ class GeoProduct:
     id: str  # <phenomenology>.<product>
     phenomenology: str
     title: str
-    source: str  # a published group, or derived/<algorithm>@<version>
+    source: str  # a published group, derived/<algorithm>@<version> or data.py
     geometry: str  # points | outlines | none
     symbol: str
     color: str
@@ -282,6 +286,7 @@ def load(root: Path) -> tuple[Declarations, list[DeclarationError]]:
     platforms, names, disabled = _platforms(root, errors)
     sources = {}
     for doc in _documents(root, "sources/*/source.toml", errors):
+        _fill_satellites(doc.table, platforms)
         source = _source(doc, names)
         # An unknown platform sets rows aside later. It does not stop the source.
         if not doc.errors:
@@ -569,6 +574,30 @@ def _platforms(root, errors):
     names = {name: p.name for *_, ps, _ in groups for p in ps for name in _names(p)}
     platforms = {p.id: p for *_, ps, usable in groups if usable for p in ps}
     return platforms, names, disabled
+
+
+def _fill_satellites(table, platforms):
+    """Write out "satellites", so a new satellite is declared in one file only.
+
+    In a request's ``each`` it stands for every enabled NORAD number. In a column's
+    ``map`` it stands for the name of each.
+    """
+    orbiting = {id: p.name for id, p in platforms.items() if p.location == "orbit"}
+
+    def tables(value):
+        rows = value if isinstance(value, list) else []
+        return [row for row in rows if isinstance(row, dict)]
+
+    for request in tables(table.get("request")):
+        if isinstance(each := request.get("each"), dict):
+            for key, value in each.items():
+                if value == "satellites":
+                    each[key] = list(orbiting)
+    for dataset in tables(table.get("dataset")):
+        columns = dataset.get("columns")
+        for column in columns.values() if isinstance(columns, dict) else ():
+            if isinstance(column, dict) and column.get("map") == "satellites":
+                column["map"] = dict(orbiting)
 
 
 def _names(platform):
@@ -1354,7 +1383,14 @@ def _geo_product(doc, study, entry, id, at, recipes):
     )
     if source is None or geometry is None:
         return product
-    if source.startswith("derived/"):
+    if source == OWN_DATA:
+        # The study reads this product itself, with layer() in its data.py.
+        file = f"notebooks/phenomenologies/{doc.path.stem}/data.py"
+        if not (doc.path.parents[1] / file).is_file():
+            doc.fail(f"{at}source", f"needs {file} with a layer() function")
+        if geometry == "outlines":
+            doc.fail(f"{at}geometry", "data.py supplies points")
+    elif source.startswith("derived/"):
         _check_recipe(doc, at, source, geometry, recipes)
     elif study["sources"] is not None and source not in study["sources"]:
         doc.fail(f"{at}source", f"{source!r} is not in sources")

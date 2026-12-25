@@ -19,11 +19,11 @@ def _():
     import marimo as mo
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.weather import reports
+    from notebooks.phenomenologies.weather import data, reports
     from notebooks.shared.window import interval
 
     root = Path(__file__).resolve().parents[3]
-    return ci, interval, mo, reports, root
+    return ci, data, interval, mo, reports, root
 
 
 @app.cell
@@ -34,9 +34,9 @@ def _(ci):
 
 
 @app.cell
-def _(ci, controls, interval, reports, root):
+def _(ci, controls, data, interval, reports, root):
     start, end = interval(ci.state(controls), root)
-    source, _temperatures = reports.load(root, start, end)
+    source, _temperatures = data.load(root, start, end)
     measured = reports.describe(_temperatures)
     return end, measured, source, start
 

@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 import constellation_insights as ci
-from notebooks.phenomenologies.weather import reports
+from notebooks.phenomenologies.weather import data, reports
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks/phenomenologies/weather/notebook.py"
@@ -160,7 +160,7 @@ def test_comparisons_use_station_relative_temperature_and_solar_hours():
 def test_empty_calendar_still_renders_all_views_without_invented_weather(run):
     start = datetime(2027, 1, 1, tzinfo=UTC)
     end = datetime(2027, 1, 2, tzinfo=UTC)
-    source, rows = reports.load(ROOT, start, end)
+    source, rows = data.load(ROOT, start, end)
     assert rows.empty
     defs = run(
         overrides={
@@ -180,11 +180,11 @@ def test_empty_calendar_still_renders_all_views_without_invented_weather(run):
 def test_load_uses_exclusive_end_and_never_mutates_cached_sample():
     start = datetime(2026, 12, 15, 12, tzinfo=UTC)
     end = datetime(2026, 12, 15, 18, tzinfo=UTC)
-    source, rows = reports.load(ROOT, start, end)
+    source, rows = data.load(ROOT, start, end)
     assert len(rows)
     assert rows.time.ge(start).all() and rows.time.lt(end).all()
     rows.loc[:, "value"] = 999
     source["agency"] = "changed"
-    actual_source, actual_rows = reports.load(ROOT, start, end)
+    actual_source, actual_rows = data.load(ROOT, start, end)
     assert actual_source["agency"] == "Iowa State IEM"
     assert actual_rows.value.ne(999).all()

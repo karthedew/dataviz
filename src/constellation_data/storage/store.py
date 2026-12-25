@@ -34,6 +34,7 @@ from constellation_insights.science import solar
 
 from ..publishing.products import ALGORITHMS, load_algorithms, materialize
 from . import polaris, reads
+from .mode import published
 from .samples import ground, observations, orbits, storm_observations, volcano_reports
 from .samples import utc as _utc
 
@@ -327,6 +328,11 @@ class Atlas:
                 if polaris.enabled():
                     raise LookupError(
                         "Empty Polaris atlas. Run the publication DAG first."
+                    )
+                if published():
+                    raise LookupError(
+                        "Nothing is published on this computer yet. Run "
+                        "constellation-insights pipeline run first."
                     )
                 # The first publication may be under way. It has better data.
                 with writing(_path()) if shared else nullcontext():

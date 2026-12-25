@@ -4,8 +4,8 @@ import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from constellation_data.storage.mode import enabled
-from constellation_insights.config.time_range import Calendar, state_interval
+from constellation_data.storage.mode import published
+from constellation_insights.notebook_state.time_range import Calendar, state_interval
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,7 +18,7 @@ def interval(state, root=ROOT) -> tuple[datetime, datetime]:
     values = dict(state)
     if not values.keys() & {"window", "from", "to"}:
         values["window"] = window["default"]
-    if enabled():
+    if published():
         if bounds := state_interval(values):
             return bounds
         from notebooks.shared.publication import atlas

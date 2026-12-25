@@ -84,23 +84,6 @@
 .study-modes a:hover {
   color: var(--fg);
 }
-.study-heading #analyze {
-  flex: none;
-  justify-self: end;
-  padding: 8px 12px;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 560;
-  white-space: nowrap;
-  color: var(--gold);
-  border: 1px solid #e2c28d55;
-  border-radius: 8px;
-}
-.study-heading #analyze:hover,
-.study-heading #analyze:focus-visible {
-  background: #35302a;
-  border-color: var(--gold);
-}
 .dashboard-core {
   position: relative;
   flex: 1;
@@ -581,22 +564,6 @@
 
 /* Weekly controls open over the map. Storm controls stay in the document flow. */
 @media (max-width: 900px) {
-  .science .study-heading:has(#analyze) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 8px;
-  }
-  .study-heading:has(#analyze) .study-title {
-    grid-column: 1;
-  }
-  .study-heading:has(#analyze) .date-range {
-    grid-row: 2;
-    margin-left: 0;
-  }
-  .study-heading #analyze {
-    grid-area: 1 / 2;
-    padding: 6px 10px;
-  }
 }
 @media (max-width: 800px) {
   #atlas.science {
@@ -787,13 +754,6 @@
   }
 }
 @media (max-width: 530px) {
-  .study-heading:has(#analyze) .study-modes,
-  .study-heading:has(#analyze) .date-range {
-    grid-column: 1 / -1;
-  }
-  .study-heading:has(#analyze) .study-modes a {
-    flex: 1;
-  }
   .study-heading .study-title {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

@@ -45,6 +45,7 @@ default = "24h"
         recipes = (ROOT / "algorithms").glob("*/algorithm.toml")
         for path in (
             config,
+            "notebooks/analysis.py",
             "data/preview.toml",
             "data/samples/fire.json",
             "data/samples/lightning.json",

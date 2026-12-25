@@ -14,7 +14,8 @@ import marimo as mo
 import pytest
 
 import constellation_insights as ci
-from constellation_insights.ui import layout, linked, selections, studies
+from constellation_insights.notebook_state import selections
+from constellation_insights.ui import layout, linked, studies
 
 ui = ci.ui
 
@@ -505,8 +506,9 @@ def test_opening_a_view_can_clear_a_value():
 
 @pytest.mark.parametrize("module", ["layout", "selections", "linked", "components"])
 def test_importing_a_module_never_hides_a_function(module):
+    home = "notebook_state" if module == "selections" else "ui"
     code = f"""
-import constellation_insights.ui.{module}
+import constellation_insights.{home}.{module}
 import constellation_insights as ci
 names = [n for n, home in ci.ui._LAZY.items() if home != "earth"]
 assert all(callable(getattr(ci.ui, n)) for n in names), names

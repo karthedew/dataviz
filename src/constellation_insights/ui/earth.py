@@ -18,9 +18,9 @@ import marimo as mo
 import numpy as np
 import pandas as pd
 
-from ..config.session import context
 from ..geography import imagery, places
 from ..geography.outlines import hull
+from ..notebook_state.session import context
 from .assets import ROOT as ASSETS
 from .assets import read as _bytes
 from .assets import url as asset_url

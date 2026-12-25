@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 import constellation_insights as ci
-from notebooks.phenomenologies.space_weather import activity, solar
+from notebooks.phenomenologies.space_weather import activity, data
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,10 +22,10 @@ def payload(monkeypatch):
 
 
 def test_flare_plots_keep_unlocated_events_and_actual_catalog_coverage(payload):
-    week = solar.load()
+    week = data.load()
     start = pd.Timestamp("2026-12-09T04:00Z").to_pydatetime()
     end = pd.Timestamp("2026-12-16T04:00Z").to_pydatetime()
-    shown = solar.within(week, start, end)
+    shown = data.within(week, start, end)
     events, wind = payload(shown)
     assert events["start"] == start.isoformat()
     assert events["end"] == end.isoformat()
@@ -91,8 +91,8 @@ def test_wind_bins_keep_partial_boundaries_gaps_zeroes_and_independent_feeds(
 
 
 def test_interval_without_wind_observations_stays_a_gap(payload):
-    week = solar.load()
-    shown = solar.within(
+    week = data.load()
+    shown = data.within(
         week,
         pd.Timestamp("2026-12-17T00:00Z").to_pydatetime(),
         pd.Timestamp("2026-12-17T00:30Z").to_pydatetime(),

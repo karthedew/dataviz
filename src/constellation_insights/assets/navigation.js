@@ -1,9 +1,8 @@
 // Shared notebook directory and camera controls. Native links also work in
 // exported HTML, where the top-level router follows hash changes.
 function insightsHeader(model, { link, plots, camera, view, bodies }) {
-  const { application, kind, analysisUrl } = model;
+  const { application, kind } = model;
   const studies = application?.pages ?? model.studies;
-  const analysis = analysisUrl && kind === "overview" ? analysisLink(model) : null;
   const categories = [...new Set(Object.values(studies).map((s) => s.category || "Other"))];
   const canonicalView = view === "presentation" ? "briefing" : view;
   const browse = ["briefing", "bulletin"].includes(canonicalView) ? canonicalView : "observations";
@@ -34,7 +33,6 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
     <div id="toolbar-items">
     <nav id="notebook-nav" aria-label="Notebooks">
       ${application ? application.shortcuts() : ""}
-      ${analysis ? `<a class="open-lab" href="${esc(analysis)}" target="_blank" rel="noopener noreferrer">${icon("chart-line",16)}<span>Analysis</span></a>` : ""}
       <div class="notebook-switch">
         <button aria-expanded="false" aria-controls="notebook-picker" aria-label="Browse phenomenology notebooks">
           ${icon("grid-2x2", 16)}<span class="notebook-title">Phenomenologies</span>${icon("chevron-down", 14)}
@@ -58,15 +56,6 @@ function insightsHeader(model, { link, plots, camera, view, bodies }) {
     </div>
     </div>
   </header>`;
-}
-
-function analysisLink({analysisUrl, snapshot, period}) {
-  let url = analysisUrl + "?snapshot=" + encodeURIComponent(snapshot);
-  if (period) {
-    url += "&from=" + encodeURIComponent(new Date(period.start).toISOString())
-      + "&to=" + encodeURIComponent(new Date(period.end).toISOString());
-  }
-  return url;
 }
 
 function coverageNotice(period) {
@@ -102,7 +91,7 @@ function bindWeeks(model, showDialog) {
   }
   refresh();
   button.refresh = refresh;
-  button.onclick = async () => {
+  button.onclick = () => {
     if (model.application) {
       const source = live ? `<p>Published ${stamp(published)} UTC · Snapshot ${esc(model.snapshot)}</p>` : "";
       showDialog(model.period ? "Time range" : "Notebook controls",
@@ -113,47 +102,7 @@ function bindWeeks(model, showDialog) {
     }
     showDialog("Time range & history", `<div class="week-info">
       <p>Published ${stamp(published)} UTC · ${live ? "Airflow publishes hourly. Individual feeds may end earlier." : "Saved sample data."}</p>
-      <div id="week-choices">${model.analysisUrl ? "Loading available dates…" : "Use the notebook’s time controls to change the selected data. Static exports contain only the embedded selection."}</div></div>`);
-    if (!model.analysisUrl) return;
-    const host = $("#week-choices");
-    try {
-      const response = await fetch("/api/history", {cache:"no-store"});
-      if (!response.ok) throw Error();
-      const history = await response.json();
-      if (!host.isConnected) return;
-      const {weeks, sources = [], pinned} = history;
-      // Old servers serve current assets but cache the HTML and ignore from/to.
-      // Keep week selection usable until the server and page are both current.
-      const ranges = history.latest && typeof timePicker === "function";
-      const notice = !history.latest ? "Restart the dashboard server to enable custom dates."
-        : "Reload the page to enable the calendar.";
-      host.innerHTML = `<div id="time-picker">${!ranges ? notice : ""}</div>
-        ${pinned ? "" : `<details ${ranges ? "" : "open"}><summary>Published seven-day replays</summary>
-          <label>Ending (UTC) <select id="week-pick"><option value="">Latest publication</option>
-          ${Object.entries(weeks).map(([cutoff,id]) => `<option value="${esc(id)}" ${!following && id === model.snapshot ? "selected" : ""}>${stamp(cutoff)}</option>`).join("")}
-          </select></label><button id="week-open">Load week</button></details>`}
-        ${sources.length ? `<details><summary>Latest collection · all feeds</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Last success UTC</th><th>State</th><th>New / revised</th></tr></thead><tbody>
-        ${sources.map(s => `<tr><td>${esc(s.source)}</td><td>${s.last ? stamp(s.last) : "—"}</td><td>${esc(s.state || "—")}</td><td>${number(s.added)} / ${number(s.revised)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
-        ${model.kind === "soh" ? "" : `<a href="${esc(analysisLink(model))}&amp;study=${encodeURIComponent(model.kind === "overview" ? "weather" : model.kind)}#full-archive">Full archive in Analysis ↗</a>`}`;
-      function open(params) {
-        const url = new URL(location.href);
-        const view = url.searchParams.get("view");
-        url.search = "";
-        if (view) url.searchParams.set("view", view);
-        if (typeof pollSeconds === "function") {
-          url.searchParams.set("poll", $("#live-poll")?.value || pollSeconds(location.search));
-        }
-        for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-        location.assign(url);
-      }
-      if (!pinned) $("#week-open").onclick = () => {
-        const snapshot = $("#week-pick").value;
-        open(snapshot ? {snapshot} : {});
-      };
-      if (ranges) timePicker($("#time-picker"), model, history, open);
-    } catch {
-      host.textContent = "Could not load history. Reopen to retry.";
-    }
+      <p>Use the notebook’s time controls to change the selected data. Static exports contain only the embedded selection.</p></div>`);
   };
 }
 

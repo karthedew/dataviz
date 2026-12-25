@@ -6,7 +6,7 @@ from datetime import UTC
 import marimo as mo
 
 from ..config.application import load_app
-from ..config.time_range import Calendar, parse_interval, stamp
+from ..notebook_state.time_range import Calendar, parse_interval, stamp
 
 
 def _together(inputs):

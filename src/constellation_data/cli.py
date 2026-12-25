@@ -1,263 +1,22 @@
-"""Run the notebook tree at one origin, with cacheable local assets."""
+"""Collect, publish and check data. ``ci app`` shows it."""
 
 import argparse
 import json
 import logging
-import os
-import runpy
 import signal
 import sys
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
-from threading import Event, Lock
+from threading import Event
 
-import marimo
 import uvicorn
-from starlette.applications import Starlette
-from starlette.responses import HTMLResponse, JSONResponse
-from starlette.routing import Mount, Route
-from starlette.staticfiles import StaticFiles
 
-from constellation_insights.config.catalog import PAGES, ROOT, SOH_NOTEBOOK, routes
+from constellation_insights.config.catalog import PAGES, ROOT
 from constellation_insights.config.registry import REGISTRY, load_registry
-from constellation_insights.server import imagery
 
-from .plots import ASSETS, Figure
 from .publishing.products import ALGORITHMS, load_algorithms
-from .storage.history import RangeAtlas, publications, utc
-from .storage.store import SAMPLES, Atlas, ingest, repository, weeks
-
-
-def run_notebooks(atlas: Atlas | None = None) -> dict[str, Figure]:
-    """Run each dashboard graph once with the same pinned reader."""
-    atlas = atlas or Atlas()
-    figures = {}
-    for name, path in routes().items():
-        app = runpy.run_path(str(path))["app"]
-        inputs = {"atlas": atlas}
-        if path.stem == "phenomenology":
-            inputs["study_key"] = name
-        _, definitions = app.run(defs=inputs)
-        figures[name] = definitions["overview" if name == "overview" else "dashboard"]
-    return figures
-
-
-def run_soh_notebook(atlas: Atlas, body_id: str, *, data=None) -> Figure:
-    """Run the generic notebook for one body on the selected publication."""
-    from .health import collection, select
-
-    _, selected = select(data if data is not None else collection(atlas), body_id)
-    app = runpy.run_path(str(SOH_NOTEBOOK))["app"]
-    _, definitions = app.run(
-        defs={"atlas": atlas, "body_id": body_id, "soh_data": selected}
-    )
-    return definitions["dashboard"]
-
-
-class DashboardCache:
-    """Swap all pages together after successfully rendering one pinned snapshot."""
-
-    def __init__(self):
-        self.lock = Lock()
-        self.pinned = bool(os.getenv("CONSTELLATION_INSIGHTS_SNAPSHOT"))
-        self.render()
-        self.repo = repository()
-        self.previous = None
-
-    def historical(self, snapshot, slug):
-        """One extra rendered week at most. A history request never moves main."""
-        with self.lock:
-            if self.pinned or snapshot not in weeks(self.repo).values():
-                raise LookupError("This replay is no longer available")
-            if not self.previous or self.previous[0] != snapshot:
-                figures = run_notebooks(Atlas(self.repo, snapshot=snapshot))
-                self.previous = (
-                    snapshot,
-                    {
-                        key: fig.document(
-                            assets_url="/assets", analysis_url="/analysis/"
-                        )
-                        for key, fig in figures.items()
-                    },
-                )
-            return self.previous[1][slug]
-
-    def render(self):
-        figures = run_notebooks()
-        latest = figures["overview"].atlas
-        soh = figures["overview"].model["soh"]
-        snapshot = figures["overview"].model["snapshot"]
-        pages = {
-            slug: figure.document(
-                assets_url="/assets",
-                analysis_url="/analysis/",
-                snapshot_url=None if self.pinned else "/api/snapshot",
-            )
-            for slug, figure in figures.items()
-        }
-        self.latest, self.soh, self.snapshot, self.pages = latest, soh, snapshot, pages
-
-    def current(self):
-        # Sync Starlette endpoints run in the thread pool, outside the ASGI loop.
-        with self.lock:
-            try:
-                if not self.pinned and self.repo.lookup_branch("main") != self.snapshot:
-                    self.render()
-            except Exception:
-                logging.getLogger(__name__).exception(
-                    "Keeping the last successfully rendered dashboards"
-                )
-            return self.snapshot, self.pages
-
-
-def build_app() -> Starlette:
-    cache = DashboardCache()
-
-    def status(request):
-        snapshot, _ = cache.current()
-        return JSONResponse(
-            {"snapshot": snapshot}, headers={"Cache-Control": "no-store"}
-        )
-
-    def history(request):
-        from .storage.lake import Lake
-
-        sources = Lake().status().get("sources", {})
-        return JSONResponse(
-            {
-                "weeks": publications(cache.latest, pinned=cache.pinned),
-                "pinned": cache.pinned,
-                "latest": cache.latest.publication["end"],
-                "sources": [
-                    {
-                        "source": key,
-                        "last": value.get("last_success"),
-                        "state": value.get("state"),
-                        "added": value.get("added", 0),
-                        "revised": value.get("revised", 0),
-                    }
-                    for key, value in sorted(sources.items())
-                ],
-            },
-            headers={"Cache-Control": "no-store"},
-        )
-
-    def serve_page(slug):
-        def serve(request):
-            params = request.query_params
-            if "from" in params or "to" in params:
-                from . import plots
-
-                cache.current()
-                try:
-                    atlas = RangeAtlas(
-                        cache.repo,
-                        publications(cache.latest, pinned=cache.pinned),
-                        utc(params.get("from", "")),
-                        utc(params.get("to", "")),
-                    )
-                except ValueError, OverflowError:
-                    return HTMLResponse(
-                        "<p>Choose an available UTC range of up to 30 days. "
-                        f'<a href="{request.url.path}">Return to latest</a></p>',
-                        status_code=400,
-                    )
-                if slug == "overview":
-                    figure = plots.overview(atlas)
-                elif slug == "volcanology":
-                    figure = plots.volcanology(atlas)
-                else:
-                    figure = plots.dashboard(atlas, slug, atlas.study(slug))
-                return HTMLResponse(
-                    figure.document(assets_url="/assets", analysis_url="/analysis/"),
-                    headers={"Cache-Control": "no-store"},
-                )
-            if pin := request.query_params.get("snapshot"):
-                try:
-                    html = cache.historical(pin, slug)
-                except LookupError:
-                    return HTMLResponse(
-                        '<p>Week unavailable. <a href="/">Return to latest</a></p>',
-                        status_code=404,
-                    )
-                return HTMLResponse(html, headers={"Cache-Control": "no-store"})
-            _, pages = cache.current()
-            return HTMLResponse(pages[slug], headers={"Cache-Control": "no-store"})
-
-        return serve
-
-    def serve_soh(request):
-        cache.current()
-        params = request.query_params
-        try:
-            if "from" in params or "to" in params:
-                atlas = RangeAtlas(
-                    cache.repo,
-                    publications(cache.latest, pinned=cache.pinned),
-                    utc(params.get("from", "")),
-                    utc(params.get("to", "")),
-                )
-                data, following = None, False
-            elif snapshot := params.get("snapshot"):
-                if (
-                    snapshot
-                    not in publications(cache.latest, pinned=cache.pinned).values()
-                ):
-                    raise LookupError("This publication is no longer available")
-                atlas = Atlas(cache.repo, snapshot=snapshot)
-                data, following = None, False
-            else:
-                # Read both references under the same lock to keep one snapshot.
-                with cache.lock:
-                    atlas, data = cache.latest, cache.soh
-                following = not cache.pinned
-            figure = run_soh_notebook(atlas, request.path_params["body"], data=data)
-        except ValueError, OverflowError:
-            return HTMLResponse(
-                "<p>Choose an available UTC range of up to 30 days. "
-                '<a href="/">Return to overview</a></p>',
-                status_code=400,
-            )
-        except LookupError:
-            return HTMLResponse(
-                '<p>Body or publication unavailable. <a href="/">Return to overview</a></p>',
-                status_code=404,
-            )
-        return HTMLResponse(
-            figure.document(
-                assets_url="/assets",
-                analysis_url="/analysis/",
-                snapshot_url="/api/snapshot" if following else None,
-            ),
-            headers={"Cache-Control": "no-store"},
-        )
-
-    # Keep arbitrary Python edits in the authenticated local editor. The
-    # analysis route runs only the notebook's own cells, per browser session.
-    analysis = (
-        marimo.create_asgi_app(include_code=True)
-        .with_app(path="/analysis", root=str(ROOT / "notebooks/analysis.py"))
-        .build()
-    )
-    return Starlette(
-        routes=[
-            Mount("/assets", StaticFiles(directory=ASSETS)),
-            *imagery.routes(),
-            Route("/api/snapshot", status),
-            Route("/api/history", history),
-            Route("/soh/{body}/", serve_soh, name="soh"),
-            *(
-                Route(
-                    "/" if key == "overview" else f"/{key}/",
-                    serve_page(key),
-                    name=key,
-                )
-                for key in routes()
-            ),
-            Mount("/", app=analysis),
-        ]
-    )
+from .storage.store import SAMPLES, Atlas, ingest
 
 
 def moment(text: str) -> datetime:
@@ -370,20 +129,21 @@ def run_pipeline(args, parser):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Constellation Insights notebook tree")
-    parser.add_argument("--port", type=int, default=8765, help=argparse.SUPPRESS)
-    sub = parser.add_subparsers(dest="command")
-    server = sub.add_parser(
-        "serve", help="Run the dashboard and follow published snapshots"
+    parser = argparse.ArgumentParser(
+        description="Collect, publish and check data for Constellation Insights"
     )
-    server.add_argument("--port", type=int, default=8765)
+    sub = parser.add_subparsers(dest="command", required=True)
     preview = sub.add_parser("preview", help="Preview declarative pages without a lake")
     preview.add_argument(
         "--fixtures", action="store_true", help="Use the bundled offline samples"
     )
     preview.add_argument("--port", type=int, default=8766)
-    export = sub.add_parser("export", help="Write a fixed offline snapshot")
-    export.add_argument("--output", type=Path, default=Path(".local/orbital.html"))
+    export = sub.add_parser(
+        "export", help="Write the globe and its data to one HTML file"
+    )
+    export.add_argument(
+        "--output", type=Path, default=Path(".local/constellation-insights.html")
+    )
     validate = sub.add_parser(
         "validate", help="Validate constellations and algorithms offline"
     )
@@ -449,8 +209,9 @@ def main():
         from constellation_insights.config.validate import run
 
         from .fixtures import sample
+        from .storage.locations import load_locations
 
-        if problems := run(ROOT, read=sample):
+        if problems := [*run(ROOT, read=sample), *load_locations(ROOT)[1]]:
             print(*problems, sep="\n", file=sys.stderr)
             raise SystemExit(1)
         fleet = load_registry(args.registry)
@@ -501,13 +262,10 @@ def main():
         fleet = load_registry(args.registry)
         with local_writer() as repo:
             print(ingest(repo, SAMPLES, registry=fleet, algorithms=args.algorithms))
-    elif args.command == "export":
-        figures = run_notebooks()
-        html = figures["overview"].document(
-            pages={k: f.model for k, f in figures.items()}
-        )
+    else:
+        from .plots import overview
+
+        html = overview(Atlas()).document()
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(html, encoding="utf-8")
         print(args.output.resolve())
-    else:
-        uvicorn.run(build_app(), host="127.0.0.1", port=args.port)

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from constellation_insights.config.catalog import ROOT
-from notebooks.phenomenologies.lightning import models
+from notebooks.phenomenologies.lightning import data, models
 
 
 @pytest.fixture(scope="module")
@@ -73,7 +73,7 @@ TABLE = {
 
 @pytest.fixture(scope="module")
 def snapshot():
-    return models.load(ROOT)
+    return data.load(ROOT)
 
 
 @pytest.fixture
@@ -81,7 +81,7 @@ def study(snapshot):
     """One session's range, a cache of detections and a count of detector runs."""
 
     def open_range(start, end):
-        source = models.within(snapshot, start, end)
+        source = data.within(snapshot, start, end)
         detector, runs = models.detector(ROOT), []
 
         @cache
@@ -170,7 +170,7 @@ def test_a_run_is_named_by_its_input_not_by_the_range(study):
 
 def test_flashes_keep_their_row_in_the_snapshot_as_id(snapshot):
     rows = json.loads((ROOT / "data/storms.json").read_bytes())["records"]
-    later = models.within(snapshot, datetime(2026, 12, 15, 7, 30, tzinfo=UTC), DAY[1])
+    later = data.within(snapshot, datetime(2026, 12, 15, 7, 30, tzinfo=UTC), DAY[1])
     first = int(later.flashes.flash_id[0])
     assert rows[first]["time"] == f"{later.flashes.time.values[0]}"[:23] + "Z"
     assert len(snapshot.revision) == 12

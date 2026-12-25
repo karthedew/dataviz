@@ -15,7 +15,7 @@ import pytest
 from starlette.requests import Request
 from starlette.routing import Mount
 
-from constellation_insights.config.session import KEY
+from constellation_insights.notebook_state.session import KEY
 from constellation_insights.ui import earth
 
 FRONTEND = Path(marimo.__file__).parent / "_static" / "assets"

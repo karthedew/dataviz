@@ -59,10 +59,10 @@ Install the application once with `uv sync --locked` while connected. Then run
 ```sh
 CONSTELLATION_INSIGHTS_STORAGE=local \
 CONSTELLATION_INSIGHTS_MBTILES="$PWD/.local/denver.mbtiles" \
-  uv run --offline --locked constellation-insights serve
+  uv run --offline --locked ci app
 ```
 
-Open [Constellation Insights](http://127.0.0.1:8765/), choose **Places → View
+Open [Constellation Insights](http://127.0.0.1:8766/), choose **Places → View
 offline imagery** and zoom in on the Capitol. Search for `Denver, CO` to pin
 the city. Switch between **3D Globe** and **2D Map**. The browser's network
 panel should show local requests under `/imagery/`. The globe needs WebGL 2

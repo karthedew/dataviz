@@ -23,12 +23,13 @@ def _():
     import pandas as pd
 
     import constellation_insights as ci
-    from notebooks.phenomenologies.lightning import models
+    from notebooks.phenomenologies.lightning import data, models
     from notebooks.shared.window import interval
 
     root = Path(__file__).resolve().parents[3]
     return (
         ci,
+        data,
         functools,
         interval,
         itertools,
@@ -66,16 +67,16 @@ def _(ci):
 
 
 @app.cell
-def _(models, root):
-    snapshot = models.load(root)
+def _(data, models, root):
+    snapshot = data.load(root)
     detector = models.detector(root)
     return detector, snapshot
 
 
 @app.cell
-def _(ci, controls, interval, models, root, snapshot):
+def _(ci, controls, data, interval, root, snapshot):
     start, end = interval(ci.state(controls), root)
-    source = models.within(snapshot, start, end)
+    source = data.within(snapshot, start, end)
     return end, source, start
 
 
